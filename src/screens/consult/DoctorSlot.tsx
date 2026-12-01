@@ -37,7 +37,6 @@ import { requireAuth } from '../../services/guestAuth';
 import UploadRecordModal from '../../components/UploadRecordModal';
 import AppHeader from '../../components/AppHeader';
 import { showSuccessToast } from '../../config/Key';
-import { readGlobalConsultationFee, resolveConsultationFee } from '../../utils/doctorUtils';
 import { resolveDoctorProfileImageUri } from '../../utils/doctorUtils';
 import { RupeeAmount } from '../../utils/currencyUtils';
 import {
@@ -395,23 +394,21 @@ const DoctorSlot = (props: any) => {
     const isFollowUpBooking =
         doctorDetails?.is_follow_up === true || followupRemaining > 0;
 
-    const consultFee = isFollowUpBooking
-        ? Number(
-              doctorDetails?.followup_fee ??
-                  doctorDetails?.follow_up_fee ??
-                  doctor?.followup_fee ??
-                  doctor?.follow_up_fee ??
-                  0,
-          ) || 0
-        : readGlobalConsultationFee(slotsData) ??
-          readGlobalConsultationFee(doctorDetailData) ??
-          readGlobalConsultationFee(doctor) ??
-          readGlobalConsultationFee(doctorDetails) ??
-          resolveConsultationFee(slotsData) ??
-          resolveConsultationFee(doctor) ??
-          resolveConsultationFee(doctorDetails) ??
-          selectedSlot?.amount ??
-          0;
+    const consultFee = useMemo(() => {
+        if (!selectedSlot) return 0;
+        const liveSlot = (slotsData?.slots || []).find(
+            (slot: any) => String(slot?.id) === String(selectedSlot?.id),
+        );
+        const source = liveSlot || selectedSlot;
+        const raw =
+            source?.amount ??
+            source?.price ??
+            source?.slot_fee ??
+            source?.fee ??
+            source?.consultation_fee;
+        const amount = Number(raw);
+        return Number.isFinite(amount) ? amount : 0;
+    }, [selectedSlot, slotsData]);
 
     const canContinue =
         !loadingSlots &&
