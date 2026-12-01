@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Image,
   Platform,
   useWindowDimensions,
   PanResponder,
@@ -15,6 +14,7 @@ import { MaterialIcons } from '../common/Vector';
 import { useVideoCall } from '../context/VideoCallContext';
 import { navigationRef } from '../navigation/navigationRef';
 import { popVideoCallAndGoToAppointments } from '../navigation/navigationUtils';
+import DoctorAvatar from './DoctorAvatar';
 
 const PIP_WIDTH = 148;
 const PIP_HEIGHT = 214;
@@ -45,7 +45,6 @@ const FloatingVideoOverlay: React.FC = () => {
     isCameraOn,
     callSeconds,
     displayName,
-    initials,
     otherPartyImage,
     expandCall,
     endCall,
@@ -176,16 +175,13 @@ const FloatingVideoOverlay: React.FC = () => {
             style={styles.video}
             pointerEvents="none"
           />
-        ) : otherPartyImage ? (
-          <Image
-            source={{ uri: otherPartyImage }}
-            style={styles.avatar}
-            // pointerEvents="none"
-          />
         ) : (
-          <View style={styles.avatarFallback} pointerEvents="none">
-            <Text style={styles.avatarInitials}>{initials || '?'}</Text>
-          </View>
+          <DoctorAvatar
+            uri={otherPartyImage}
+            fill
+            shape="rounded"
+            borderRadius={0}
+          />
         )}
 
         {/* Transparent drag / tap layer above native video */}

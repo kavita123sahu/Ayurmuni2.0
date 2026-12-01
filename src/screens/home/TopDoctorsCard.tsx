@@ -137,6 +137,7 @@ const TopDoctorsCard = ({
           <DoctorListCard
             key={String(item?.id ?? `top-doc-${index}`)}
             variant="grid"
+            imageResizeMode="contain"
             cardWidth={cardWidth}
             {...cardProps}
             onConsultPress={() => openDoctorProfile(item)}

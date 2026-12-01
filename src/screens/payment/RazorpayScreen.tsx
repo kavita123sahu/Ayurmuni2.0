@@ -12,7 +12,6 @@ import {
     StyleSheet,
     TouchableOpacity,
     StatusBar,
-    Image,
     ActivityIndicator,
     BackHandler,
     Modal,
@@ -39,6 +38,7 @@ import { useCheckoutCoupons } from '../../hooks/useCheckoutCoupons';
 import TablerIcon from '../../components/TablerIcon';
 import AppHeader from '../../components/AppHeader';
 import DietitianBadge from '../../components/DietitianBadge';
+import DoctorAvatar from '../../components/DoctorAvatar';
 import {
     formatDoctorSpecialization,
     getDoctorDisplayName,
@@ -1519,20 +1519,12 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                         >
                             <View style={styles.heroRow}>
                                 <View style={styles.avatarWrap}>
-                                    {profileImageUri ? (
-                                        <Image
-                                            source={{ uri: profileImageUri }}
-                                            style={styles.avatar}
-                                        />
-                                    ) : (
-                                        <View style={styles.avatarFallback}>
-                                            <TablerIcon
-                                                name="user-filled"
-                                                size={28}
-                                                color="#FFFFFF"
-                                            />
-                                        </View>
-                                    )}
+                                    <DoctorAvatar
+                                        uri={profileImageUri}
+                                        fill
+                                        shape="rounded"
+                                        borderRadius={12}
+                                    />
                                 </View>
 
                                 <View style={styles.heroInfo}>

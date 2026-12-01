@@ -30,22 +30,7 @@ export const resolveAppointmentStatus = (item?: any): string => {
     return 'cancellation_requested';
   }
 
-  const status = candidates[0] || '';
-  // Joined / ended call must not surface as Missed for dependent bookings
-  if (status === 'missed' || status === 'no_show' || status === 'noshow') {
-    const callStatus = normalizeStatus(
-      appt?.call_status ?? root?.call_status ?? item?.call_status,
-    );
-    if (
-      ['joined', 'ended', 'left', 'completed', 'in_progress'].includes(
-        callStatus,
-      )
-    ) {
-      return 'completed';
-    }
-  }
-
-  return status;
+  return candidates[0] || '';
 };
 
 /** Patient-facing status label — keeps Cancellation Request consistent. */

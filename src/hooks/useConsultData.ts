@@ -485,10 +485,16 @@ export const useUpcomingAppointmentsPreview = (
     };
 };
 
-export const useAppointmentHistory = (filters?: {
-  appointment_status?: string;
-  follow_up?: string;
-}) => {
+export type ConsultationHistoryFilters = {
+    timeframe?: 'upcoming' | 'today' | 'past' | 'all' | '';
+    period?: 'last_30_days' | 'last_6_months' | 'all' | '';
+    from_date?: string;
+    to_date?: string;
+    status?: string;
+    rangePending?: boolean;
+};
+
+export const useAppointmentHistory = (filters?: ConsultationHistoryFilters) => {
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
@@ -506,10 +512,21 @@ export const useAppointmentHistory = (filters?: {
     const filterKey = useMemo(
         () =>
             JSON.stringify({
-                appointment_status: filters?.appointment_status ?? '',
-                follow_up: filters?.follow_up ?? '',
+                timeframe: filters?.timeframe ?? '',
+                period: filters?.period ?? '',
+                from_date: filters?.from_date ?? '',
+                to_date: filters?.to_date ?? '',
+                status: filters?.status ?? '',
+                rangePending: !!filters?.rangePending,
             }),
-        [filters?.appointment_status, filters?.follow_up],
+        [
+            filters?.timeframe,
+            filters?.period,
+            filters?.from_date,
+            filters?.to_date,
+            filters?.status,
+            filters?.rangePending,
+        ],
     );
 
     const getAllAppointment = useCallback(
@@ -536,20 +553,26 @@ export const useAppointmentHistory = (filters?: {
                     setLoading(true);
                 }
 
-                const parsed = JSON.parse(filterKey) as {
-                    appointment_status?: string;
-                    follow_up?: string;
-                };
+                const parsed = JSON.parse(filterKey) as ConsultationHistoryFilters;
+
+                if (parsed.rangePending) {
+                    setAppointData([]);
+                    appointDataRef.current = [];
+                    pageRef.current = 1;
+                    hasMoreRef.current = false;
+                    setHasMore(false);
+                    setPage(1);
+                    return [];
+                }
 
                 const res = await _CONSULT_SERVICES.getConsultHistory({
                     page: pageNo,
                     page_size: 20,
-                    ...(parsed.appointment_status
-                        ? { appointment_status: parsed.appointment_status }
-                        : {}),
-                    ...(parsed.follow_up
-                        ? { follow_up: parsed.follow_up }
-                        : {}),
+                    ...(parsed.timeframe ? { timeframe: parsed.timeframe } : {}),
+                    ...(parsed.period ? { period: parsed.period } : {}),
+                    ...(parsed.from_date ? { from_date: parsed.from_date } : {}),
+                    ...(parsed.to_date ? { to_date: parsed.to_date } : {}),
+                    ...(parsed.status ? { status: parsed.status } : {}),
                 });
                 console.log('APPOINTMENT_HISTORY_DATA', res?.data);
 

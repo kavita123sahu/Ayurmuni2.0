@@ -1,29 +1,16 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
-  Text,
   Image,
   StyleSheet,
   StyleProp,
   ViewStyle,
   ImageStyle,
+  ImageResizeMode,
 } from 'react-native';
-import { Fonts } from '../common/Fonts';
 import { Images } from '../common/Images';
 import { resolveDoctorProfileImageUri } from '../utils/doctorUtils';
 import { sanitizeImageUri } from '../utils/imageUtils';
-
-/** Soft WhatsApp-style palette for initials empty DP. */
-const DP_PALETTE = [
-  '#00A884',
-  '#53BDEB',
-  '#06CF9C',
-  '#027EB5',
-  '#7F66FF',
-  '#FF7A59',
-  '#FFB900',
-  '#A855F7',
-];
 
 type Props = {
   uri?: string | null;
@@ -39,42 +26,23 @@ type Props = {
   imageStyle?: StyleProp<ImageStyle>;
   /** Classic WhatsApp empty icon, or colored initials */
   emptyMode?: 'icon' | 'initials';
-};
-
-const getInitials = (name?: string) => {
-  const parts = String(name || '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (!parts.length) return '';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] || ''}${parts[parts.length - 1][0] || ''}`.toUpperCase();
-};
-
-const colorForName = (name?: string) => {
-  const key = String(name || 'Doctor').trim().toLowerCase();
-  let hash = 0;
-  for (let i = 0; i < key.length; i += 1) {
-    hash = key.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return DP_PALETTE[Math.abs(hash) % DP_PALETTE.length];
+  /** cover crops to fill; contain shows the full photo */
+  resizeMode?: ImageResizeMode;
 };
 
 /**
- * WhatsApp-style doctor DP.
- * Fixed square slot so name/layout beside it stays aligned when photo is missing.
+ * Doctor photo slot. Missing or broken images use the shared default portrait.
  */
 const DoctorAvatar = ({
   uri,
   doctor,
-  name,
   size = 56,
   fill = false,
   shape = 'circle',
   borderRadius,
   style,
   imageStyle,
-  emptyMode = 'icon',
+  resizeMode = 'cover',
 }: Props) => {
   const resolvedUri = useMemo(() => {
     const direct = sanitizeImageUri(String(uri || '').trim());
@@ -82,12 +50,8 @@ const DoctorAvatar = ({
     return sanitizeImageUri(resolveDoctorProfileImageUri(doctor));
   }, [uri, doctor]);
 
-  const displayName =
-    name ||
-    doctor?.doctor_name ||
-    doctor?.name ||
-    doctor?.full_name ||
-    '';
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const showPhoto = Boolean(resolvedUri) && failedUri !== resolvedUri;
 
   const radius =
     borderRadius != null
@@ -95,10 +59,6 @@ const DoctorAvatar = ({
       : shape === 'circle'
         ? size / 2
         : Math.max(10, Math.round(size * 0.18));
-
-  const initialSize = Math.max(12, Math.round((fill ? 56 : size) * 0.36));
-  const bg = colorForName(displayName);
-  const initials = getInitials(displayName);
 
   const boxStyle = fill
     ? [styles.wrap, styles.fill, { borderRadius: radius }, style]
@@ -126,27 +86,14 @@ const DoctorAvatar = ({
 
   return (
     <View style={boxStyle}>
-      {resolvedUri ? (
-        <Image source={{ uri: resolvedUri }} style={mediaStyle} resizeMode="contain" />
-      ) : emptyMode === 'initials' && initials ? (
-        <View
-          style={[
-            styles.empty,
-            fill ? styles.fill : { width: size, height: size },
-            { borderRadius: radius, backgroundColor: bg },
-          ]}
-        >
-          <Text style={[styles.initials, { fontSize: initialSize }]}>
-            {initials}
-          </Text>
-        </View>
-      ) : (
-        <Image
-          source={Images.doctorDefaultAvatar}
-          style={mediaStyle}
-          resizeMode="contain"
-        />
-      )}
+      <Image
+        source={showPhoto ? { uri: resolvedUri } : Images.doctorDefaultAvatar}
+        style={mediaStyle}
+        resizeMode={resizeMode}
+        onError={() => {
+          if (resolvedUri) setFailedUri(resolvedUri);
+        }}
+      />
     </View>
   );
 };
@@ -170,16 +117,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     width: '100%',
     height: '100%',
-    backgroundColor: '#F7F7F7',
-  },
-  empty: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  initials: {
-    color: '#FFFFFF',
-    fontFamily: Fonts.PoppinsSemiBold,
-    includeFontPadding: false,
+    backgroundColor: '#F4F7F6',
   },
 });

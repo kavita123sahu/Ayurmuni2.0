@@ -35,6 +35,8 @@ type Props = {
   cardWidth?: number;
   /** `is_dietitian` → "Dietitian" badge. */
   isDietitian?: boolean;
+  /** Home cards show the full photo. Other screens keep a filled crop. */
+  imageResizeMode?: 'cover' | 'contain';
 };
 
 const LIST_PHOTO_W = 108;
@@ -62,6 +64,7 @@ const DoctorListCard = ({
   variant = 'list',
   cardWidth,
   isDietitian = false,
+  imageResizeMode = 'cover',
 }: Props) => {
   const isGrid = variant === 'grid';
   const reviewText =
@@ -194,6 +197,7 @@ const DoctorListCard = ({
             shape="rounded"
             borderRadius={0}
             emptyMode="icon"
+            resizeMode={imageResizeMode}
           />
           {renderStatusBadge()}
           {topRight ? <View style={styles.overlayRight}>{topRight}</View> : null}
@@ -448,7 +452,7 @@ const styles = StyleSheet.create({
   },
   gridFee: {
     fontSize: 13,
-    color: '#C2410C',
+    color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsSemiBold,
     flexShrink: 0,
     textAlign: 'right',

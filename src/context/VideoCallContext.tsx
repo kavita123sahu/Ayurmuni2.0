@@ -343,7 +343,7 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       const hasPermission = await requestCallPermissions();
       if (!hasPermission) {
-        setErrorMsg('Camera/Mic permission denied — Settings me jaake allow karo.');
+        setErrorMsg('Camera/Mic permission denied — Go to settings and allow permission.');
         return;
       }
 

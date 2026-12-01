@@ -5,19 +5,22 @@ import {
   StyleSheet,
   TouchableOpacity,
   Image,
+  Modal,
+  Pressable,
 } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 import TablerIcon from './TablerIcon';
 import CartBadge from './CartBadge';
 import { useCartCount } from '../hooks/Cart';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ADDRESS_UPDATED, AddressEvents, Utils } from '../common/Utils';
 import { Fonts } from '../common/Fonts';
 import { Colors } from '../common/Colors';
 import * as _PROFILE_SERVICES from '../services/ProfileServices';
 import LocationBottomSheet from './LocationBottomSheet';
 import { useHomeData } from '../hooks/UseHomeData';
-import { requireAuth, isGuestUser } from '../services/guestAuth';
+import { requireAuth, isGuestUser, isAuthenticated } from '../services/guestAuth';
 import { useLocation } from '../context/LocationContext';
 import { savedAddressToParsed } from '../services/locationService';
 import { showSuccessToast } from '../config/Key';
@@ -152,11 +155,13 @@ const HomeHeader = ({
 }: Props) => {
     const navigation = useNavigation<any>();
     const stackNavigation = navigation.getParent?.() || navigation;
+    const insets = useSafeAreaInsets();
     const dispatch = useAppDispatch();
     const cartCount = useCartCount();
     const { unreadCount } = useUnreadNotificationCount();
     const [localAddresses, setLocalAddresses] = useState<AddressItem[]>([]);
     const [showSheet, setShowSheet] = useState(false);
+    const [avatarChoiceVisible, setAvatarChoiceVisible] = useState(false);
     const [prakritiResultName, setPrakritiResultName] = useState('');
     const [isGuest, setIsGuest] = useState(false);
     const [stablePrakritiProgress, setStablePrakritiProgress] = useState(
@@ -445,20 +450,42 @@ const HomeHeader = ({
         stackNavigation.navigate('PatientFAQ', { allowBack: true });
     }, [isPrakritiComplete, stackNavigation]);
 
-    const openAvatar = useCallback(async () => {
+    const openAvatar = useCallback(() => {
         if (isPrakritiComplete) {
             openProfile();
             return;
         }
-        if (
-            !(await requireAuth(
-                'Complete your profile to start prakriti assessment',
-            ))
-        ) {
-            return;
-        }
-        stackNavigation.navigate('PatientFAQ', { allowBack: true });
-    }, [isPrakritiComplete, openProfile, stackNavigation]);
+        setAvatarChoiceVisible(true);
+    }, [isPrakritiComplete, openProfile]);
+
+    const closeAvatarChoice = useCallback(() => {
+        setAvatarChoiceVisible(false);
+    }, []);
+
+    const chooseCompletePrakriti = useCallback(() => {
+        setAvatarChoiceVisible(false);
+        setTimeout(async () => {
+            if (
+                !(await requireAuth(
+                    'Complete your profile to start prakriti assessment',
+                ))
+            ) {
+                return;
+            }
+            stackNavigation.navigate('PatientFAQ', { allowBack: true });
+        }, 220);
+    }, [stackNavigation]);
+
+    const chooseViewProfile = useCallback(() => {
+        setAvatarChoiceVisible(false);
+        setTimeout(async () => {
+            if (!(await isAuthenticated())) {
+                await requireAuth('Please login to view your profile');
+                return;
+            }
+            openProfile();
+        }, 220);
+    }, [openProfile]);
 
     const openLocationSheet = useCallback(() => {
         setShowSheet(true);
@@ -558,20 +585,22 @@ const HomeHeader = ({
 
         <View style={styles.rightIcons}>
           <TouchableOpacity
-            style={styles.iconBtn}
+            style={styles.iconHit}
             onPress={() => stackNavigation.navigate('MyCart')}
             activeOpacity={0.8}
           >
-            <TablerIcon
-              name="shopping-cart"
-              size={18}
-              color={Colors.primaryColor}
-            />
-            <CartBadge count={cartCount} />
+            <View style={styles.iconBtn}>
+              <TablerIcon
+                name="shopping-cart"
+                size={18}
+                color={Colors.primaryColor}
+              />
+            </View>
+            <CartBadge count={cartCount} style={styles.notifyBadge} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.iconBtn}
+            style={styles.iconHit}
             activeOpacity={0.8}
             onPress={async () => {
               if (await requireAuth('Please login to view notifications')) {
@@ -579,11 +608,82 @@ const HomeHeader = ({
               }
             }}
           >
-            <TablerIcon name="bell" size={18} color="#0F172A" />
-            <CartBadge count={unreadCount} />
+            <View style={styles.iconBtn}>
+              <TablerIcon name="bell" size={18} color="#0F172A" />
+            </View>
+            <CartBadge count={unreadCount} style={styles.notifyBadge} />
           </TouchableOpacity>
         </View>
       </View>
+
+      <Modal
+        visible={avatarChoiceVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={closeAvatarChoice}
+      >
+        <View style={styles.choiceRoot}>
+          <Pressable style={styles.choiceBackdrop} onPress={closeAvatarChoice} />
+          <View style={[styles.choiceCard, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
+            <View style={styles.choiceHandle} />
+            <View style={styles.choiceHeader}>
+              <View style={styles.choiceHeaderText}>
+                <Text style={styles.choiceEyebrow}>Prakriti</Text>
+                <Text style={styles.choiceTitle}>Where would you like to go?</Text>
+                <Text style={styles.choiceSubtitle}>
+                  Your assessment is {prakritiProgress}% complete. Choose what to open.
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={closeAvatarChoice}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={styles.choiceClose}
+              >
+                <TablerIcon name="x" size={16} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.choiceTrack}>
+              <View
+                style={[
+                  styles.choiceFill,
+                  { width: `${Math.max(prakritiProgress, 4)}%` },
+                ]}
+              />
+            </View>
+
+            <TouchableOpacity
+              activeOpacity={0.88}
+              onPress={chooseCompletePrakriti}
+              style={styles.choicePrimary}
+            >
+              <View style={styles.choiceIconPrimary}>
+                <TablerIcon name="leaf" size={18} color="#FFFFFF" />
+              </View>
+              <View style={styles.choiceCopy}>
+                <Text style={styles.choicePrimaryTitle}>Complete Prakriti</Text>
+                <Text style={styles.choicePrimaryHint}>Continue your dosha assessment</Text>
+              </View>
+              <TablerIcon name="chevron-right" size={18} color="#E7F3EF" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.88}
+              onPress={chooseViewProfile}
+              style={styles.choiceSecondary}
+            >
+              <View style={styles.choiceIconSecondary}>
+                <TablerIcon name="user" size={18} color={Colors.primaryColor} />
+              </View>
+              <View style={styles.choiceCopy}>
+                <Text style={styles.choiceSecondaryTitle}>View profile</Text>
+                <Text style={styles.choiceSecondaryHint}>Open your account</Text>
+              </View>
+              <TablerIcon name="chevron-right" size={18} color="#94A3B8" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       <LocationBottomSheet
         visible={showSheet}
@@ -606,7 +706,8 @@ export default React.memo(HomeHeader);
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: 2,
+    paddingTop: 8,
+    paddingRight: 10,
     paddingBottom: 0,
     backgroundColor: '#FFFFFF',
   },
@@ -724,6 +825,158 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    overflow: 'visible',
+  },
+  notifyBadge: {
+    top: 0,
+    right: 0,
+  },
+  choiceRoot: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  choiceBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(15, 23, 42, 0.46)',
+  },
+  choiceCard: {
+    backgroundColor: '#FBF8F3',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 28,
+    borderTopWidth: 1,
+    borderColor: '#E7D7C3',
+  },
+  choiceHandle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#D6CBBC',
+    marginBottom: 16,
+  },
+  choiceHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  choiceHeaderText: {
+    flex: 1,
+  },
+  choiceEyebrow: {
+    fontSize: 11,
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+    color: '#8A6A45',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  choiceTitle: {
+    marginTop: 4,
+    fontSize: 20,
+    lineHeight: 26,
+    color: '#1C1917',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  choiceSubtitle: {
+    marginTop: 6,
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#57534E',
+    fontFamily: Fonts.PoppinsRegular,
+  },
+  choiceClose: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E7E5E4',
+  },
+  choiceTrack: {
+    marginTop: 16,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#E7E0D6',
+    overflow: 'hidden',
+  },
+  choiceFill: {
+    height: '100%',
+    borderRadius: 2,
+    backgroundColor: Colors.primaryColor,
+  },
+  choicePrimary: {
+    marginTop: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: Colors.primaryColor,
+    borderRadius: 18,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+  },
+  choiceSecondary: {
+    marginTop: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: '#E7E0D6',
+  },
+  choiceIconPrimary: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choiceIconSecondary: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: '#E7F3EF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choiceCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  choicePrimaryTitle: {
+    fontSize: 15,
+    color: '#FFFFFF',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  choicePrimaryHint: {
+    marginTop: 2,
+    fontSize: 12,
+    color: '#D7EBE4',
+    fontFamily: Fonts.PoppinsRegular,
+  },
+  choiceSecondaryTitle: {
+    fontSize: 15,
+    color: '#1C1917',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  choiceSecondaryHint: {
+    marginTop: 2,
+    fontSize: 12,
+    color: '#78716C',
+    fontFamily: Fonts.PoppinsRegular,
+  },
+  iconHit: {
+    width: 46,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
   },
   iconBtn: {
     height: 36,
@@ -734,7 +987,5 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8E6',
     justifyContent: 'center',
     alignItems: 'center',
-    position: 'relative',
-    overflow: 'visible',
   },
 });

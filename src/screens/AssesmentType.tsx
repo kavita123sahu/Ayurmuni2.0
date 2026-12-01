@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsMedium,
   },
   heroTitle: {
-    fontSize: scale(28),
+    fontSize: scale(26),
     lineHeight: scale(34),
     color: '#FFFFFF',
     fontFamily: Fonts.PoppinsSemiBold,
