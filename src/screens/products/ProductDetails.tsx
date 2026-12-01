@@ -158,6 +158,18 @@ const DETAIL_SHEET_META: Record<
     safety: { title: 'Safety Information', icon: 'shield' },
 };
 
+const formatExpireAt = (value?: string | null) => {
+    const raw = String(value ?? '').trim();
+    if (!raw) return '';
+    const date = new Date(raw.includes('T') ? raw : `${raw.slice(0, 10)}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return raw;
+    return date.toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
+};
+
 const ProductDetails = (props: any) => {
     const { varientID } = props?.route?.params;
     const variantKey = String(varientID ?? '');
@@ -997,6 +1009,19 @@ const ProductDetails = (props: any) => {
                                 : selectedVariant?.is_returnable ? 'Easy returns' : 'Non-returnable'}
                         </Text>
                     </View>
+                    {!!formatExpireAt((selectedVariant || activeVariant)?.expire_at) ? (
+                        <>
+                            <View style={styles.trustDivider} />
+                            <View style={styles.trustItem}>
+                                <View style={[styles.trustIcon, { backgroundColor: '#FFF1F2' }]}>
+                                    <TablerIcon name="calendar" size={15} color="#BE123C" />
+                                </View>
+                                <Text style={styles.trustText} numberOfLines={2}>
+                                    {`Expire at\n${formatExpireAt((selectedVariant || activeVariant)?.expire_at)}`}
+                                </Text>
+                            </View>
+                        </>
+                    ) : null}
                 </View>
 
                 {(highlightLines.length > 0 || !!fullDescription) && (

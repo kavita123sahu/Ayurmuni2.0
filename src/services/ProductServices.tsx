@@ -612,14 +612,13 @@ export const getProductsByCategory = async (
   });
 
 export const getProductByVariant = async (variantID: string) => {
+  const url = buildProductQuery({ variant_id: variantID });
   try {
-    const response = await apiClient(
-      buildProductQuery({ variant_id: variantID }),
-      { method: 'GET' },
-    );
-    console.log('getProductByVariantresponse', response);
+    const response = await apiClient(url, { method: 'GET' });
+    console.log('PRODUCT_DETAIL_API', url, response);
     return response;
   } catch (error) {
+    console.log('PRODUCT_DETAIL_API_ERROR', url, error);
     throw error;
   }
 };
