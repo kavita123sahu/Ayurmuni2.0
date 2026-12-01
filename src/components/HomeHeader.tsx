@@ -30,6 +30,7 @@ import { useUnreadNotificationCount } from '../hooks/useNotification';
 import { DOSHA } from './Questionnaire/PrakritiQuestTheme';
 import { shouldRunThrottled } from '../utils/fetchThrottle';
 import { Images } from '../common/Images';
+import { navigateToMyCart } from '../navigation/productNavigation';
 
 interface AddressItem {
   id: string;
@@ -41,6 +42,7 @@ interface AddressItem {
   city?: string;
   state?: string;
   zipcode?: string;
+  is_deleted?: boolean;
 }
 
 type Props = {
@@ -283,7 +285,9 @@ const HomeHeader = ({
 
   const profileImage = customerData?.profile_picture || '';
   const firstLetter = customerData?.first_name?.charAt(0)?.toUpperCase() || '';
-  const addressCount = customerData?.addresses?.length || 0;
+  const addressCount = Array.isArray(customerData?.addresses)
+    ? customerData.addresses.filter((item: AddressItem) => item?.is_deleted !== true).length
+    : 0;
 
     useFocusEffect(
         useCallback(() => {
@@ -333,7 +337,11 @@ const HomeHeader = ({
 
     useEffect(() => {
         if (Array.isArray(customerData?.addresses)) {
-            setLocalAddresses(customerData.addresses);
+            setLocalAddresses(
+                customerData.addresses.filter(
+                    (item: AddressItem) => item?.is_deleted !== true,
+                ),
+            );
         } else {
             // Logout / new guest session — drop previous user's addresses
             setLocalAddresses([]);
@@ -586,7 +594,7 @@ const HomeHeader = ({
         <View style={styles.rightIcons}>
           <TouchableOpacity
             style={styles.iconHit}
-            onPress={() => stackNavigation.navigate('MyCart')}
+            onPress={() => navigateToMyCart(navigation)}
             activeOpacity={0.8}
           >
             <View style={styles.iconBtn}>

@@ -16,6 +16,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import AppHeader from '../../components/AppHeader';
+import { navigateToMyCart } from '../../navigation/productNavigation';
 import DoctorAvatar from '../../components/DoctorAvatar';
 import { Fonts } from '../../common/Fonts';
 import { Colors } from '../../common/Colors';
@@ -35,6 +36,7 @@ import {
   getFollowUpInfo,
   getMedicineItems,
   mergeMedicineItems,
+  getMedicineQuantity,
   getMedicineScheduleChips,
   getPastIllnessText,
   getPaymentAmount,
@@ -815,7 +817,10 @@ const PrescriptionDetail = (props: any) => {
                 <Text style={styles.emptySection}>No medicines prescribed</Text>
               ) : (
                 medicines.map((medicine: any, index: number) => {
-                  const chips = getMedicineScheduleChips(medicine);
+                  const chips = getMedicineScheduleChips(medicine).filter(
+                    chip => chip.key !== 'qty',
+                  );
+                  const quantity = getMedicineQuantity(medicine);
                   const subtitle =
                     medicine?.product_name ||
                     medicine?.brand_name ||
@@ -834,6 +839,14 @@ const PrescriptionDetail = (props: any) => {
                         index === medicines.length - 1 && styles.medItemLast,
                       ]}
                     >
+                      <View style={styles.medIconWrap}>
+                        <View style={styles.medIcon}>
+                          <TablerIcon name="pill" size={18} color={C.primary} />
+                        </View>
+                        <View style={styles.qtyBadge}>
+                          <Text style={styles.qtyBadgeText}>×{quantity}</Text>
+                        </View>
+                      </View>
                       <View style={styles.medBody}>
                         <Text style={styles.medName}>
                           {medicine?.medicine_name ||
@@ -1016,7 +1029,7 @@ const PrescriptionDetail = (props: any) => {
             <TouchableOpacity
               style={styles.orderWrap}
               activeOpacity={0.9}
-              onPress={() => props.navigation.navigate('MyCart')}
+              onPress={() => navigateToMyCart(props.navigation)}
             >
               <LinearGradient
                 colors={GRADIENT}
@@ -1428,10 +1441,44 @@ const styles = StyleSheet.create({
     color: C.primary,
     fontFamily: Fonts.PoppinsSemiBold,
   },
+  medIconWrap: {
+    width: 44,
+    height: 44,
+    marginRight: 10,
+  },
+  medIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: C.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyBadge: {
+    position: 'absolute',
+    top: -6,
+    left: -6,
+    minWidth: 22,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    backgroundColor: C.primary,
+    borderWidth: 1.5,
+    borderColor: '#F8FAF9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyBadgeText: {
+    fontSize: 10,
+    color: '#FFFFFF',
+    fontFamily: Fonts.PoppinsSemiBold,
+    lineHeight: 12,
+  },
   medBody: {
     flex: 1,
     minWidth: 0,
-    marginLeft: 10,
   },
   medName: {
     fontSize: 15,

@@ -106,7 +106,7 @@ const PackagePlansSection = ({ navigation, home = false, title = 'Care Plans' }:
 
   return (
     <View>
-      <SectionHeader home={home} title={title} actionText="View all" onPress={openList} />
+      <SectionHeader home={home} title={title} actionText="View All" onPress={openList} />
       <View style={styles.band}>
         <Animated.View
           pointerEvents="none"

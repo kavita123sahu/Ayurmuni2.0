@@ -233,7 +233,7 @@ const ProductsScreen = () => {
           <>
             <SectionHeader
               title="Shop by Category"
-              actionText="View all"
+              actionText="View All"
               onPress={() =>
                 navigateToCategoryProducts(navigation, {
                   categoryMode: 'product',
@@ -251,7 +251,7 @@ const ProductsScreen = () => {
               />
             ) : !categoriesLoading ? (
               <Text style={styles.emptyCategoryHint}>
-                Tap View all to browse categories
+                Tap View All to browse categories
               </Text>
             ) : null}
           </>

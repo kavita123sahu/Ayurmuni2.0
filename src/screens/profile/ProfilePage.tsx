@@ -68,7 +68,7 @@ const userSignature = (profile: any) => {
 
 const accountMenu: MenuEntry[] = [
     { id: 1, title: 'My Orders', icon: 'receipt' },
-    { id: 2, title: 'My Consultations', icon: 'calendar' },
+    { id: 2, title: 'My Appointments', icon: 'calendar' },
     { id: 10, title: 'My Plans', icon: 'certificate' },
     { id: 14, title: 'My Diets', icon: 'salad-filled' },
     { id: 3, title: 'Medical Records', icon: 'file-medical' },
@@ -263,7 +263,7 @@ const ProfilePage = ({ navigation }: any) => {
                 case 'Patient Details':
                     openScreen('PatientDetails');
                     break;
-                case 'My Consultations':
+                case 'My Appointments':
                 case 'My Appointments':
                     openScreen('Appointments');
                     break;

@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -24,6 +24,7 @@ type AddressItem = {
   city?: string;
   state?: string;
   zipcode?: string;
+  is_deleted?: boolean;
 };
 
 type Props = {
@@ -105,6 +106,11 @@ const LocationBottomSheet: React.FC<Props> = ({
     }
   }, [onClose, refreshCurrentLocation, setDeliveryLocation, openMapPicker]);
 
+  const visibleAddresses = useMemo(
+    () => savedAddresses.filter(item => item?.is_deleted !== true),
+    [savedAddresses],
+  );
+
   const gpsPreview = currentAddress?.formatted_address
     || (loadingLocation ? 'Detecting your location...' : 'Enable GPS to detect location');
 
@@ -164,16 +170,16 @@ const LocationBottomSheet: React.FC<Props> = ({
 
       <View style={styles.savedHeader}>
         <Text style={styles.savedTitle}>
-          Saved Addresses {savedAddresses.length > 0 ? `(${savedAddresses.length})` : ''}
+          Saved Addresses {visibleAddresses.length > 0 ? `(${visibleAddresses.length})` : ''}
         </Text>
         {addressCount > 2 && onViewAll && (
           <TouchableOpacity onPress={onViewAll}>
-            <Text style={styles.viewAll}>View all</Text>
+            <Text style={styles.viewAll}>View All</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {savedAddresses.length === 0 ? (
+      {visibleAddresses.length === 0 ? (
         <View style={styles.emptyBox}>
           <TablerIcon name="map-pin" size={32} color="#CBD5E1" />
           <Text style={styles.emptyText}>No saved addresses yet</Text>
@@ -182,7 +188,7 @@ const LocationBottomSheet: React.FC<Props> = ({
           </Text>
         </View>
       ) : (
-        savedAddresses.map(item => {
+        visibleAddresses.map(item => {
           const fullAddress = `${item?.address_line_1 || ''}, ${item?.city || ''}, ${item?.state || ''} ${item?.zipcode || ''}`;
           const isSelected = item?.is_default;
           return (

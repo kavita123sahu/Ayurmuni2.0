@@ -154,11 +154,21 @@ export const getProductStockQty = (item: any): number | null => {
     return topQuantity;
   }
 
+  // Wishlist and some catalogs send inventory as `stock`
+  const topStock = toNumber(item.stock);
+  if (topStock !== null) {
+    return topStock;
+  }
+
   // Nested variant only if top-level quantity is absent
   if (item.variant && typeof item.variant === 'object') {
     const nestedQuantity = toNumber(item.variant.quantity);
     if (nestedQuantity !== null) {
       return nestedQuantity;
+    }
+    const nestedStock = toNumber(item.variant.stock);
+    if (nestedStock !== null) {
+      return nestedStock;
     }
   }
 

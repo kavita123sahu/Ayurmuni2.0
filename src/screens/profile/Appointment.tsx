@@ -69,6 +69,14 @@ const STATUS_FILTERS = [
   { key: 'cancellation_requested', label: 'Cancellation requested' },
 ] as const;
 
+const UPCOMING_STATUS_FILTERS = STATUS_FILTERS.filter(
+  item => item.key === 'confirmed' || item.key === 'reschedule'|| item.key === 'all',
+);
+
+const PAST_STATUS_FILTERS = STATUS_FILTERS.filter(
+  item => item.key !== 'confirmed' && item.key !== 'reschedule' && item.key !== 'all',
+);
+
 const toApiDate = (date: Date) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -159,23 +167,46 @@ const AppointmentScreen = (props: any) => {
 
   const handleTabChange = useCallback((tab: 'upcoming' | 'today' | 'past') => {
     setActiveTab(tab);
+    if (tab === 'past') {
+      setStatusFilter(current =>
+        current === 'confirmed' || current === 'reschedule' ? 'all' : current,
+      );
+      return;
+    }
+    setPeriodFilter('all');
+    setFromDate('');
+    setToDate('');
+    setDatePicker(null);
+    setStatusFilter(current =>
+      current === 'confirmed' || current === 'reschedule' ? current : 'all',
+    );
   }, []);
+
+  const showTimeFilter = timeframe === 'past';
+  const visibleStatusFilters =
+    timeframe === 'past' ? PAST_STATUS_FILTERS : UPCOMING_STATUS_FILTERS;
 
   const apiFilters = useMemo(() => {
     const filters: ConsultationHistoryFilters = { timeframe };
+    const statusAllowed =
+      timeframe === 'past'
+        ? statusFilter !== 'confirmed' && statusFilter !== 'reschedule'
+        : statusFilter === 'confirmed' || statusFilter === 'reschedule';
 
-    if (periodFilter === 'custom') {
-      if (fromDate && toDate) {
-        filters.from_date = fromDate <= toDate ? fromDate : toDate;
-        filters.to_date = fromDate <= toDate ? toDate : fromDate;
+    if (timeframe === 'past') {
+      if (periodFilter === 'custom') {
+        if (fromDate && toDate) {
+          filters.from_date = fromDate <= toDate ? fromDate : toDate;
+          filters.to_date = fromDate <= toDate ? toDate : fromDate;
+        } else {
+          filters.rangePending = true;
+        }
       } else {
-        filters.rangePending = true;
+        filters.period = periodFilter;
       }
-    } else {
-      filters.period = periodFilter;
     }
 
-    if (statusFilter !== 'all') {
+    if (statusFilter !== 'all' && statusAllowed) {
       filters.status = statusFilter;
     }
 
@@ -479,41 +510,47 @@ const AppointmentScreen = (props: any) => {
       </View>
 
       <View style={styles.filtersBlock}>
-        <FilterChips
-          items={PERIOD_FILTERS}
-          activeKey={periodFilter}
-          onChange={key =>
-            setPeriodFilter(
-              key as 'all' | 'last_30_days' | 'last_6_months' | 'custom',
-            )
-          }
-        />
-        {periodFilter === 'custom' ? (
-          <View style={styles.dateRow}>
-            <TouchableOpacity
-              style={[styles.dateBtn, !!fromDate && styles.chipActive]}
-              onPress={() => setDatePicker('from')}
-              activeOpacity={0.85}
-            >
-              <Text style={[styles.chipText, !!fromDate && styles.chipTextActive]}>
-                {fromDate ? formatChipDate(fromDate) : 'Start date'}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.dateBtn, !!toDate && styles.chipActive]}
-              onPress={() => setDatePicker('to')}
-              activeOpacity={0.85}
-            >
-              <Text style={[styles.chipText, !!toDate && styles.chipTextActive]}>
-                {toDate ? formatChipDate(toDate) : 'End date'}
-              </Text>
-            </TouchableOpacity>
-          </View>
+        {showTimeFilter ? (
+          <>
+            <FilterChips
+              items={PERIOD_FILTERS}
+              activeKey={periodFilter}
+              onChange={key =>
+                setPeriodFilter(
+                  key as 'all' | 'last_30_days' | 'last_6_months' | 'custom',
+                )
+              }
+            />
+            {periodFilter === 'custom' ? (
+              <View style={styles.dateRow}>
+                <TouchableOpacity
+                  style={[styles.dateBtn, !!fromDate && styles.chipActive]}
+                  onPress={() => setDatePicker('from')}
+                  activeOpacity={0.85}
+                >
+                  <Text style={[styles.chipText, !!fromDate && styles.chipTextActive]}>
+                    {fromDate ? formatChipDate(fromDate) : 'Start date'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.dateBtn, !!toDate && styles.chipActive]}
+                  onPress={() => setDatePicker('to')}
+                  activeOpacity={0.85}
+                >
+                  <Text style={[styles.chipText, !!toDate && styles.chipTextActive]}>
+                    {toDate ? formatChipDate(toDate) : 'End date'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+          </>
         ) : null}
         <FilterChips
-          items={STATUS_FILTERS}
+          items={visibleStatusFilters}
           activeKey={statusFilter}
-          onChange={setStatusFilter}
+          onChange={key =>
+            setStatusFilter(current => (current === key ? 'all' : key))
+          }
         />
         {!loading ? (
           <Text style={styles.resultLabel}>{resultLabel}</Text>

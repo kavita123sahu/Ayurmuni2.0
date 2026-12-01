@@ -107,7 +107,7 @@ export default function MyDietsScreen(props: any) {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-      <AppHeader title="Your diets" onLeftPress={() => navigation.goBack()} />
+      <AppHeader title="My Diets" onLeftPress={() => navigation.goBack()} />
 
       <View style={styles.tabsWrap}>
         <FlatList

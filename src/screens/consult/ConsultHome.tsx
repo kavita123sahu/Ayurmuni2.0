@@ -469,7 +469,7 @@ const ConsultHome = () => {
 
               {/* <SectionHeader
                 title="Health Lab"
-                actionText="View all"
+                actionText="View All"
                 onPress={() => navigation.navigate('OrangeLabScreen')}
               />
               <OrangeLabHomeSection
@@ -481,7 +481,7 @@ const ConsultHome = () => {
                 <>
                   <SectionHeader
                     title="Top Doctors"
-                    actionText="View all"
+                    actionText="View All"
                     onPress={() => navigation.navigate('AllDoctors')}
                   />
 
@@ -500,7 +500,7 @@ const ConsultHome = () => {
                 <>
                   <SectionHeader
                     title="Suggested Products"
-                    actionText={productList.length > 0 ? 'View all' : undefined}
+                    actionText={productList.length > 0 ? 'View All' : undefined}
                     onPress={
                       productList.length > 0
                         ? () =>

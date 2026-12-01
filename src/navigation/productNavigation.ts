@@ -1,6 +1,8 @@
+import { CommonActions } from '@react-navigation/native';
 import { resolveImageUri } from '../utils/imageUtils';
 import { resolveCartItemImage } from '../common/DataInterface';
 import { navigateToStackScreen } from './navigationUtils';
+import { navigationRef } from './navigationRef';
 import { resolvePayOnDelivery } from '../utils/payOnDeliveryUtils';
 
 export const navigateToSearchScreen = (
@@ -108,8 +110,29 @@ export const navigateToCheckout = (
   });
 };
 
+const canOpenMyCart = (nav: any) => {
+  const names: string[] = nav?.getState?.()?.routeNames ?? [];
+  return names.includes('MyCart') && typeof nav?.navigate === 'function';
+};
+
 export const navigateToMyCart = (navigation: any) => {
-  navigateToStackScreen(navigation, 'MyCart');
+  let current = navigation;
+  for (let depth = 0; depth < 8 && current; depth += 1) {
+    if (canOpenMyCart(current)) {
+      current.navigate('MyCart');
+      return;
+    }
+    current = current?.getParent?.();
+  }
+
+  if (navigationRef.isReady()) {
+    navigationRef.dispatch(
+      CommonActions.navigate({
+        name: 'HomeStack',
+        params: { screen: 'MyCart' },
+      }),
+    );
+  }
 };
 
 export const navigateToCheckoutWithProduct = (

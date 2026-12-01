@@ -113,7 +113,7 @@ const SettingsScreen = (props: any) => {
           },
           {
             title: 'Notification Center',
-            subtitle: 'View all alerts',
+            subtitle: 'View All alerts',
             iconName: 'bell',
             type: 'arrow',
             screen: 'Notifications',

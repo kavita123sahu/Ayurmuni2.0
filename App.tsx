@@ -5,6 +5,8 @@ import React, {
 
 import {
   View,
+  Text,
+  StyleSheet,
 } from 'react-native';
 
 import {
@@ -21,10 +23,7 @@ import {
 
 import Navigator from './src/navigation/Navigator';
 
-import Toast, {
-  BaseToast,
-  ErrorToast,
-} from 'react-native-toast-message';
+import Toast from 'react-native-toast-message';
 
 import {
   store,
@@ -71,76 +70,63 @@ import {
 // TOAST CONFIG
 // =====================================================
 
+const AppToast = ({
+  text2,
+  text2Style,
+  borderColor,
+}: {
+  text2?: string;
+  text2Style?: any;
+  borderColor: string;
+}) => (
+  <View style={[toastStyles.card, { borderLeftColor: borderColor }]}>
+    <Text style={[toastStyles.message, text2Style]}>
+      {text2}
+    </Text>
+  </View>
+);
+
 const toastConfig = {
-
   success: (props: any) => (
-
-    <BaseToast
-      {...props}
-
-      style={{
-        borderLeftColor: '#0D614E',
-        marginTop: 10,
-      }}
-
-      contentContainerStyle={{
-        paddingHorizontal: 15,
-      }}
-
-      text1Style={{
-        display: 'none',
-      }}
-
-      text2NumberOfLines={3}
-
-      text2Style={[
-        {
-          fontSize: 14,
-          color: '#0D614E',
-          textAlign: 'center',
-          fontFamily: Fonts.PoppinsMedium,
-        },
-
-        props.text2Style,
-      ]}
+    <AppToast
+      text2={props.text2}
+      text2Style={props.text2Style}
+      borderColor="#0D614E"
     />
-
   ),
-
   error: (props: any) => (
-
-    <ErrorToast
-      {...props}
-
-      style={{
-        borderLeftColor: '#F43F5E',
-        marginTop: 10,
-      }}
-
-      contentContainerStyle={{
-        paddingHorizontal: 15,
-      }}
-
-      text1Style={{
-        display: 'none',
-      }}
-
-      text2Style={[
-        {
-          fontSize: 14,
-          color: '#F43F5E',
-          textAlign: 'center',
-          fontFamily: Fonts.PoppinsMedium,
-        },
-
-        props.text2Style,
-      ]}
-
-      text2NumberOfLines={3}
+    <AppToast
+      text2={props.text2}
+      text2Style={props.text2Style}
+      borderColor="#F43F5E"
     />
-
   ),
 };
+
+const toastStyles = StyleSheet.create({
+  card: {
+    width: '90%',
+    minHeight: 52,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    borderLeftWidth: 5,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    marginTop: 10,
+    alignSelf: 'center',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+  },
+  message: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    fontFamily: Fonts.PoppinsMedium,
+  },
+});
 
 
 // console.log = () => { };

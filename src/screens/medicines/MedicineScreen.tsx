@@ -312,7 +312,7 @@ const MedicineScreen = (props: any) => {
         ) : safeHealthConcerns.length > 0 ? (
           <>
             <SectionHeader title="Shop by Concern"
-              actionText={safeHealthConcerns.length > 1 ? 'View all' : ''}
+              actionText={safeHealthConcerns.length > 1 ? 'View All' : ''}
               onPress={() =>
                 navigateToCategoryProducts(navigation, {
                   categoryMode: 'health',

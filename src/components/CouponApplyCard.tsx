@@ -27,7 +27,7 @@ import CouponAppliedModal from './CouponAppliedModal';
 import type { ApplyCouponResult } from '../hooks/useCheckoutCoupons';
 
 type Props = {
-  /** Full scoped list for View all (no min_amount filter). */
+  /** Full scoped list for View All (no min_amount filter). */
   coupons: Coupon[];
   /** Optional pre-filtered eligible list; if omitted, derived from coupons + cartAmount. */
   eligibleCoupons?: Coupon[];
@@ -72,7 +72,7 @@ const CouponApplyCard = ({
     title?: string;
   } | null>(null);
 
-  /** View all — every admin coupon matching applies_to for this checkout. */
+  /** View All — every admin coupon matching applies_to for this checkout. */
   const scopedCoupons = useMemo(() => {
     if (!checkoutScope) return coupons;
     return coupons.filter(item => couponMatchesScope(item, checkoutScope));
@@ -196,7 +196,7 @@ const CouponApplyCard = ({
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <Text style={[styles.viewAll, embedded && styles.viewAllSm]}>
-            View all
+            View All
           </Text>
         </TouchableOpacity>
       </View>

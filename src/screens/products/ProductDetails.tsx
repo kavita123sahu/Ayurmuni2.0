@@ -22,6 +22,7 @@ import { requireAuth } from '../../services/guestAuth';
 import { showSuccessToast } from '../../config/Key';
 import { Colors } from '../../common/Colors';
 import { handleShareAction } from '../../hooks/DownloadFuction';
+import { navigateToMyCart } from '../../navigation/productNavigation';
 import { getProductShareMessage } from '../../utils/shareMessage';
 import { ProductDetailShimmer } from '../../simmerScreen/ShimmerHook';
 import TablerIcon from '../../components/TablerIcon';
@@ -390,7 +391,7 @@ const ProductDetails = (props: any) => {
     const handleAddToCart = useCallback(
         async (goToCart = false) => {
             if (inCart) {
-                if (goToCart) props.navigation.navigate('MyCart');
+                if (goToCart) navigateToMyCart(props.navigation);
                 return;
             }
             if (!(await requireAuth('Please login to add items to cart'))) return;
@@ -405,7 +406,7 @@ const ProductDetails = (props: any) => {
             setPendingCta(null);
 
             if (success && goToCart) {
-                props.navigation.navigate('MyCart');
+                navigateToMyCart(props.navigation);
             }
         },
         [

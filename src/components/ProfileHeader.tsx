@@ -73,6 +73,7 @@ const ProfileHeader = ({ user, navigation, onUserUpdated }: any) => {
   const [showDiseaseModal, setShowDiseaseModal] = useState(false);
   const [showPhotoViewer, setShowPhotoViewer] = useState(false);
   const [showPhotoOptions, setShowPhotoOptions] = useState(false);
+  const [concernsExpanded, setConcernsExpanded] = useState(false);
 
   const { stats: dashboardStats, refresh: refreshDashboardStats } =
     useProfileDashboardStats();
@@ -315,33 +316,6 @@ const ProfileHeader = ({ user, navigation, onUserUpdated }: any) => {
               </View>
               <Text style={styles.personalTitle}>Health CONCERNS</Text>
             </View>
-          </View>
-
-          <View style={styles.personalRow}>
-            <View style={styles.personalBlock}>
-              {diseases.length ? (
-                <View style={styles.chipWrap}>
-                  {diseases.slice(0, 4).map(item => (
-                    <View key={item.id} style={styles.concernChip}>
-                      <Text style={styles.concernChipText} numberOfLines={1}>
-                        {toTitleCase(item.name)}
-                      </Text>
-                    </View>
-                  ))}
-                  {diseases.length > 4 ? (
-                    <View style={styles.concernChip}>
-                      <Text style={styles.concernChipText}>
-                        +{diseases.length - 4}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-              ) : (
-                <Text style={styles.personalValue} numberOfLines={2}>
-                  Add concerns to personalize care
-                </Text>
-              )}
-            </View>
             <TouchableOpacity
               style={styles.editChip}
               onPress={() => setShowDiseaseModal(true)}
@@ -353,6 +327,33 @@ const ProfileHeader = ({ user, navigation, onUserUpdated }: any) => {
               </Text>
             </TouchableOpacity>
           </View>
+
+          {diseases.length ? (
+            <View style={styles.chipWrap}>
+              {(concernsExpanded ? diseases : diseases.slice(0, 4)).map(item => (
+                <View key={item.id} style={styles.concernChip}>
+                  <Text style={styles.concernChipText} numberOfLines={1}>
+                    {toTitleCase(item.name)}
+                  </Text>
+                </View>
+              ))}
+              {diseases.length > 4 ? (
+                <TouchableOpacity
+                  style={styles.moreChip}
+                  activeOpacity={0.8}
+                  onPress={() => setConcernsExpanded(open => !open)}
+                >
+                  <Text style={styles.moreChipText}>
+                    {concernsExpanded ? 'Show less' : `+${diseases.length - 4}`}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : (
+            <Text style={styles.personalValue} numberOfLines={2}>
+              Add concerns to personalize care
+            </Text>
+          )}
         </View>
 
         <DashboardCard data={dashboardData} />
@@ -663,9 +664,15 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   personalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 10,
   },
   personalTitleRow: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -682,15 +689,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsSemiBold,
-  },
-  personalRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-  },
-  personalBlock: {
-    flex: 1,
-    minWidth: 0,
   },
   personalValue: {
     fontSize: 13,
@@ -731,6 +729,19 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsMedium,
+  },
+  moreChip: {
+    backgroundColor: '#E7F5EF',
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Colors.primaryColor,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  moreChipText: {
+    fontSize: 11,
+    color: Colors.primaryColor,
+    fontFamily: Fonts.PoppinsSemiBold,
   },
   viewerBackdrop: {
     flex: 1,

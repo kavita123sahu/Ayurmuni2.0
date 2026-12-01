@@ -66,21 +66,6 @@ const PatientDetails: React.FC<NavigationProps> = ({ navigation }) => {
 
   const hasPatients = useMemo(() => patients.length > 0, [patients]);
 
-  const patientAvatarGroup = useMemo(() => {
-    const colors = ['#CBD5E1', '#BAE6FD', '#BBF7D0', '#FDE68A', '#FBCFE8', '#DDD6FE'];
-
-    return (patients ?? []).slice(0, 5).map((patient: any, index: number) => {
-      const first = String(patient?.first_name ?? '').trim();
-      const last = String(patient?.last_name ?? '').trim();
-      const initials = `${first.charAt(0)}${last.charAt(0) || first.charAt(1) || ''}`.toUpperCase() || 'P';
-
-      return {
-        initials,
-        color: colors[index % colors.length],
-      };
-    });
-  }, [patients]);
-
   // ─── Data Fetching ─────────────────────────────────────────
   const fetchUserData = useCallback(async () => {
     try {
@@ -204,7 +189,7 @@ const PatientDetails: React.FC<NavigationProps> = ({ navigation }) => {
         <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
         <Header
           title="Patient Details"
-          subtitle="Manage family profiles"
+          subtitle="Manage family members"
           onBack={() => navigation.goBack()}
           onRefreshPress={handleRefresh}
         />
@@ -221,7 +206,7 @@ const PatientDetails: React.FC<NavigationProps> = ({ navigation }) => {
       <View style={{ paddingHorizontal: 20 }}>
         <Header
           title="Patient Details"
-          subtitle="Manage family profiles"
+          subtitle="Manage family members"
           onBack={() => navigation.goBack()}
           onRefreshPress={handleRefresh}
         />
@@ -249,7 +234,6 @@ const PatientDetails: React.FC<NavigationProps> = ({ navigation }) => {
             relation="Self"
             navigation={navigation}
             image={user?.profile_picture || ""}
-            avatarGroup={patientAvatarGroup}
             onViewRecords={handleViewRecords}
           />
         </View>
@@ -355,6 +339,7 @@ const styles = StyleSheet.create({
   },
   container: {
     paddingHorizontal: 20,
+    paddingTop: 8,
     paddingBottom: 32,
   },
   section: {

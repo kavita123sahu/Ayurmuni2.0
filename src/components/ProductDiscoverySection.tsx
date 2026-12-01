@@ -55,7 +55,7 @@ const ProductDiscoverySection = ({
       <SectionHeader
         home={home}
         title={titleOverride || title}
-        actionText={onViewAllPress && products.length > 1 ? 'View all' : ''}
+        actionText={onViewAllPress && products.length > 1 ? 'View All' : ''}
         onPress={onViewAllPress}
       />
       <TopSellingList

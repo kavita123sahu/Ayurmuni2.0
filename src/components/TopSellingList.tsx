@@ -208,7 +208,7 @@ const TopSellingList: React.FC<Props> = ({
       />
       <SectionHeader
         title="Top Selling Products"
-        actionText="View all"
+        actionText="View All"
         onPress={onViewAllPress ?? (() => navigateToSearchScreen(stackNav))}
       />
     </>

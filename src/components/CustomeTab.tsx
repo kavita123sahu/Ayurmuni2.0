@@ -17,6 +17,7 @@ import {
   TAB_CONSULT_FAB_SIZE,
 } from '../constants/layout';
 import { useCartCount } from '../hooks/Cart';
+import { navigateToMyCart } from '../navigation/productNavigation';
 
 const { width } = Dimensions.get('window');
 const scale = Math.min(width / 400, 1);
@@ -42,7 +43,6 @@ const CustomeTab = (props: any) => {
   const { state, navigation } = props;
   const insets = useSafeAreaInsets();
   const cartCount = useCartCount();
-  const stackNavigation = navigation.getParent?.() || navigation;
   const bottomPad = Math.max(insets.bottom || 0, 8) + TAB_BAR_BOTTOM_OFFSET;
 
   const activeName = state.routes[state.index]?.name as string;
@@ -110,7 +110,7 @@ const CustomeTab = (props: any) => {
           </View>
 
           <TouchableOpacity
-            onPress={() => navigation.navigate('MyCart')}
+            onPress={() => navigateToMyCart(navigation)}
             activeOpacity={0.88}
             style={[
               styles.cartFab,

@@ -588,7 +588,7 @@ const HomePage: React.FC = (props: any) => {
                   home
                   title="Health Concerns"
                   actionText={
-                    safeHealthConcerns.length > 1 ? 'View all' : ''
+                    safeHealthConcerns.length > 1 ? 'View All' : ''
                   }
                   onPress={() => {
                     const stackNav =
@@ -657,7 +657,7 @@ const HomePage: React.FC = (props: any) => {
                 <SectionHeader
                   home
                   title="Visited Doctors"
-                  actionText={visitedDoctors.length > 1 ? 'View all' : ''}
+                  actionText={visitedDoctors.length > 1 ? 'View All' : ''}
                   onPress={() => {
                     const stackNav =
                       props.navigation.getParent?.() || props.navigation;
@@ -705,7 +705,7 @@ const HomePage: React.FC = (props: any) => {
                 <SectionHeader
                   home
                   title={doctorSectionTitle}
-                  actionText={(SuggestDoctor?.length ?? 0) > 1 ? 'View all' : ''}
+                  actionText={(SuggestDoctor?.length ?? 0) > 1 ? 'View All' : ''}
                   onPress={() =>
                     props.navigation.navigate('AllDoctors', {
                       all: true,
@@ -741,7 +741,7 @@ const HomePage: React.FC = (props: any) => {
                 <SectionHeader
                   home
                   title={medicineSectionTitle}
-                  actionText={medicineProducts.length > 1 ? 'View all' : ''}
+                  actionText={medicineProducts.length > 1 ? 'View All' : ''}
                   onPress={handleViewAllMedicines}
                 />
                 <TopSellingList
@@ -766,7 +766,7 @@ const HomePage: React.FC = (props: any) => {
                 <SectionHeader
                   home
                   title={productSectionTitle}
-                  actionText={storeProducts.length > 1 ? 'View all' : ''}
+                  actionText={storeProducts.length > 1 ? 'View All' : ''}
                   onPress={handleViewAllProducts}
                 />
                 <TopSellingList
@@ -818,7 +818,7 @@ const HomePage: React.FC = (props: any) => {
                 <SectionHeader
                   home
                   title={dietSectionTitle}
-                  actionText={'View all'}
+                  actionText={'View All'}
                   onPress={() =>
                     props.navigation.navigate('DietScreen', {
                       listType: 'all',
@@ -839,7 +839,7 @@ const HomePage: React.FC = (props: any) => {
                 <SectionHeader
                   home
                   title={yogaSectionTitle}
-                  actionText={(YogaSession?.length ?? 0) > 1 ? 'View all' : ''}
+                  actionText={(YogaSession?.length ?? 0) > 1 ? 'View All' : ''}
                   onPress={() =>
                     props.navigation.navigate('YogaScreen', { viewAll: true })
                   }
@@ -858,7 +858,7 @@ const HomePage: React.FC = (props: any) => {
               <SectionHeader
                 home
                 title="Lab"
-                actionText="View all"
+                actionText="View All"
                 onPress={() => {
                   const stackNav =
                     props.navigation.getParent?.() || props.navigation;
@@ -880,7 +880,7 @@ const HomePage: React.FC = (props: any) => {
             </View> */}
 
             <View style={styles.homeSection}>
-              {/* <SectionHeader home title="Panchakarma" actionText="View all" />
+              {/* <SectionHeader home title="Panchakarma" actionText="View All" />
               <PanchakarmaSection /> */}
               <AyurmuniBrandShade />
             </View>

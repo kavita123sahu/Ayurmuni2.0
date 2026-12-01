@@ -777,7 +777,7 @@ const CategoryDoctor = (props: any) => {
           <>
             <SectionHeader
               title={`${categoryName || 'Related'} Doctors`}
-              actionText={doctorList.length > 0 ? 'View all' : ''}
+              actionText={doctorList.length > 0 ? 'View All' : ''}
               onPress={doctorList.length > 0 ? handleViewAllDoctors : undefined}
             />
 
@@ -808,7 +808,7 @@ const CategoryDoctor = (props: any) => {
           <>
             <SectionHeader
               title={productSectionTitle}
-              actionText={scopedProducts.length > 0 ? 'View all' : ''}
+              actionText={scopedProducts.length > 0 ? 'View All' : ''}
               onPress={
                 scopedProducts.length > 0 ? handleViewAllProducts : undefined
               }
@@ -891,7 +891,7 @@ const CategoryDoctor = (props: any) => {
           <>
             <SectionHeader
               title={medicineSectionTitle}
-              actionText={scopedMedicines.length > 0 ? 'View all' : ''}
+              actionText={scopedMedicines.length > 0 ? 'View All' : ''}
               onPress={
                 scopedMedicines.length > 0 ? handleViewAllMedicines : undefined
               }
@@ -922,7 +922,7 @@ const CategoryDoctor = (props: any) => {
           <>
             <SectionHeader
               title={dietSectionTitle}
-              actionText={dietPlans.length > 0 ? 'View all' : ''}
+              actionText={dietPlans.length > 0 ? 'View All' : ''}
               onPress={dietPlans.length > 0 ? handleViewAllDiet : undefined}
             />
             {dietLoading && dietPlans.length === 0 ? (
@@ -944,7 +944,7 @@ const CategoryDoctor = (props: any) => {
           <>
             <SectionHeader
               title={yogaSectionTitle}
-              actionText={yogaSessions.length > 0 ? 'View all' : ''}
+              actionText={yogaSessions.length > 0 ? 'View All' : ''}
               onPress={yogaSessions.length > 0 ? handleViewAllYoga : undefined}
             />
             {yogaLoading && yogaSessions.length === 0 ? (

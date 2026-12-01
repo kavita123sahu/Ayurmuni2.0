@@ -495,6 +495,12 @@ export const getMyDietPlans = async (
       String(params.patient_assignment_status),
     );
   }
+  if (!params.patient_assignment_status) {
+    query.set(
+      'type',
+      String('all'),
+    );
+  }
   if (params.is_purchased != null && params.is_purchased !== '') {
     query.set('is_purchased', String(params.is_purchased));
   }
