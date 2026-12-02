@@ -1655,6 +1655,7 @@ import {
   getRefundHistory,
 } from '../../utils/paymentHistoryUtils';
 import PaymentBreakdownCard from '../../components/PaymentBreakdownCard';
+import { resolveDocumentAccess } from '../../payment/documentAccess';
 
 const PrimaryButton = ({
   title,
@@ -2351,6 +2352,34 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
 
   const patient = detail?.appointment?.patient;
   const appointment = detail?.appointment;
+  const consultationIdForInvoice = String(
+    appointment?.consultation_id ||
+      normalizedAppointment?.consultation_id ||
+      routeLookupId ||
+      '',
+  ).trim();
+  const documentAccess = useMemo(
+    () =>
+      resolveDocumentAccess(
+        {
+          ...(appointment || {}),
+          ...(detail || {}),
+          consultation_id: consultationIdForInvoice,
+          consultationId: consultationIdForInvoice,
+        },
+        {
+          kind: 'consultation',
+          amount: Number(
+            detail?.payment?.amount ??
+              detail?.payment?.total_amount ??
+              appointment?.amount ??
+              appointment?.consultation_fees ??
+              0,
+          ),
+        },
+      ),
+    [appointment, detail, consultationIdForInvoice],
+  );
 
   const formatLabel = (value?: string | null, field?: string) => {
     if (!value) return '';
@@ -2687,20 +2716,13 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
                   </TouchableOpacity>
                 ) : null}
 
-                {!!(
-                  appointment?.consultation_id ||
-                  normalizedAppointment?.consultation_id ||
-                  routeLookupId
-                ) ? (
+                {documentAccess.showInvoice && consultationIdForInvoice ? (
                   <TouchableOpacity
                     activeOpacity={0.88}
                     style={styles.invoiceBtn}
                     onPress={() => {
                       navigation.navigate('MedicalReceipt', {
-                        consultationId:
-                          appointment?.consultation_id ||
-                          normalizedAppointment?.consultation_id ||
-                          routeLookupId,
+                        consultationId: consultationIdForInvoice,
                       });
                     }}
                   >

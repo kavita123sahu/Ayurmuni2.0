@@ -556,3 +556,5 @@ export const refreshOrderTracking = async (
     throw error;
   }
 };
+
+export { buildPaymentRows, resolveOrderItems } from '../documents/orderFees';

@@ -52,6 +52,13 @@ import DietPaymentSheet from '../../components/DietPaymentSheet';
 import { useDietPurchase } from '../../hooks/useDietPurchase';
 import { RupeeAmount } from '../../utils/currencyUtils';
 import { showSuccessToast } from '../../config/Key';
+import { resolveDocumentAccess } from '../../payment/documentAccess';
+import { buildDietInvoiceDocument } from '../../documents/dietInvoice';
+import { createDocumentPdfBytes } from '../../documents/createInvoicePdf';
+import { downloadPdfToDevice } from '../../utils/fileDownloadUtils';
+import { getDietFeeQuote } from '../../services/DietPurchaseService';
+import { user_profile } from '../../services/ProfileServices';
+import { getPatientList } from '../../services/PatientServices';
 import { DIET_UI, SCREEN } from '../../constants/responsive';
 import { consumePendingDietPlanReview } from '../../utils/pendingDietPlanReview';
 import {
@@ -788,6 +795,65 @@ const DietPlanDetailScreen = (props: any) => {
       );
     },
   });
+
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
+  const dietDocumentAccess = useMemo(
+    () =>
+      resolveDocumentAccess(purchasePlan, {
+        kind: 'diet',
+        amount: Number(
+          purchasePlan?.price ??
+            purchasePlan?.paid_price ??
+            purchasePlan?.amount ??
+            0,
+        ),
+      }),
+    [purchasePlan],
+  );
+
+  const downloadDietInvoice = useCallback(async () => {
+    if (!purchasePlanId || invoiceLoading) return;
+    setInvoiceLoading(true);
+    try {
+      const [quoteRes, profileRes, patientRes]: any[] = await Promise.all([
+        getDietFeeQuote(purchasePlanId),
+        user_profile().catch(() => null),
+        getPatientList().catch(() => null),
+      ]);
+      if (quoteRes?.success === false) {
+        throw new Error(quoteRes?.message || 'Could not load the invoice.');
+      }
+      const patientsRaw =
+        patientRes?.data?.results ||
+        patientRes?.data ||
+        patientRes?.results ||
+        patientRes ||
+        [];
+      const patients = Array.isArray(patientsRaw) ? patientsRaw : [];
+      const pdfBytes = await createDocumentPdfBytes(
+        buildDietInvoiceDocument({
+          quote: quoteRes?.data ?? quoteRes,
+          plan: purchasePlan,
+          profile: profileRes?.data ?? profileRes,
+          patients,
+        }),
+      );
+      const stem = String(
+        purchasePlan?.title || purchasePlan?.name || purchasePlanId,
+      ).replace(/[^a-zA-Z0-9._-]/g, '_');
+      await downloadPdfToDevice({
+        fileName: `Diet_Invoice_${stem}.pdf`,
+        pdfBytes,
+      });
+    } catch (error: any) {
+      showSuccessToast(
+        error?.message || 'Could not download the invoice.',
+        'error',
+      );
+    } finally {
+      setInvoiceLoading(false);
+    }
+  }, [purchasePlanId, invoiceLoading, purchasePlan]);
 
   const onPlanCardPress = useCallback(
     (item: any) => {
@@ -1752,6 +1818,12 @@ const DietPlanDetailScreen = (props: any) => {
                   loading={updatingStatus}
                   canComplete={false}
                   onRepeat={onRepeatPress}
+                  onInvoice={
+                    dietDocumentAccess.showInvoice
+                      ? downloadDietInvoice
+                      : undefined
+                  }
+                  invoiceLoading={invoiceLoading}
                 />
 
                 {activePlan &&
@@ -1789,6 +1861,12 @@ const DietPlanDetailScreen = (props: any) => {
                   loading={updatingStatus || starting}
                   canComplete={false}
                   onStartAgain={onStartPress}
+                  onInvoice={
+                    dietDocumentAccess.showInvoice
+                      ? downloadDietInvoice
+                      : undefined
+                  }
+                  invoiceLoading={invoiceLoading}
                 />
                 <Text style={styles.startHint}>
                   Stopped plans can’t use Repeat. Start again to begin a new
@@ -1823,6 +1901,35 @@ const DietPlanDetailScreen = (props: any) => {
                     </Text>
                   )}
                 </TouchableOpacity>
+                {dietDocumentAccess.showInvoice ? (
+                  <TouchableOpacity
+                    style={[
+                      styles.startBtn,
+                      {
+                        backgroundColor: '#F8FBFA',
+                        borderWidth: 1,
+                        borderColor: '#D7E8E1',
+                        marginTop: 10,
+                      },
+                    ]}
+                    onPress={downloadDietInvoice}
+                    disabled={invoiceLoading}
+                    activeOpacity={0.9}
+                  >
+                    {invoiceLoading ? (
+                      <ActivityIndicator color={Colors.primaryColor} />
+                    ) : (
+                      <Text
+                        style={[
+                          styles.startBtnText,
+                          { color: Colors.primaryColor },
+                        ]}
+                      >
+                        Download invoice
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                ) : null}
                 <Text style={styles.startHint}>
                   {activePlan && String(activePlan.id) !== String(selectedPlanId)
                     ? `"${activePlan.name}" is active now. Tap above to pause it and start this plan — only one diet can be active.`
@@ -1853,6 +1960,12 @@ const DietPlanDetailScreen = (props: any) => {
                   onResume={listStatus === 'paused' ? onResumePress : undefined}
                   onStop={listStatus === 'active' ? onStopPress : undefined}
                   onReset={listStatus === 'active' ? onResetPress : undefined}
+                  onInvoice={
+                    dietDocumentAccess.showInvoice
+                      ? downloadDietInvoice
+                      : undefined
+                  }
+                  invoiceLoading={invoiceLoading}
                 />
               </View>
             )}
@@ -2267,6 +2380,12 @@ const DietPlanDetailScreen = (props: any) => {
                 onComplete={
                   listStatus === 'active' ? onCompletePlan : undefined
                 }
+                onInvoice={
+                  dietDocumentAccess.showInvoice
+                    ? downloadDietInvoice
+                    : undefined
+                }
+                invoiceLoading={invoiceLoading}
               />
             </View>
           ) : null}

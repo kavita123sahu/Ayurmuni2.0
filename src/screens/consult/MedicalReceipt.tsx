@@ -24,6 +24,11 @@ import { RupeeAmount } from '../../utils/currencyUtils';
 import { formatDisplayIdHash, formatReceiptId } from '../../utils/formatDisplayId';
 import { parseConsultationReceiptBreakdown } from '../../utils/consultationReceiptUtils';
 import { formatDoctorSpecialization } from '../../utils/doctorUtils';
+import { resolveDocumentAccess } from '../../payment/documentAccess';
+import {
+  consultationInvoiceDate,
+  formatInvoiceDate,
+} from '../../documents/documentData';
 const { width } = Dimensions.get('window');
 
 interface ReceiptData {
@@ -151,6 +156,21 @@ const MedicalReceipt = (props: any) => {
         ? breakdown.paymentStatus.charAt(0).toUpperCase() +
           breakdown.paymentStatus.slice(1)
         : '';
+    const documentAccess = receipt
+        ? resolveDocumentAccess(receipt, {
+              kind: 'consultation',
+              amount: Number(
+                  breakdown.totalPaid ||
+                      receipt?.amount ||
+                      receipt?.total_amount ||
+                      0,
+              ),
+          })
+        : null;
+    const canDownloadInvoice = Boolean(documentAccess?.showInvoice);
+    const invoiceDateLabel =
+        formatInvoiceDate(consultationInvoiceDate(receipt)) ||
+        formatDate(receipt?.date ?? '');
 
     return (
         <SafeAreaView style={styles.container}>
@@ -209,8 +229,8 @@ const MedicalReceipt = (props: any) => {
                                         <TablerIcon name="plus-bag" size={30} color={Colors.primaryColor} />
                                     </View>
 
-                                    <Text style={styles.title}>TruIndyaWellness Private Limited</Text>
-                                    <Text style={styles.subtitle}>DIGITAL CONSULTATION RECEIPT</Text>
+                                    <Text style={styles.title}>AyurMuni</Text>
+                                    <Text style={styles.subtitle}>INVOICE</Text>
 
                                     {/* INFO ROWS */}
                                     <View style={styles.infoRow}>
@@ -222,9 +242,9 @@ const MedicalReceipt = (props: any) => {
                                         </View>
 
                                         <View style={styles.infoColEnd}>
-                                            <Text style={styles.label}>Date</Text>
+                                            <Text style={styles.label}>Invoice Date</Text>
                                             <Text style={styles.value} numberOfLines={1}>
-                                                {formatDate(receipt?.date ?? '')}
+                                                {invoiceDateLabel}
                                             </Text>
                                         </View>
                                     </View>
@@ -415,10 +435,12 @@ const MedicalReceipt = (props: any) => {
 
                         </ScrollView>
 
-                        <TouchableOpacity style={styles.downloadBtn} onPress={downloadReceiptPDF}>
-                            <TablerIcon name="file" size={15} color={'#FFFFFF'} />
-                            <Text style={styles.downloadText}> Download Receipt</Text>
-                        </TouchableOpacity>
+                        {canDownloadInvoice ? (
+                            <TouchableOpacity style={styles.downloadBtn} onPress={downloadReceiptPDF}>
+                                <TablerIcon name="file" size={15} color={'#FFFFFF'} />
+                                <Text style={styles.downloadText}> Download Invoice</Text>
+                            </TouchableOpacity>
+                        ) : null}
                     </>
                 )
             }

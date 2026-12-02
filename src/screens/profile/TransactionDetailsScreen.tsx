@@ -17,6 +17,7 @@ import {
   formatPaymentStatusLabel,
   normalizePaymentHistoryStatus,
 } from '../../utils/paymentHistoryUtils';
+import { resolveDocumentAccess } from '../../payment/documentAccess';
 
 type Props = {
     route: any;
@@ -101,6 +102,16 @@ const TransactionDetailsScreen = ({ route, navigation }: Props) => {
 
     const statusColor = getStatusColor(transaction.status);
     const amount = Number(transaction.amount ?? 0).toLocaleString('en-IN');
+    const consultationId = String(
+      transaction?.consultation_id ||
+        transaction?.appointment?.consultation_id ||
+        transaction?.consultation?.id ||
+        '',
+    ).trim();
+    const documentAccess = resolveDocumentAccess(transaction, {
+      kind: 'transaction',
+      amount: Number(transaction.amount ?? 0),
+    });
 
     return (
         <SafeAreaView style={styles.container}>
@@ -198,6 +209,23 @@ const TransactionDetailsScreen = ({ route, navigation }: Props) => {
                         >
                             <Text style={styles.linkBtnText}>View Order Details</Text>
                             <TablerIcon name="chevron-right" size={16} color={Colors.primaryColor} />
+                        </TouchableOpacity>
+                    </View>
+                ) : null}
+
+                {documentAccess.showInvoice && consultationId ? (
+                    <View style={styles.sectionCard}>
+                        <Text style={styles.sectionTitle}>Invoice</Text>
+                        <TouchableOpacity
+                            style={styles.linkBtn}
+                            onPress={() =>
+                                navigation.navigate('MedicalReceipt', {
+                                    consultationId,
+                                })
+                            }
+                        >
+                            <Text style={styles.linkBtnText}>Download Invoice</Text>
+                            <TablerIcon name="download" size={16} color={Colors.primaryColor} />
                         </TouchableOpacity>
                     </View>
                 ) : null}

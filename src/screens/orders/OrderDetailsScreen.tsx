@@ -41,9 +41,12 @@ import { getScreenBottomPadding } from '../../constants/layout';
 import { resolveProductImageUri } from '../../utils/imageUtils';
 import { extractReviewsList } from '../../utils/reviewUtils';
 import { consumePendingProductReview } from '../../utils/pendingProductReview';
-import { cancelOrder, downloadInvoiceFile, extractOrderDetail, getOrderById, getOrders, normalizeOrdersList, pollOrderTracking } from '../../services/OrderService';
+import { cancelOrder, extractOrderDetail, getOrderById, getOrders, normalizeOrdersList, pollOrderTracking } from '../../services/OrderService';
 import { downloadPdfToDevice } from '../../utils/fileDownloadUtils';
 import { formatOrderId } from '../../utils/formatDisplayId';
+import { buildOrderInvoiceDocument } from '../../documents/orderInvoice';
+import { createDocumentPdfBytes } from '../../documents/createInvoicePdf';
+import { resolveDocumentAccess } from '../../payment/documentAccess';
 import Toast from 'react-native-toast-message';
 import { formatRupee, RUPEE_SYMBOL } from '../../utils/currencyUtils';
 import { SCREEN_THEME } from '../../constants/screenTheme';
@@ -99,16 +102,6 @@ const CANCEL_ALLOWED: OrderStatus[] = [
   ORDER_STATUS.CONFIRMED,
   ORDER_STATUS.PROCESSING,
   ORDER_STATUS.PACKED,
-];
-
-const INVOICE_ALLOWED: OrderStatus[] = [
-  ORDER_STATUS.PACKED,
-  ORDER_STATUS.DISPATCHED,
-  ORDER_STATUS.SHIPPED,
-  ORDER_STATUS.IN_TRANSIT,
-  ORDER_STATUS.OUT_FOR_DELIVERY,
-  ORDER_STATUS.DELIVERED,
-  ORDER_STATUS.RETURNED,
 ];
 
 const RETURN_ALLOWED: OrderStatus[] = [
@@ -279,7 +272,15 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
   const status = String(order?.order_status ?? '').toLowerCase() as OrderStatus;
   const statusMeta = getStatusMeta(status);
   const canCancel = CANCEL_ALLOWED.includes(status);
-  const canInvoice = INVOICE_ALLOWED.includes(status);
+  const documentAccess = useMemo(
+    () =>
+      resolveDocumentAccess(order, {
+        kind: 'order',
+        amount: Number(order?.total_amount ?? order?.payable_amount ?? 0),
+      }),
+    [order],
+  );
+  const canInvoice = Boolean(documentAccess.showInvoice);
   // Delivered / completed orders can rate products (one time per item)
   const canReview =
     status === ORDER_STATUS.DELIVERED || status === ORDER_STATUS.COMPLETED;
@@ -555,18 +556,16 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
   }, [order?.id, cancelLoading, finalReason, canCancel]);
 
   const handleInvoice = useCallback(async () => {
-    if (!order?.id || invoiceLoading) return;
+    if (!order || invoiceLoading || !canInvoice) return;
     try {
       setInvoiceLoading(true);
-      const response = await downloadInvoiceFile(order.id);
-      if (!response?.success || response.status !== 200 || !response.data) {
-        throw new Error('Invoice PDF data not found');
-      }
-
+      const pdfBytes = await createDocumentPdfBytes(
+        buildOrderInvoiceDocument(order),
+      );
       const fileName = `Invoice_${formatOrderId(order?.order_code ?? order.id).replace(/[^a-zA-Z0-9._-]/g, '_')}.pdf`;
       await downloadPdfToDevice({
         fileName,
-        arrayBuffer: response.data as ArrayBuffer,
+        pdfBytes,
       });
     } catch (err: any) {
       Toast.show({
@@ -577,7 +576,7 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
     } finally {
       setInvoiceLoading(false);
     }
-  }, [order?.id, order?.order_code, invoiceLoading]);
+  }, [order, invoiceLoading, canInvoice]);
 
   const handleReturn = useCallback(() => {
     if (!order?.id) return;
