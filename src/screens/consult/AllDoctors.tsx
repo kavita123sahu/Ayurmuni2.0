@@ -617,7 +617,7 @@ const AllDoctors = (props: any) => {
                             updateCellsBatchingPeriod={50}
                             ListEmptyComponent={() => (
                                 <EmptyState
-                                    title="No doctor found"
+                                    title="No doctors found"
                                     subtitle="Try adjusting your filters or search."
                                     imageSize={48}
                                 />

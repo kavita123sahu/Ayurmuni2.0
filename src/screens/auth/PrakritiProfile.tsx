@@ -453,7 +453,7 @@ const PrakritiProfile = (props: any) => {
           },
           {
             icon: 'heart' as TablerIconName,
-            title: 'Daily rituals',
+            title: 'Daily Rituals',
             copy: 'Simple do’s and don’ts for balance',
           },
         ].map(item => (
@@ -593,7 +593,7 @@ const PrakritiProfile = (props: any) => {
             </View>
 
             <GuidelineCard
-              title="Daily rituals"
+              title="Daily Rituals"
               subtitle="Support balance every day"
               color={Colors.primaryColor}
               soft="#ECF8F3"
@@ -603,7 +603,7 @@ const PrakritiProfile = (props: any) => {
             />
 
             <GuidelineCard
-              title="Things to ease"
+              title="Things to Ease"
               subtitle="Reduce friction for your dosha"
               color="#EA580C"
               soft="#FFF7ED"

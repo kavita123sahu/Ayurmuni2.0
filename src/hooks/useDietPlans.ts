@@ -1175,7 +1175,7 @@ export const useDietPlans = (options: Options = {}) => {
         );
         return false;
       }
-      if (!(await requireAuth('Please login to start a diet plan'))) return false;
+      if (!(await requireAuth('Please log in to start a diet plan'))) return false;
 
       const resumeAssignment = async (patientAssignmentId: string) => {
         const resumeRes = await _PATIENT.updateDietPlanStatus(
@@ -1322,7 +1322,7 @@ export const useDietPlans = (options: Options = {}) => {
 
   const logMeal = useCallback(
     async (meal: DietMeal) => {
-      if (!(await requireAuth('Please login to track meals'))) return;
+      if (!(await requireAuth('Please log in to track meals'))) return;
       if (!isDietPlanStarted(planDetail)) {
         showSuccessToast('Start the plan before logging meals', 'error');
         return;
@@ -1437,7 +1437,7 @@ export const useDietPlans = (options: Options = {}) => {
       const prev = getWaterIntakeForDay(planDetail, dayKey);
 
       if (clamped === prev) return;
-      if (!(await requireAuth('Please login to log water intake'))) return;
+      if (!(await requireAuth('Please log in to log water intake'))) return;
 
       setUpdatingWater(true);
       setWaterMl(clamped);
@@ -1651,7 +1651,7 @@ export const useDietPlans = (options: Options = {}) => {
         );
         return false;
       }
-      if (!(await requireAuth('Please login to update diet plan'))) return false;
+      if (!(await requireAuth('Please log in to update diet plan'))) return false;
 
       try {
         setUpdatingStatus(true);
@@ -2147,7 +2147,7 @@ export const useDietPlans = (options: Options = {}) => {
   /** Pause the active plan, then resume the target via status API. */
   const pauseActiveAndResume = useCallback(
     async (activeAssignmentId: string | number, resumeAssignmentId: string | number) => {
-      if (!(await requireAuth('Please login to update diet plan'))) return false;
+      if (!(await requireAuth('Please log in to update diet plan'))) return false;
 
       try {
         setUpdatingStatus(true);
@@ -2205,7 +2205,7 @@ export const useDietPlans = (options: Options = {}) => {
       catalogPlanId: string,
       daily_water_intake_goal?: number,
     ) => {
-      if (!(await requireAuth('Please login to start a diet plan'))) return false;
+      if (!(await requireAuth('Please log in to start a diet plan'))) return false;
 
       try {
         setUpdatingStatus(true);
@@ -2264,7 +2264,7 @@ export const useDietPlans = (options: Options = {}) => {
   /** Pause active assignment, then open another catalog plan. */
   const pauseActiveAndSelect = useCallback(
     async (activeAssignmentId: string | number, catalogPlanId: string) => {
-      if (!(await requireAuth('Please login to update diet plan'))) return false;
+      if (!(await requireAuth('Please log in to update diet plan'))) return false;
 
       try {
         setUpdatingStatus(true);
@@ -2307,7 +2307,7 @@ export const useDietPlans = (options: Options = {}) => {
       activeAssignmentId: string | number,
       completedAssignmentId: string | number,
     ) => {
-      if (!(await requireAuth('Please login to update diet plan'))) return false;
+      if (!(await requireAuth('Please log in to update diet plan'))) return false;
 
       try {
         setUpdatingStatus(true);

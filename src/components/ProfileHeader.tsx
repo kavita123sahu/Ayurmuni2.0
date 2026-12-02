@@ -363,7 +363,7 @@ const ProfileHeader = ({ user, navigation, onUserUpdated }: any) => {
         visible={showDiseaseModal}
         serviceCategoryId={medicineCategoryId}
         initialSelectedIds={selectedDiseaseIds}
-        title="Update health concerns"
+        title="Update Health Concerns"
         subtitle="Personalize doctors, diet & products"
         onClose={() => {}}
         onDone={onDiseaseSaved}

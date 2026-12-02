@@ -449,7 +449,7 @@ const NotificationDetailModal = ({
                                     style={[styles.modalMarkBtnText, !isUnread && styles.modalMarkBtnTextDisabled]}
                                     numberOfLines={1}
                                 >
-                                    {isUnread ? 'Mark as Read' : 'Already Read'}
+                                    {isUnread ? 'Mark as read' : 'Already read'}
                                 </Text>
                             </TouchableOpacity>
                         </View>

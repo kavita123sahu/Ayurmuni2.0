@@ -88,7 +88,7 @@ const MultipleDoctorSlip = ({
                 </View>
 
                 <SectionHeader
-                    title="Recent consultations"
+                    title="Recent Consultations"
                     actionText={showViewAll ? 'View All' : undefined}
                     onPress={showViewAll ? openViewAll : undefined}
                 />

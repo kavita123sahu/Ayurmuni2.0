@@ -217,7 +217,7 @@ const RenderAppoint = ({
                 style={[styles.status, styles.hStatus, styles.hJoinChip]}
               >
                 <View style={styles.hLiveDot} />
-                <Text style={[styles.statusText, styles.hJoinText]}>Join call</Text>
+                <Text style={[styles.statusText, styles.hJoinText]}>Join Call</Text>
               </TouchableOpacity>
             ) : (
               <View

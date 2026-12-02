@@ -200,7 +200,7 @@ const Prescription = (props: any) => {
   };
 
   const proceed = async () => {
-    if (!(await requireAuth('Please login to upload prescription'))) return;
+    if (!(await requireAuth('Please log in to upload prescription'))) return;
     if (!selectedFiles.length) {
       showSuccessToast('Please upload a prescription photo first', 'error');
       return;

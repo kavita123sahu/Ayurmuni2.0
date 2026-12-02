@@ -597,7 +597,7 @@ const CategoryDoctor = (props: any) => {
 
   const handleCartUpdate = useCallback(
     async (item: any, newQty: number) => {
-      if (!(await requireAuth('Please login to add items to cart'))) return;
+      if (!(await requireAuth('Please log in to add items to cart'))) return;
       const variantId = String(item?.variant_id);
       if (!variantId) return;
       const stockMsg = getAddQtyBlockMessage(item, newQty);
@@ -629,7 +629,7 @@ const CategoryDoctor = (props: any) => {
 
   const handleWishlist = useCallback(
     async (item: any) => {
-      if (!(await requireAuth('Please login to save wishlist items'))) return;
+      if (!(await requireAuth('Please log in to save wishlist items'))) return;
       const old = item?.is_wishlist_item;
       const setWish = (value: boolean) => {
         const patch = (prev: any[]) =>

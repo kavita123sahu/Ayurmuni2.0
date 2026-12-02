@@ -103,7 +103,7 @@ const Wishlist = (props: any) => {
           <EmptyState
             imageSize={15}
             iconName="heart"
-            title="Wishlist is Empty"
+            title="Your wishlist is empty"
             subtitle="No products added to wishlist yet."
           />
         )}

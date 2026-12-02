@@ -55,7 +55,7 @@ const ReviewSection = ({
   entityType,
   doctorId,
   variantId,
-  title = 'Ratings & reviews',
+  title = 'Ratings & Reviews',
 }: {
   reviews?: any[];
   navigation: any;

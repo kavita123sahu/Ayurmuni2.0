@@ -1917,7 +1917,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                     {feeBreakdown.discount > 0 ? (
                                         <View style={styles.summaryRow}>
                                             <Text style={styles.summaryLabel}>
-                                                Sub total(After coupon)
+                                                Subtotal (after coupon)
                                             </Text>
                                             <RupeeAmount
                                                 value={

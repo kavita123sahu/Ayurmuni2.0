@@ -125,7 +125,7 @@ const HomeJoinAppointmentsSection = ({
         title="Upcoming Appointments"
         actionText={!loading && sortedUpcoming.length > 1 ? 'View All' : ''}
         onPress={async () => {
-          if (await requireAuth('Please login to view appointments')) {
+          if (await requireAuth('Please log in to view appointments')) {
             navigation.navigate('Appointments', { mode: 'upcoming' });
           }
         }}

@@ -76,7 +76,7 @@ export default function MyDietsScreen(props: any) {
 
   const load = useCallback(
     async (mode: 'initial' | 'refresh' = 'initial') => {
-      if (!(await requireAuth('Please login to view your diets'))) return;
+      if (!(await requireAuth('Please log in to view your diets'))) return;
       if (mode === 'initial') setLoading(true);
       if (mode === 'refresh') setRefreshing(true);
       try {

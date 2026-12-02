@@ -1851,7 +1851,7 @@ const MyCart = ({ navigation, route }: any) => {
                                                     feeBreakdown.itemsAfterDiscount !==
                                                     feeBreakdown.baseAmount ? (
                                                     <BillRow
-                                                        label="Sub total"
+                                                        label="Subtotal"
                                                         value={formatRupee(
                                                             feeBreakdown.itemsAfterDiscount,
                                                             {

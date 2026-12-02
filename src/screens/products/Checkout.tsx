@@ -813,7 +813,7 @@ const Checkout: React.FC = (props: any) => {
                         activeOpacity={0.8}
                         onPress={() => setBillExpanded(v => !v)}
                     >
-                        <Text style={styles.cardTitle}>Bill details</Text>
+                        <Text style={styles.cardTitle}>Bill Details</Text>
                         <View style={styles.billHeaderRight}>
                             {feesReady ? (
                                 <RupeeAmount
@@ -888,7 +888,7 @@ const Checkout: React.FC = (props: any) => {
                             feeBreakdown.itemsAfterDiscount !==
                                 feeBreakdown.baseAmount ? (
                                 <SummaryRow
-                                    label="Sub total"
+                                    label="Subtotal"
                                     value={formatRupee(
                                         feeBreakdown.itemsAfterDiscount,
                                         { decimals: 2 },

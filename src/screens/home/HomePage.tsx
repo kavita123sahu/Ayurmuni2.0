@@ -477,7 +477,7 @@ const HomePage: React.FC = (props: any) => {
       items.push({ title: 'Diet & Yoga', icon: '🥗' });
     } else {
       if (!dietProducts?.length) {
-        items.push({ title: 'Diet plans', icon: '🥗' });
+        items.push({ title: 'Diet Plans', icon: '🥗' });
       }
       if (!YogaSession?.length) {
         items.push({ title: 'Yoga', icon: '🧘' });
@@ -522,7 +522,7 @@ const HomePage: React.FC = (props: any) => {
 
         <Animated.View style={[styles.searchDock, searchBarAnimatedStyle]}>
           <SearchBar
-            placeholder="Search doctors, medicine and products..."
+            placeholder="Search doctors, medicines and products..."
             onPress={handleSearchPress}
             // showMicIcon
             // onMicPress={handleSearchPress}

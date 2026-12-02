@@ -335,7 +335,7 @@ const DoctorSlot = (props: any) => {
     ]);
 
     const handleContinue = async () => {
-        if (!(await requireAuth('Please login to book a consultation'))) return;
+        if (!(await requireAuth('Please log in to book a consultation'))) return;
         if (!selectedSlot?.id) return;
 
         if (!isSlotBookable(selectedSlot)) {

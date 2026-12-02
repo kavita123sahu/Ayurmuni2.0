@@ -158,7 +158,7 @@ const ConsultHome = () => {
 
   const handleCartUpdate = useCallback(
     async (item: any, newQty: number) => {
-      if (!(await requireAuth('Please login to add items to cart'))) return;
+      if (!(await requireAuth('Please log in to add items to cart'))) return;
       const variantId = String(item?.variant_id);
       if (!variantId) return;
       const stockMsg = getAddQtyBlockMessage(item, newQty);
@@ -349,8 +349,8 @@ const ConsultHome = () => {
       {/* HEADER */}
 
       <Header
-        title="Doctors Consultation"
-        subtitle="Find best doctor"
+        title="Doctor Consultation"
+        subtitle="Find the best doctor"
         onBack={() => goBackToHomeTab(navigation)}
         onSearchPress={handleSearchPress}
       />
@@ -413,7 +413,7 @@ const ConsultHome = () => {
             {(filteredHistory?.length ?? 0) > 0 && (
               <>
                 <SectionHeader
-                  title="Recent Consultation"
+                  title="Recent Consultations"
                   actionText="View History"
                   onPress={() => navigation.navigate('ConsultHistory')}
                 />

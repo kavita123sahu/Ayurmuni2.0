@@ -128,7 +128,7 @@ export const useQuestionnaireFlow = (
 
         const questions = cachedPrakritiQuestions.current;
         if (!questions.length) {
-          showSuccessToast('No prakriti questions found', 'error');
+          showSuccessToast('No Prakriti questions found', 'error');
           return;
         }
 
@@ -200,7 +200,7 @@ export const useQuestionnaireFlow = (
       if (!pendingAdvanceRef.current) {
         showSuccessToast(
           isPrakriti
-            ? 'Please select option'
+            ? 'Please select an option'
             : basicInfoStep
               ? 'Enter a valid height (50–250 cm) and weight (10–300 kg)'
               : 'Please complete this step',

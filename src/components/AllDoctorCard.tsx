@@ -74,7 +74,7 @@ const AllDoctorCard: React.FC<Props> = ({
       showSuccessToast('Doctor unavailable', 'error');
       return;
     }
-    if (!(await requireAuth('Please login to save favourite doctors'))) {
+    if (!(await requireAuth('Please log in to save favourite doctors'))) {
       return;
     }
 

@@ -488,7 +488,7 @@ const HomeHeader = ({
         setAvatarChoiceVisible(false);
         setTimeout(async () => {
             if (!(await isAuthenticated())) {
-                await requireAuth('Please login to view your profile');
+                await requireAuth('Please log in to view your profile');
                 return;
             }
             openProfile();
@@ -611,7 +611,7 @@ const HomeHeader = ({
             style={styles.iconHit}
             activeOpacity={0.8}
             onPress={async () => {
-              if (await requireAuth('Please login to view notifications')) {
+              if (await requireAuth('Please log in to view notifications')) {
                 stackNavigation.navigate('Notifications');
               }
             }}

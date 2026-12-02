@@ -121,7 +121,7 @@ const WaterIntakeModal = ({
 
           <View style={styles.header}>
             <View style={styles.headerText}>
-              <Text style={styles.title}>Log water</Text>
+              <Text style={styles.title}>Log Water</Text>
               <Text style={styles.subtitle} numberOfLines={1}>
                 {dayLabel ? `${dayLabel}  ·  ` : ''}
                 1 glass = {WATER_GLASS_ML} ml

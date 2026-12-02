@@ -349,7 +349,7 @@
 
 //   const fetchDetail = useCallback(async (opts?: { silent?: boolean }) => {
 //     if (!routeLookupId) {
-//       showSuccessToast('Appointment id missing', 'error');
+//       showSuccessToast('Appointment ID is missing', 'error');
 //       setLoading(false);
 //       setDetail(null);
 //       return;
@@ -1075,7 +1075,7 @@
 //               normalizedAppointment?.consultation_id ||
 //               routeLookupId;
 //             if (!appointmentId) {
-//               showSuccessToast('Appointment id missing', 'error');
+//               showSuccessToast('Appointment ID is missing', 'error');
 //               return;
 //             }
 //             void handleCancel(String(appointmentId), payload);
@@ -1084,7 +1084,7 @@
 
 //         <CommonModal
 //           visible={showActivatePatientModal}
-//           title="Activate patient"
+//           title="Activate Patient"
 //           subtitle={
 //             detail?.appointment?.patient?.patient_name
 //               ? `${detail.appointment.patient.patient_name} is not the active profile. Activate this patient to cancel the appointment.`
@@ -1955,7 +1955,7 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
 
   const fetchDetail = useCallback(async (opts?: { silent?: boolean }) => {
     if (!routeLookupId) {
-      showSuccessToast('Appointment id missing', 'error');
+      showSuccessToast('Appointment ID is missing', 'error');
       setLoading(false);
       setDetail(null);
       return;
@@ -2920,7 +2920,7 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
               normalizedAppointment?.consultation_id ||
               routeLookupId;
             if (!appointmentId) {
-              showSuccessToast('Appointment id missing', 'error');
+              showSuccessToast('Appointment ID is missing', 'error');
               return;
             }
             void handleCancel(String(appointmentId), payload);
@@ -2929,7 +2929,7 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
 
         <CommonModal
           visible={showActivatePatientModal}
-          title="Activate patient"
+          title="Activate Patient"
           subtitle={
             detail?.appointment?.patient?.patient_name
               ? `${detail.appointment.patient.patient_name} is not the active profile. Activate this patient to continue.`

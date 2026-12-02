@@ -492,7 +492,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
             showSuccessToast('Doctor unavailable', 'error');
             return;
         }
-        if (!(await requireAuth('Please login to save favourite doctors'))) {
+        if (!(await requireAuth('Please log in to save favourite doctors'))) {
             return;
         }
 
@@ -545,7 +545,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
     ]);
 
     const handleBookAppointment = useCallback(async () => {
-        if (!(await requireAuth('Please login to book an appointment'))) return;
+        if (!(await requireAuth('Please log in to book an appointment'))) return;
         if (doctorDetails) {
             // Pass follow-up remaining so slot/checkout can apply free follow-up fee
             navigation.navigate('DoctorSlot', {
@@ -946,7 +946,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
                             doctorData?.doctor_id ||
                             '',
                         )}
-                        title="Ratings & reviews"
+                        title="Ratings & Reviews"
                     />
                 </View>
                 ) : null}

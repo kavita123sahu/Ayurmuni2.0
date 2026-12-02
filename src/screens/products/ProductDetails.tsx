@@ -155,7 +155,7 @@ const DETAIL_SHEET_META: Record<
     info: { title: 'Product Information', icon: 'clipboard-list' },
     benefits: { title: 'Benefits', icon: 'circle-check' },
     composition: { title: 'Composition', icon: 'ingredient' },
-    howToUse: { title: 'How To Use', icon: 'list' },
+    howToUse: { title: 'How to Use', icon: 'list' },
     safety: { title: 'Safety Information', icon: 'shield' },
 };
 
@@ -393,7 +393,7 @@ const ProductDetails = (props: any) => {
                 if (goToCart) navigateToMyCart(props.navigation);
                 return;
             }
-            if (!(await requireAuth('Please login to add items to cart'))) return;
+            if (!(await requireAuth('Please log in to add items to cart'))) return;
             if (!canAddProductWithoutPrescription(productForRx)) return;
 
             if (activeVariant?.id && coverImageUri) {
@@ -420,7 +420,7 @@ const ProductDetails = (props: any) => {
 
     const handleToggleWishlist = async () => {
         if (wishlistBusy) return;
-        if (!(await requireAuth('Please login to save wishlist items'))) return;
+        if (!(await requireAuth('Please log in to save wishlist items'))) return;
 
         const variantId = String(
             selectedVariant?.id ??
@@ -587,7 +587,7 @@ const ProductDetails = (props: any) => {
                 },
                 {
                     key: 'howToUse',
-                    label: 'How To Use',
+                    label: 'How to Use',
                     preview: ProductData?.how_to_use,
                     show: Boolean(ProductData?.how_to_use),
                 },
@@ -1074,7 +1074,7 @@ const ProductDetails = (props: any) => {
                     <View style={styles.card}>
                         <View style={styles.detailsHead}>
                             <View style={{ flex: 1 }}>
-                                <Text style={styles.detailsTitle}>Product details</Text>
+                                <Text style={styles.detailsTitle}>Product Details</Text>
                                 <Text style={styles.detailsSub}>
                                     {specItems.length > 0
                                         ? `${specItems.length} specifications`
@@ -1167,7 +1167,7 @@ const ProductDetails = (props: any) => {
                             reviews={ReviewAll}
                             entityType="product"
                             variantId={String(varientID || '')}
-                            title="Ratings & reviews"
+                            title="Ratings & Reviews"
                         />
                     </View>
                 ) : null}

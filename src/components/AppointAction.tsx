@@ -134,7 +134,7 @@ const AppointmentActions = ({
           end={{ x: 1, y: 0 }}
           style={styles.gradientBtn}
         >
-          <Text style={styles.primaryText}>Request refund</Text>
+          <Text style={styles.primaryText}>Request Refund</Text>
         </LinearGradient>
       </TouchableOpacity>
     );

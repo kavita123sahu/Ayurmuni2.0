@@ -121,7 +121,7 @@ export const useDietPurchase = ({
     | { skipGateway: true; alreadyPaid?: boolean; error: string; purchaseId?: string }
     | { error: string }
   > => {
-    if (!(await requireAuth('Please login to start a diet plan'))) {
+    if (!(await requireAuth('Please log in to start a diet plan'))) {
       return { cancelled: true };
     }
     const id = String(planId || '').trim();
@@ -211,7 +211,7 @@ export const useDietPurchase = ({
       if (!needsPay) {
         return finish(options);
       }
-      if (!(await requireAuth('Please login to start a diet plan'))) {
+      if (!(await requireAuth('Please log in to start a diet plan'))) {
         customStartRef.current = null;
         return false;
       }

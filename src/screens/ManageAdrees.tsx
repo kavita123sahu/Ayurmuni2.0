@@ -491,7 +491,7 @@ const ManageAddress: React.FC<any> = ({ navigation, route }) => {
                     {/* SECTION */}
 
                     <Text style={styles.heading}>
-                        Saved Address
+                        Saved Addresses
                     </Text>
 
                     <FlatList
@@ -505,7 +505,7 @@ const ManageAddress: React.FC<any> = ({ navigation, route }) => {
                         ListEmptyComponent={<EmptyState
                             iconName="location"
                             imageSize={20}
-                            title="No Address Found"
+                            title="No addresses found"
                             subtitle="You haven't added any address yet."
                         />}
                         scrollEnabled={false}

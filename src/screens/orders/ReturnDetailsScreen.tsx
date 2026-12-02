@@ -157,7 +157,7 @@ const ReturnDetailsScreen = ({ route, navigation }: any) => {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <StatusBar barStyle={SCREEN_THEME.statusBarStyle} backgroundColor={SCREEN_THEME.statusBarBackground} />
-      <AppHeader title="Return details" onLeftPress={() => navigation.goBack()} />
+      <AppHeader title="Return Details" onLeftPress={() => navigation.goBack()} />
 
       {loading && !data ? (
         <View style={styles.center}>

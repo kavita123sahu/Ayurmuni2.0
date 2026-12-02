@@ -282,7 +282,7 @@ export const usePackagePurchase = (navigation: any) => {
         return;
       }
 
-      if (!(await requireAuth('Please login to buy a care plan'))) return;
+      if (!(await requireAuth('Please log in to buy a care plan'))) return;
 
       setProcessingId(plan.id);
       const active = await fetchActivePlans(true);

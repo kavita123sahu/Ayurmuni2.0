@@ -246,7 +246,7 @@ const PrescriptionDetail = (props: any) => {
   const fetchPrescription = useCallback(async (opts?: { silent?: boolean }) => {
     if (!lookupId) {
       if (!params.PrisData) {
-        showSuccessToast('Appointment id missing', 'error');
+        showSuccessToast('Appointment ID is missing', 'error');
       }
       setLoading(false);
       return;
@@ -442,7 +442,7 @@ const PrescriptionDetail = (props: any) => {
       String(prescription?.id || prescription?.prescription_id || '').trim();
 
     if (!prescriptionId) {
-      showSuccessToast('Prescription id missing', 'error');
+      showSuccessToast('Prescription ID is missing', 'error');
       return;
     }
 

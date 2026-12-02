@@ -634,7 +634,7 @@ const AppointmentScreen = (props: any) => {
             selectedAppointment?.appointment_id ||
             selectedAppointment?.consultation_id;
           if (!appointmentId) {
-            showSuccessToast('Appointment id missing', 'error');
+            showSuccessToast('Appointment ID is missing', 'error');
             return;
           }
           void handleCancel(String(appointmentId), payload);
@@ -663,7 +663,7 @@ const AppointmentScreen = (props: any) => {
 
       <CommonModal
         visible={showActivatePatientModal}
-        title="Activate patient"
+        title="Activate Patient"
         subtitle={
           selectedAppointment?.patientName
             ? `${selectedAppointment.patientName} is not the active profile. Activate this patient to cancel the appointment.`
