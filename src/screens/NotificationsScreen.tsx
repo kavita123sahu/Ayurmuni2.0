@@ -29,6 +29,7 @@ import { navigationRef } from '../navigation/navigationRef';
 import { getDetailBottomPadding } from '../constants/layout';
 import SectionHeader from '../components/SectionHeader';
 import { formatCancellationReasonLabel } from '../components/CancelAppointModal';
+import CommonModal from '../components/LogoutModal';
 
 const getNotificationImageSource = (image: unknown) => {
     if (!image) return null;
@@ -520,6 +521,7 @@ const NotificationsScreen = (props: any) => {
     const listBottomPad = getDetailBottomPadding(insets);
     const [selectedItem, setSelectedItem] = useState<NotificationItem | null>(null);
     const [modalVisible, setModalVisible] = useState(false);
+    const [clearConfirmVisible, setClearConfirmVisible] = useState(false);
 
     const openDetail = (item: NotificationItem) => {
         if (!item.isRead) {
@@ -664,7 +666,13 @@ const NotificationsScreen = (props: any) => {
     };
 
     const handleClearAll = () => {
+        if (!(notifications?.length > 0)) return;
+        setClearConfirmVisible(true);
+    };
+
+    const confirmClearAll = () => {
         clearNotifications?.();
+        setClearConfirmVisible(false);
     };
 
     const handleViewAppointment = (item: NotificationItem) => {
@@ -817,6 +825,17 @@ const NotificationsScreen = (props: any) => {
                 onClose={closeDetail}
                 onMarkRead={handleMarkRead}
                 onViewAppointment={handleViewAppointment}
+            />
+
+            <CommonModal
+                visible={clearConfirmVisible}
+                icon="🗑️"
+                title="Clear notifications?"
+                subtitle="This will remove all notifications from this list. This action cannot be undone."
+                cancelText="Cancel"
+                confirmText="Clear all"
+                onClose={() => setClearConfirmVisible(false)}
+                onConfirm={confirmClearAll}
             />
         </SafeAreaView>
     );

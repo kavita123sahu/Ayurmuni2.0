@@ -117,16 +117,13 @@ const RenderAppoint = ({
     return false;
   }, [item]);
 
-  const showViewDetails =
-    hasPrescription &&
-    [
-      'completed',
-      'cancelled',
-      'missed',
-      'expired',
-      'no_show',
-      'noshow',
-    ].includes(String(status || '').toLowerCase());
+  const statusKey = String(status || '').toLowerCase();
+  const showViewPrescription =
+    statusKey === 'completed' ||
+    (hasPrescription &&
+      ['cancelled', 'missed', 'expired', 'no_show', 'noshow'].includes(
+        statusKey,
+      ));
   const refund = useMemo(
     () => getCompletedRefund(status, item?.rawData, item),
     [item, status],
@@ -145,7 +142,7 @@ const RenderAppoint = ({
     }
   }, [canJoin, item]);
   const showActionRow =
-    withinModifyWindow || showViewDetails || showJoinCall;
+    withinModifyWindow || showViewPrescription || showJoinCall;
 
   const openAppointmentDetails = () => {
     navigation.navigate(

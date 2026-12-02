@@ -21,7 +21,7 @@ type Props = {
   call_status?: string;
   /** True inside the join window (5 min before → end), or live before end_time. */
   canJoin?: boolean;
-  /** Show "View details" only when a prescription exists for this appointment. */
+  /** Show prescription CTA when a prescription exists for this appointment. */
   hasPrescription?: boolean;
   /** Missed appointments with no refund yet can request one via cancel flow. */
   canRequestRefund?: boolean;
@@ -55,16 +55,13 @@ const AppointmentActions = ({
   const showCancel = canOfferCancel(status, dateVal, timeVal);
   const showRequestRefund = Boolean(canRequestRefund && onCancel);
 
-  const showViewDetails =
-    hasPrescription &&
-    [
-      'completed',
-      'cancelled',
-      'missed',
-      'expired',
-      'no_show',
-      'noshow',
-    ].includes(appointmentStatus);
+  // Completed consults: always offer prescription. Others: only when Rx exists.
+  const showViewPrescription =
+    appointmentStatus === 'completed' ||
+    (hasPrescription &&
+      ['cancelled', 'missed', 'expired', 'no_show', 'noshow'].includes(
+        appointmentStatus,
+      ));
 
   // Do not OR raw in_progress — that kept Join after end_time / after doctor ended
   const isCallLive =
@@ -143,7 +140,7 @@ const AppointmentActions = ({
     );
   }
 
-  if (showViewDetails) {
+  if (showViewPrescription) {
     return (
       <TouchableOpacity
         style={styles.standaloneWrap}
@@ -156,7 +153,7 @@ const AppointmentActions = ({
           end={{ x: 1, y: 0 }}
           style={styles.gradientBtn}
         >
-          <Text style={styles.primaryText}>View details</Text>
+          <Text style={styles.primaryText}>View Prescription</Text>
         </LinearGradient>
       </TouchableOpacity>
     );
