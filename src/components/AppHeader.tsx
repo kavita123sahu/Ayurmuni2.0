@@ -6,6 +6,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../common/Colors';
 import { Fonts } from '../common/Fonts';
 import TablerIcon, { TablerIconName } from './TablerIcon';
@@ -33,6 +34,12 @@ type Props = {
   rightContent?: ReactNode;
   /** Homepage-style cart icon with badge */
   showCart?: boolean;
+  /**
+   * When true, adds status-bar/notch inset to the header.
+   * Keep false (default) when the parent already uses SafeAreaView top edge
+   * so Android/iOS layouts that already pad are not doubled.
+   */
+  includeTopInset?: boolean;
 };
 
 const AppHeader: React.FC<Props> = ({
@@ -48,9 +55,11 @@ const AppHeader: React.FC<Props> = ({
   rightLabel,
   rightContent,
   showCart = false,
+  includeTopInset = false,
 }) => {
   const navigation = useNavigation<any>();
   const cartCount = useCartCount();
+  const insets = useSafeAreaInsets();
 
   const hasRightActions = Boolean(
     onSearchPress || rightIconName || secondaryRightIconName || showCart,
@@ -58,7 +67,12 @@ const AppHeader: React.FC<Props> = ({
 
   return (
     <View style={styles.shell}>
-      <View style={styles.container}>
+      <View
+        style={[
+          styles.container,
+          includeTopInset ? { paddingTop: 8 + insets.top } : null,
+        ]}
+      >
         {onLeftPress ? (
           <BackIconButton onPress={onLeftPress} />
         ) : (

@@ -18,7 +18,8 @@ import { Fonts } from '../common/Fonts';
 import { Colors } from '../common/Colors';
 
 const { height: SCREEN_H } = Dimensions.get('window');
-const SHEET_HEIGHT = SCREEN_H * 0.82;
+// Slightly shorter on iOS so sheet + keyboard stay clear of Dynamic Island / home indicator.
+const SHEET_HEIGHT = SCREEN_H * (Platform.OS === 'ios' ? 0.78 : 0.82);
 
 interface Props {
   visible: boolean;

@@ -14,7 +14,7 @@ import {
     Platform,
 } from 'react-native';
 
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AppHeader from '../components/AppHeader';
 
@@ -50,6 +50,7 @@ const ADDRESS_TYPES: { label: string; value: string; iconName: TablerIconName }[
 ];
 
 const AddEditAddress = ({ navigation, route }: any) => {
+    const insets = useSafeAreaInsets();
 
     const editData = route?.params?.data;
     const type = route?.params?.type;
@@ -317,7 +318,7 @@ const AddEditAddress = ({ navigation, route }: any) => {
                 
                 keyboardVerticalOffset={
                     Platform.OS === 'ios'
-                        ? 20
+                        ? Math.max(insets.top, 0) + 64
                         : 0
                 }
             >

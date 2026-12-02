@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   StatusBar,
   Platform,
+  Modal,
 } from 'react-native';
 import DateTimePicker, {
   DateTimePickerEvent,
@@ -641,24 +642,55 @@ const AppointmentScreen = (props: any) => {
         }}
       />
 
-      {datePicker ? (
+      {datePicker && Platform.OS === 'android' ? (
         <DateTimePicker
           value={parseApiDate(datePicker === 'to' ? toDate || fromDate : fromDate)}
           mode="date"
-          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+          display="default"
           onChange={(event: DateTimePickerEvent, date?: Date) => {
-            if (Platform.OS === 'android') {
-              setDatePicker(null);
-              if (event.type !== 'set' || !date) return;
-            } else if (!date) {
-              return;
-            }
+            setDatePicker(null);
+            if (event.type !== 'set' || !date) return;
             const value = toApiDate(date);
             if (datePicker === 'from') setFromDate(value);
             else setToDate(value);
-            if (Platform.OS === 'ios') setDatePicker(null);
           }}
         />
+      ) : null}
+
+      {datePicker && Platform.OS === 'ios' ? (
+        <Modal transparent animationType="slide" visible onRequestClose={() => setDatePicker(null)}>
+          <View style={styles.iosPickerOverlay}>
+            <TouchableOpacity
+              style={styles.iosPickerBackdrop}
+              activeOpacity={1}
+              onPress={() => setDatePicker(null)}
+            />
+            <View style={[styles.iosPickerSheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+              <View style={styles.iosPickerToolbar}>
+                <TouchableOpacity onPress={() => setDatePicker(null)} hitSlop={8}>
+                  <Text style={styles.iosPickerCancel}>Cancel</Text>
+                </TouchableOpacity>
+                <Text style={styles.iosPickerTitle}>
+                  {datePicker === 'from' ? 'Start date' : 'End date'}
+                </Text>
+                <TouchableOpacity onPress={() => setDatePicker(null)} hitSlop={8}>
+                  <Text style={styles.iosPickerDone}>Done</Text>
+                </TouchableOpacity>
+              </View>
+              <DateTimePicker
+                value={parseApiDate(datePicker === 'to' ? toDate || fromDate : fromDate)}
+                mode="date"
+                display="spinner"
+                onChange={(_event: DateTimePickerEvent, date?: Date) => {
+                  if (!date) return;
+                  const value = toApiDate(date);
+                  if (datePicker === 'from') setFromDate(value);
+                  else setToDate(value);
+                }}
+              />
+            </View>
+          </View>
+        </Modal>
       ) : null}
 
       <CommonModal
@@ -768,5 +800,43 @@ const styles = StyleSheet.create({
   },
   footerLoader: {
     paddingVertical: 16,
+  },
+  iosPickerOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  iosPickerBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+  },
+  iosPickerSheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    overflow: 'hidden',
+  },
+  iosPickerToolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#E5EBE8',
+  },
+  iosPickerTitle: {
+    fontSize: 14,
+    color: Colors.textColor,
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  iosPickerCancel: {
+    fontSize: 14,
+    color: '#64748B',
+    fontFamily: Fonts.PoppinsMedium,
+  },
+  iosPickerDone: {
+    fontSize: 14,
+    color: Colors.primaryColor,
+    fontFamily: Fonts.PoppinsSemiBold,
   },
 });

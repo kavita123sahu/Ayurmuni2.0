@@ -8,6 +8,7 @@ import {
   Pressable,
   ScrollView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fonts } from '../../common/Fonts';
 import { Colors } from '../../common/Colors';
 import TablerIcon, { TablerIconName } from '../TablerIcon';
@@ -45,14 +46,26 @@ const NOTES: Array<{
 /**
  * Pre-Prakriti note modal — quick note before answers.
  */
-const PrakritiNoteModal = ({ visible, onClose, onBegin }: Props) => (
+const PrakritiNoteModal = ({ visible, onClose, onBegin }: Props) => {
+  const insets = useSafeAreaInsets();
+
+  return (
   <Modal
     visible={visible}
     transparent
     animationType="fade"
     onRequestClose={onClose}
   >
-    <Pressable style={styles.overlay} onPress={onClose}>
+    <Pressable
+      style={[
+        styles.overlay,
+        {
+          paddingTop: Math.max(insets.top, 12),
+          paddingBottom: Math.max(insets.bottom, 12),
+        },
+      ]}
+      onPress={onClose}
+    >
       <Pressable style={styles.card} onPress={() => {}}>
         <View style={styles.header}>
           <View style={styles.infoIcon}>
@@ -101,7 +114,8 @@ const PrakritiNoteModal = ({ visible, onClose, onBegin }: Props) => (
       </Pressable>
     </Pressable>
   </Modal>
-);
+  );
+};
 
 export default PrakritiNoteModal;
 

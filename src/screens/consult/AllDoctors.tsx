@@ -650,7 +650,7 @@ const AllDoctors = (props: any) => {
                             <DateTimePicker
                                 value={new Date()}
                                 mode="date"
-                                display="calendar"
+                                display={Platform.OS === 'ios' ? 'spinner' : 'calendar'}
                                 onChange={(event, date) => {
                                     if (!date) return;
 
@@ -919,6 +919,10 @@ const styles = StyleSheet.create({
         borderRadius: 16,
         padding: 16,
         elevation: 10,
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.18,
+        shadowRadius: 16,
     },
 
     modalTitle: {

@@ -10,6 +10,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import { Images } from '../../common/Images';
 import { Utils } from '../../common/Utils';
@@ -28,6 +29,7 @@ const MIN_SPLASH_MS = 900;
 
 const Splash = (props: any) => {
   const isFocused = useIsFocused();
+  const insets = useSafeAreaInsets();
   const navigatedRef = useRef(false);
 
   const logoOpacity = useRef(new Animated.Value(0)).current;
@@ -306,7 +308,16 @@ const Splash = (props: any) => {
         </Animated.View>
       </View>
           
-      <Animated.View style={[styles.bottom, { opacity: brandOpacity }]}>
+      <Animated.View
+        style={[
+          styles.bottom,
+          {
+            opacity: brandOpacity,
+            // Preserve existing 48px base (Android unchanged); add home-indicator on iOS.
+            paddingBottom: 48 + Math.max(insets.bottom, 0),
+          },
+        ]}
+      >
         <View style={styles.progressTrack}>
           <Animated.View
             style={[

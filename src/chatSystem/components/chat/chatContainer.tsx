@@ -208,9 +208,10 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     const keyboardOffset =
         Platform.OS === 'ios' ? Math.max(insets.top, 4) + 52 : 15;
 
+    // Keep Android pad range unchanged; on iOS use full home-indicator inset.
     const bottomPad =
         Platform.OS === 'ios'
-            ? Math.min(Math.max(insets.bottom, 10), 10)
+            ? Math.max(insets.bottom, 10)
             : Math.min(Math.max(insets.bottom, 20), 50);
 
     return (

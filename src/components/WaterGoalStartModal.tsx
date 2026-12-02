@@ -8,6 +8,7 @@ import {
   Pressable,
   ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fonts } from '../common/Fonts';
 import { Colors } from '../common/Colors';
 import WaterGlass from './WaterGlass';
@@ -36,6 +37,7 @@ const WaterGoalStartModal = ({
   onClose,
   onConfirm,
 }: Props) => {
+  const insets = useSafeAreaInsets();
   const [unit, setUnit] = useState<WaterUnit>('glasses');
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -55,7 +57,15 @@ const WaterGoalStartModal = ({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
+      <View
+        style={[
+          styles.backdrop,
+          {
+            paddingTop: Math.max(insets.top, 12),
+            paddingBottom: Math.max(insets.bottom, 12),
+          },
+        ]}
+      >
         <Pressable style={StyleSheet.absoluteFillObject} onPress={onClose} />
         <View style={styles.card}>
           <Text style={styles.title}>Daily water goal</Text>

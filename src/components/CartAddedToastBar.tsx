@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Animated,
   Image,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TablerIcon from './TablerIcon';
@@ -112,7 +113,9 @@ const CartAddedToastBar = () => {
       style={[
         styles.wrap,
         {
-          bottom: Math.max(insets.bottom, 10) + 68,
+          // Keep Android offset unchanged; give iOS a bit more clearance above the home indicator / tab FAB.
+          bottom:
+            Math.max(insets.bottom, 10) + (Platform.OS === 'ios' ? 76 : 68),
           transform: [{ translateY }],
         },
       ]}

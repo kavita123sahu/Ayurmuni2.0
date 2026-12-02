@@ -11,6 +11,7 @@ import {
     Platform,
     KeyboardAvoidingView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DoctorAvatar from '../../components/DoctorAvatar';
 import { Fonts } from '../../common/Fonts';
 import { createReview } from '../../services/ProfileServices';
@@ -59,8 +60,7 @@ const ReviewModal = ({
     const [review, setReview] = useState('');
     const [selectedTags, setSelectedTags] = useState<string[]>([]);
     const [loading, setLoading] = useState(false);
-
-    const insets = Platform.OS === 'ios' ? { bottom: 0 } : { bottom: 0 }; // Placeholder for safe area insets
+    const insets = useSafeAreaInsets();
 
     const toggleTag = (tag: string) => {
         setSelectedTags(prev =>

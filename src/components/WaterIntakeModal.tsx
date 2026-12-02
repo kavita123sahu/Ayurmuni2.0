@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fonts } from '../common/Fonts';
 import { Colors } from '../common/Colors';
 import WaterGlass from './WaterGlass';
@@ -39,6 +40,7 @@ const WaterIntakeModal = ({
   onClose,
   onSetIntake,
 }: Props) => {
+  const insets = useSafeAreaInsets();
   const [draftMl, setDraftMl] = useState(waterMl);
 
   useEffect(() => {
@@ -116,7 +118,12 @@ const WaterIntakeModal = ({
     >
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFillObject} onPress={onClose} />
-        <View style={styles.sheet}>
+        <View
+          style={[
+            styles.sheet,
+            { paddingBottom: Math.max(insets.bottom, 16) },
+          ]}
+        >
           <View style={styles.handle} />
 
           <View style={styles.header}>

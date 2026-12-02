@@ -17,6 +17,7 @@ import {
     ActivityIndicator,
     Modal,
     Keyboard,
+    Platform,
 } from 'react-native';
 
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -695,7 +696,7 @@ const AllDoctors = (props: any) => {
                                                                         : new Date()
                                                                 }
                                                                 mode="date"
-                                                                display="calendar"
+                                                                display={Platform.OS === 'ios' ? 'spinner' : 'calendar'}
                                                                 minimumDate={new Date()}
                                                                 onChange={onDateChange}
                                                             />

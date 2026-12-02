@@ -1142,7 +1142,7 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
 
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            keyboardVerticalOffset={0}
+            keyboardVerticalOffset={Platform.OS === 'ios' ? Math.max(insets.top, 0) + 12 : 0}
           >
             <View
               style={[
