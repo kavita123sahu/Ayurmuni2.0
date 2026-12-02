@@ -70,7 +70,9 @@ const AssessmentCard = ({
           {metaIcon ? (
             <TablerIcon name={metaIcon} size={12} color="#FFFFFF" />
           ) : null}
-          <Text style={styles.metaPillText}>{meta}</Text>
+          <Text style={styles.metaPillText} numberOfLines={1}>
+            {meta}
+          </Text>
         </View>
       </View>
 
@@ -87,6 +89,7 @@ const AssessmentCard = ({
 
 const AssessmentType = (props: any) => {
   const insets = useSafeAreaInsets();
+  const sidePad = Platform.OS === 'ios' ? 20 : 16;
   const { form = 'all' } = props?.route?.params || {};
   const showMedical = form === 'medical' || form === 'all';
   const showPrakriti = form === 'prakriti' || form === 'all';
@@ -159,7 +162,7 @@ const AssessmentType = (props: any) => {
         />
 
         <SafeAreaView edges={['top']} style={styles.heroSafe}>
-          <View style={styles.hero}>
+          <View style={[styles.hero, { paddingHorizontal: sidePad }]}>
             <View style={styles.stepRow}>
               <View style={styles.stepPill}>
                 <Text style={styles.stepPillText}>Step 2 of 2</Text>
@@ -181,7 +184,10 @@ const AssessmentType = (props: any) => {
         <ScrollView
           contentContainerStyle={[
             styles.sheetContent,
-            { paddingBottom: Math.max(insets.bottom, 16) + 12 },
+            {
+              paddingHorizontal: sidePad,
+              paddingBottom: Math.max(insets.bottom, 16) + 12,
+            },
           ]}
           showsVerticalScrollIndicator={false}
           bounces={false}
@@ -271,7 +277,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   hero: {
-    paddingHorizontal: 14,
     paddingTop: 8,
     paddingBottom: 8,
     zIndex: 1,
@@ -280,6 +285,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 22,
   },
   stepPill: {
@@ -302,19 +308,19 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsMedium,
   },
   heroTitle: {
-    fontSize: scale(28),
-    lineHeight: scale(34),
+    alignSelf: 'stretch',
+    fontSize: scale(26),
+    lineHeight: scale(32),
     color: '#FFFFFF',
     fontFamily: Fonts.PoppinsSemiBold,
-    maxWidth: '78%',
   },
   heroSubtitle: {
+    alignSelf: 'stretch',
     marginTop: 8,
     fontSize: scale(14),
     lineHeight: scale(21),
     color: 'rgba(255,255,255,0.86)',
     fontFamily: Fonts.PoppinsRegular,
-    maxWidth: '72%',
   },
   sheet: {
     flex: 1,
@@ -333,22 +339,24 @@ const styles = StyleSheet.create({
     }),
   },
   sheetContent: {
-    paddingHorizontal: 18,
     paddingTop: 22,
     gap: 14,
   },
   cardWrap: {
+    alignSelf: 'stretch',
+    minWidth: 0,
     borderRadius: 20,
     overflow: 'hidden',
   },
   card: {
-    padding: 18,
-    minHeight: 158,
+    alignSelf: 'stretch',
+    padding: 16,
   },
   cardTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 14,
   },
   iconBox: {
@@ -362,6 +370,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.22)',
   },
   metaPill: {
+    flexShrink: 1,
+    maxWidth: '46%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -373,17 +383,20 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.22)',
   },
   metaPillText: {
+    flexShrink: 1,
     color: '#FFFFFF',
     fontSize: 11,
     fontFamily: Fonts.PoppinsSemiBold,
   },
   cardTitle: {
+    alignSelf: 'stretch',
     fontSize: scale(18),
     lineHeight: scale(24),
     color: '#FFFFFF',
     fontFamily: Fonts.PoppinsSemiBold,
   },
   cardSubtitle: {
+    alignSelf: 'stretch',
     marginTop: 6,
     fontSize: scale(13),
     lineHeight: scale(19),
@@ -421,6 +434,7 @@ const styles = StyleSheet.create({
   },
   whyText: {
     flex: 1,
+    minWidth: 0,
     color: '#475569',
     fontSize: scale(12),
     lineHeight: scale(18),

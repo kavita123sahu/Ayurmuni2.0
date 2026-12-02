@@ -1,7 +1,8 @@
 import React, { useCallback, useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import DoctorListCard from '../../components/DoctorListCard';
-import { DOCTOR_GRID, getDoctorGridCardWidth } from '../../constants/doctorGridLayout';
+import { DOCTOR_GRID } from '../../constants/doctorGridLayout';
+import { FLUID_HALF } from '../../constants/layout';
 import { formatConsultationFeeLabel, isDietitian } from '../../utils/doctorUtils';
 
 const toLabelList = (value: any): string[] => {
@@ -87,7 +88,6 @@ const TopDoctorsCard = ({
   navigation,
   limit,
 }: Props) => {
-  const cardWidth = useMemo(() => getDoctorGridCardWidth(), []);
   const openDoctorProfile = useCallback(
     (item: Doctor) => {
       navigation?.navigate?.('DoctorProfile', { doctorData: item });
@@ -134,13 +134,13 @@ const TopDoctorsCard = ({
         };
 
         return (
-          <DoctorListCard
-            key={String(item?.id ?? `top-doc-${index}`)}
-            variant="grid"
-            cardWidth={cardWidth}
-            {...cardProps}
-            onConsultPress={() => openDoctorProfile(item)}
-          />
+          <View key={String(item?.id ?? `top-doc-${index}`)} style={styles.cell}>
+            <DoctorListCard
+              variant="grid"
+              {...cardProps}
+              onConsultPress={() => openDoctorProfile(item)}
+            />
+          </View>
         );
       })}
     </View>
@@ -155,5 +155,10 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     rowGap: DOCTOR_GRID.gap,
+  },
+  cell: {
+    ...FLUID_HALF,
+    flexShrink: 1,
+    overflow: 'hidden',
   },
 });

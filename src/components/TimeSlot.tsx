@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Dimensions,
 } from 'react-native';
 import { Colors } from '../common/Colors';
 import { Fonts } from '../common/Fonts';
@@ -23,9 +22,7 @@ type Props = {
   onSelect: (time: string) => void;
 };
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const SLOT_GAP = 10;
-const SLOT_WIDTH = (SCREEN_WIDTH - SLOT_GAP * 2) / 3;
 
 const TimeSlots = ({ data, selected, onSelect }: Props) => {
   return (
@@ -56,6 +53,8 @@ const TimeSlots = ({ data, selected, onSelect }: Props) => {
                       !item.available && styles.disabledText,
                     ]}
                     numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
                   >
                     {item.time}
                   </Text>
@@ -87,7 +86,10 @@ const styles = StyleSheet.create({
   },
 
   slot: {
-    width: SLOT_WIDTH,
+    width: '31%',
+    maxWidth: '31%',
+    flexGrow: 1,
+    minWidth: 0,
     paddingVertical: 12,
     paddingHorizontal: 4,
     borderRadius: 16,

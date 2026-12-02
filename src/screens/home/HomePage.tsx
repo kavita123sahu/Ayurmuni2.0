@@ -59,7 +59,6 @@ import {
   Modal,
   Image,
 } from 'react-native';
-import { Dimensions } from 'react-native';
 import * as _PROFILE_SERVICES from '../../services/ProfileServices';
 import { Colors } from '../../common/Colors';
 import { SCREEN_THEME } from '../../constants/screenTheme';
@@ -82,7 +81,7 @@ import {
   getScreenBottomPadding,
   HOME_CATEGORY_GAP,
   HOME_SECTION_GAP,
-  SCREEN_PADDING_H,
+  getScreenPaddingH,
   getHorizontalScrollBleedStyle,
   HORIZONTAL_SCROLL_CONTENT,
 } from '../../constants/layout';
@@ -118,7 +117,6 @@ import PackagePlansSection from '../../components/packages/PackagePlansSection';
 import PanchakarmaSection from '../../components/home/PanchakarmaSection';
 import OrangeLabHomeSection from '../../components/home/OrangeLabHomeSection';
 
-const { width } = Dimensions.get('window');
 let prakritiModalShownThisSession = false;
 let diseaseModalShownThisSession = false;
 let lastAssessmentProfileKey: string | null = null;
@@ -498,7 +496,7 @@ const HomePage: React.FC = (props: any) => {
           styles.headerShell,
           {
             paddingTop: insets.top || 0,
-            paddingHorizontal: SCREEN_PADDING_H,
+            paddingHorizontal: getScreenPaddingH(),
           },
           headerShellAnimatedStyle,
         ]}
@@ -980,14 +978,15 @@ const styles = StyleSheet.create({
   },
   list: {
     flex: 1,
-    paddingHorizontal: SCREEN_PADDING_H,
+    paddingHorizontal: getScreenPaddingH(),
   },
   sections: {
+    alignSelf: 'stretch',
     gap: HOME_SECTION_GAP,
     paddingBottom: 4,
   },
   bannerSection: {
-    ...getHorizontalScrollBleedStyle(SCREEN_PADDING_H),
+    ...getHorizontalScrollBleedStyle(getScreenPaddingH()),
     overflow: 'hidden',
     borderRadius: 0,
     marginBottom: 0,
@@ -1165,20 +1164,22 @@ const styles = StyleSheet.create({
 
   advisorCard: {
     padding: 15,
-    paddingHorizontal: 20,
-    width: '100%',
+    paddingHorizontal: 16,
+    alignSelf: 'stretch',
     flexDirection: 'row',
   },
 
   advisorIcon: {
-    width: '40%',
+    width: '34%',
+    maxWidth: '40%',
     alignItems: 'center',
-
+    flexShrink: 1,
+    minWidth: 0,
   },
   advisorContent: {
-
-    width: '60%',
-    marginLeft: 30
+    flex: 1,
+    minWidth: 0,
+    marginLeft: 12,
   },
 
   advisorTitle: {
@@ -1200,7 +1201,9 @@ const styles = StyleSheet.create({
   askNowContainer: {
     position: 'absolute',
     bottom: -20,
-    left: width / 2 - 80,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
     zIndex: 10,
   },
   askNowButton: {

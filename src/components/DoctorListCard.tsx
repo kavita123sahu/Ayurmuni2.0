@@ -3,17 +3,12 @@ import {
   View,
   Text,
   StyleSheet,
-  Pressable,
-  TouchableOpacity,
 } from 'react-native';
+import { Pressable } from 'react-native-gesture-handler';
 import { Fonts } from '../common/Fonts';
 import { Colors } from '../common/Colors';
 import { Ionicons } from '../common/Vector';
-import {
-  DOCTOR_GRID,
-  DOCTOR_GRID_BODY_HEIGHT,
-  DOCTOR_GRID_CARD_HEIGHT,
-} from '../constants/doctorGridLayout';
+import { DOCTOR_GRID } from '../constants/doctorGridLayout';
 import { RupeeAmount } from '../utils/currencyUtils';
 import DoctorAvatar from './DoctorAvatar';
 import DietitianBadge from './DietitianBadge';
@@ -60,7 +55,6 @@ const DoctorListCard = ({
   onConsultPress,
   topRight,
   variant = 'list',
-  cardWidth,
   isDietitian = false,
 }: Props) => {
   const isGrid = variant === 'grid';
@@ -126,7 +120,7 @@ const DoctorListCard = ({
           compact ? styles.gridSpeciality : styles.listSpeciality,
           styles.specialityText,
         ]}
-        numberOfLines={1}
+        numberOfLines={compact ? 2 : 1}
       >
         {speciality || (isDietitian ? 'Diet & Nutrition' : '')}
       </Text>
@@ -175,13 +169,10 @@ const DoctorListCard = ({
   );
 
   if (isGrid) {
-    const w = cardWidth ?? 160;
-
     return (
       <Pressable
         style={({ pressed }) => [
           styles.gridCard,
-          { width: w, height: DOCTOR_GRID_CARD_HEIGHT },
           pressed && styles.cardPressed,
         ]}
         onPress={onPress}
@@ -199,7 +190,7 @@ const DoctorListCard = ({
           {topRight ? <View style={styles.overlayRight}>{topRight}</View> : null}
         </View>
 
-        <View style={[styles.gridBody, { height: DOCTOR_GRID_BODY_HEIGHT }]}>
+        <View style={styles.gridBody}>
 
           <Text style={styles.gridName} numberOfLines={2}>
             {name}
@@ -209,16 +200,12 @@ const DoctorListCard = ({
 
           {renderStatsFeeRow(true)}
 
-          <TouchableOpacity
+          <Pressable
             style={styles.gridCta}
-            activeOpacity={0.88}
-            onPress={e => {
-              e?.stopPropagation?.();
-              handleConsult();
-            }}
+            onPress={handleConsult}
           >
             <Text style={styles.gridCtaText}>Consult Now</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </Pressable>
     );
@@ -253,16 +240,12 @@ const DoctorListCard = ({
 
         {renderStatsFeeRow(false)}
 
-        <TouchableOpacity
+        <Pressable
           style={styles.consultBtn}
-          activeOpacity={0.88}
-          onPress={e => {
-            e?.stopPropagation?.();
-            handleConsult();
-          }}
+          onPress={handleConsult}
         >
           <Text style={styles.consultText}>Consult Now</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
     </Pressable>
@@ -280,8 +263,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   gridSpecialityRow: {
-    height: DOCTOR_GRID.specialtyHeight,
     marginTop: 0,
+    minHeight: 0,
   },
   specialityText: {
     flex: 1,
@@ -346,9 +329,12 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   statsFeeRow: {
+    width: '100%',
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: 8,
     marginTop: 6,
   },
@@ -356,6 +342,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
   },
   statItem: {
@@ -379,6 +366,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 6,
   },
   gridCard: {
+    width: '100%',
+    alignSelf: 'stretch',
     backgroundColor: '#FFFFFF',
     borderRadius: DOCTOR_GRID.cardRadius,
     overflow: 'hidden',
@@ -391,7 +380,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   gridPhotoOuter: {
-    height: DOCTOR_GRID.photoHeight,
+    width: '100%',
+    aspectRatio: 1.28,
     borderTopLeftRadius: DOCTOR_GRID.imageRadius,
     borderTopRightRadius: DOCTOR_GRID.imageRadius,
     overflow: 'hidden',
@@ -415,16 +405,15 @@ const styles = StyleSheet.create({
   gridName: {
     fontSize: 13,
     lineHeight: DOCTOR_GRID.nameLineHeight,
-    height: DOCTOR_GRID.nameHeight,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsSemiBold,
     includeFontPadding: false,
     textAlignVertical: 'top',
   },
   gridStatsFeeRow: {
-    height: DOCTOR_GRID.statsHeight,
     marginTop: DOCTOR_GRID.statsGap,
     gap: 4,
+    flexWrap: 'wrap',
   },
   gridStatsLeft: {
     gap: 8,
@@ -450,14 +439,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#C2410C',
     fontFamily: Fonts.PoppinsSemiBold,
-    flexShrink: 0,
+    flexShrink: 1,
     textAlign: 'right',
   },
   feePlaceholder: {
     width: 28,
   },
   gridCta: {
-    height: DOCTOR_GRID.ctaHeight,
+    minHeight: DOCTOR_GRID.ctaHeight,
     marginTop: DOCTOR_GRID.ctaGap,
     borderRadius: DOCTOR_GRID.ctaRadius,
     backgroundColor: Colors.primaryColor,

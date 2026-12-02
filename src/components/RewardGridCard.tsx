@@ -166,7 +166,10 @@ export const REWARD_GRID = {
 
 const styles = StyleSheet.create({
   card: {
-    width: CARD_W,
+    width: '100%',
+    maxWidth: '100%',
+    alignSelf: 'stretch',
+    minWidth: 0,
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingTop: 10,

@@ -53,9 +53,6 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = Math.min(64, Math.max(54, Math.floor(SCREEN_WIDTH * 0.135)));
 /** Book slot grid: card margin 10+10, padding 12+12, two gaps of 8 → 3 equal columns */
 const SLOT_GRID_GAP = 8;
-const SLOT_GRID_H_INSET = 10 + 10 + 12 + 12;
-const SLOT_BTN_WIDTH =
-    (SCREEN_WIDTH - SLOT_GRID_H_INSET - SLOT_GRID_GAP * 2) / 3.5;
 const CARD_HEIGHT = Math.round(CARD_WIDTH * 1.22);
 
 const MODE_META: Record<
@@ -1338,7 +1335,10 @@ const styles = StyleSheet.create({
         gap: SLOT_GRID_GAP,
     },
     slotBtn: {
-        width: SLOT_BTN_WIDTH,
+        width: '31%',
+        maxWidth: '31%',
+        flexGrow: 1,
+        minWidth: 0,
         paddingVertical: 10,
         paddingHorizontal: 4,
         borderRadius: 10,

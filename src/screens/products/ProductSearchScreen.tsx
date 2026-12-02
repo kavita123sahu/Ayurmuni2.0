@@ -17,7 +17,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { SearchScreenHeader } from '../../components/SearchBar';
-import ProductCard, { GRID_CARD_HEIGHT } from '../../components/ProductCard';
+import ProductCard from '../../components/ProductCard';
 import { Colors } from '../../common/Colors';
 import { ProductGridSkeleton } from '../../simmerScreen/ShimmerHook';
 import { getScreenBottomPadding, SCREEN_PADDING_H } from '../../constants/layout';
@@ -501,7 +501,7 @@ const ProductSearchScreen = (props: any) => {
       const variantId = String(product?.variant_id);
       const cartQty = variantQuantities[variantId] ?? 0;
       return (
-        <View style={[styles.cardWrap, { width: gridCardWidth }]}>
+        <View style={styles.cardWrap}>
           <ProductCard
             item={product}
             variant="grid"
@@ -849,8 +849,10 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   cardWrap: {
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     marginBottom: 10,
-    height: GRID_CARD_HEIGHT,
   },
   sectionHeader: {
     flexDirection: 'row',

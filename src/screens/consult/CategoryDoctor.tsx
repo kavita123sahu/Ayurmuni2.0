@@ -63,14 +63,12 @@ import { requireAuth } from '../../services/guestAuth';
 import { navigateToProductDetails } from '../../navigation/productNavigation';
 import {
   getScreenBottomPadding,
+  FLUID_HALF,
   FILTER_CHIP_PADDING_H,
   FILTER_CHIP_PADDING_V,
   FILTER_CHIP_RADIUS,
 } from '../../constants/layout';
-import {
-  DOCTOR_GRID,
-  getDoctorGridCardWidth,
-} from '../../constants/doctorGridLayout';
+import { DOCTOR_GRID } from '../../constants/doctorGridLayout';
 import {
   getAddQtyBlockMessage,
 } from '../../utils/productStockUtils';
@@ -88,7 +86,6 @@ import { getServiceCategoryId } from '../../utils/serviceCategoryUtils';
 const { width: SCREEN_W } = Dimensions.get('window');
 const H_PAD = 20;
 const GRID_GAP = 10;
-const CARD_W = getDoctorGridCardWidth();
 const PRODUCT_CARD_W = (SCREEN_W - H_PAD * 2 - GRID_GAP) / 2;
 const DIET_YOGA_PREVIEW = 6;
 const CATALOG_PREVIEW = 6;
@@ -793,7 +790,6 @@ const CategoryDoctor = (props: any) => {
                     <AllDoctorCard
                       item={item}
                       variant="grid"
-                      cardWidth={CARD_W}
                       onPress={() => handleDoctorPress(item)}
                     />
                   </View>
@@ -1057,7 +1053,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   cardWrap: {
-    width: PRODUCT_CARD_W,
+    width: '48%',
+    maxWidth: '48%',
+    minWidth: 0,
+    flexShrink: 1,
+    overflow: 'hidden',
     marginBottom: 4,
   },
   doctorGrid: {
@@ -1068,7 +1068,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   doctorCardWrap: {
-    width: CARD_W,
+    ...FLUID_HALF,
+    flexShrink: 1,
+    overflow: 'hidden',
   },
   productGrid: {
     flexDirection: 'row',

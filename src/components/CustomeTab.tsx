@@ -193,6 +193,7 @@ const styles = StyleSheet.create({
   },
   sideTab: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 2,
@@ -213,6 +214,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 13,
     textAlign: 'center',
+    maxWidth: '100%',
   },
   cartFab: {
     position: 'absolute',

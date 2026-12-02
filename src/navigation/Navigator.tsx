@@ -119,6 +119,7 @@ const TabStack = () => {
         tabBar={(props) => <CustomeTab {...props} />}
         screenOptions={{
           headerShown: false,
+          sceneStyle: { flex: 1 },
         }}
       >
         <Tab.Screen name="Home" component={HomePage} />
@@ -290,7 +291,11 @@ const MainNavigator = () => {
       <Stack.Screen name="SplashStack" component={SplashStack} />
       <Stack.Screen name="Welcome" component={WelcomeScreen} />
       <Stack.Screen name="AuthStack" component={AuthStack} />
-      <Stack.Screen name="HomeStack" component={HomeStack} />
+      <Stack.Screen
+        name="HomeStack"
+        component={HomeStack}
+        options={{ gestureEnabled: false, fullScreenGestureEnabled: false }}
+      />
     </Stack.Navigator>
   );
 };

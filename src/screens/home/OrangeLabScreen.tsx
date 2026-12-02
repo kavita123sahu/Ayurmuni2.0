@@ -7,7 +7,6 @@ import {
   Pressable,
   Image,
   StatusBar,
-  Dimensions,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,8 +27,6 @@ const HERO_IMG =
   'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=900&q=80';
 
 const GAP = 10;
-const CARD_W =
-  (Dimensions.get('window').width - SCREEN_PADDING_H * 2 - GAP) / 2;
 
 const FEATURE_ICON: Record<OrangeLabFeature['icon'], TablerIconName> = {
   flask: 'flask',
@@ -268,7 +265,10 @@ const styles = StyleSheet.create({
     gap: GAP,
   },
   card: {
-    width: CARD_W,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: '46%',
+    minWidth: 0,
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1,

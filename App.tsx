@@ -4,8 +4,25 @@ import React, {
 } from 'react';
 
 import {
+  Platform,
+  Text,
+  TextInput,
   View,
 } from 'react-native';
+
+// iPhone Dynamic Type was stretching labels past the screen edge.
+// Android is unchanged. A small multiplier still allows slight enlargement.
+if (Platform.OS === 'ios') {
+  const textDefaults = { maxFontSizeMultiplier: 1.15 };
+  (Text as any).defaultProps = {
+    ...(Text as any).defaultProps,
+    ...textDefaults,
+  };
+  (TextInput as any).defaultProps = {
+    ...(TextInput as any).defaultProps,
+    ...textDefaults,
+  };
+}
 
 import {
   GestureHandlerRootView,

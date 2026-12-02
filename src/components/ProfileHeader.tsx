@@ -765,7 +765,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   viewerImage: {
-    width: SCREEN_W,
+    width: '100%',
+    maxWidth: '100%',
     height: SCREEN_H * 0.7,
   },
   viewerFallback: {

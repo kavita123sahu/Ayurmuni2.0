@@ -23,7 +23,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Header from '../../components/Header';
-import ProductCard, { GRID_CARD_HEIGHT } from '../../components/ProductCard';
+import ProductCard from '../../components/ProductCard';
 import ProductSearchFilterBar, {
   BrandFilterOption,
 } from '../../components/ProductSearchFilterBar';
@@ -1456,8 +1456,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   cardWrap: {
-    width: GRID_CARD_WIDTH,
-    height: GRID_CARD_HEIGHT,
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     marginBottom: GRID_GAP,
   },
   loader: {

@@ -5,9 +5,9 @@ import {
   Text,
   Image,
   StyleSheet,
-  TouchableOpacity,
   Dimensions,
 } from 'react-native';
+import { TouchableOpacity } from 'react-native-gesture-handler';
 import Video from 'react-native-video';
 
 import { Fonts } from '../common/Fonts';
@@ -662,9 +662,6 @@ export default React.memo(SuggestedCard);
 
 const { width } = Dimensions.get('window');
 
-const GRID_CARD_WIDTH =
-  (width - 48) / 2;
-
 const LIST_CARD_WIDTH =
   Math.min(width * 0.42, 156);
 
@@ -693,7 +690,11 @@ const styles = StyleSheet.create({
   },
 
   gridCard: {
-    width: GRID_CARD_WIDTH,
+    width: '48%',
+    maxWidth: '48%',
+    minWidth: 0,
+    flexShrink: 1,
+    overflow: 'hidden',
     marginRight: 0,
     marginBottom: 10,
   },

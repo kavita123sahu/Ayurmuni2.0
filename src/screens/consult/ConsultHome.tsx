@@ -14,6 +14,7 @@ import {
   RefreshControl,
   StyleSheet,
   Dimensions,
+  Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -393,9 +394,8 @@ const ConsultHome = () => {
               <View
                 style={{
                   marginBottom: 8,
-                  marginHorizontal: -SCREEN_PAD,
-                  width: Dimensions.get('window').width,
-                  alignSelf: 'center',
+                  marginHorizontal: Platform.OS === 'ios' ? 0 : -SCREEN_PAD,
+                  alignSelf: 'stretch',
                   overflow: 'hidden',
                 }}
               >
@@ -576,7 +576,9 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   productCardWrap: {
-    width: CARD_W,
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
   },
   emptyProducts: {
     textAlign: 'center',

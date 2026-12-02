@@ -5,12 +5,12 @@ import {
   Text,
   Image,
   StyleSheet,
-  TouchableOpacity,
   Dimensions,
   ImageSourcePropType,
   NativeScrollEvent,
   NativeSyntheticEvent,
 } from 'react-native';
+import { TouchableOpacity } from 'react-native-gesture-handler';
 import { Fonts } from '../common/Fonts';
 import { Images } from '../common/Images';
 import { navigateToCategoryProducts } from '../navigation/productNavigation';
@@ -312,7 +312,7 @@ const CategoryList = ({
       initialNumToRender={Math.min(8, scrollData.length)}
       maxToRenderPerBatch={6}
       windowSize={5}
-      removeClippedSubviews
+      removeClippedSubviews={false}
       getItemLayout={(_, index) => {
         const stride = itemWidth + 4;
         return {

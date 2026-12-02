@@ -50,7 +50,7 @@ import HydrationCard from '../../components/HydrationCard';
 import WaterGoalStartModal from '../../components/WaterGoalStartModal';
 import { formatRupee } from '../../utils/currencyUtils';
 import { showSuccessToast } from '../../config/Key';
-import { DIET_UI, SCREEN } from '../../constants/responsive';
+import { DIET_UI } from '../../constants/responsive';
 import { consumePendingDietPlanReview } from '../../utils/pendingDietPlanReview';
 import {
   hydrateReviewedDietPlans,
@@ -63,9 +63,6 @@ const MACRO_COLORS = {
   Protein: '#2F6BDE',
   Fat: '#F4B400',
 };
-
-/** Content width inside DietScreen container (paddingHorizontal: 20). */
-const DETAIL_IMAGE_WIDTH = SCREEN.width - 40;
 
 /** Stable chips so filters stay available (not only values on the current page). */
 const DEFAULT_PRAKRITI_OPTIONS = [
@@ -1563,7 +1560,6 @@ const DietPlanDetailScreen = (props: any) => {
                     <Detailimages
                       embedded
                       images={gallery}
-                      itemWidth={DETAIL_IMAGE_WIDTH}
                       itemHeight={DIET_UI.detailHeroHeight}
                       DynamicResize="contain"
                       mode="product"

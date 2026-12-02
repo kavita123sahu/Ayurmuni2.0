@@ -7,6 +7,7 @@ import {
   Text,
   RefreshControl,
   Dimensions,
+  Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Header from '../../components/Header';
@@ -450,9 +451,8 @@ const styles = StyleSheet.create({
   },
   bannerWrap: {
     marginBottom: 10,
-    marginHorizontal: -H_PAD,
-    width: Dimensions.get('window').width,
-    alignSelf: 'center',
+    marginHorizontal: Platform.OS === 'ios' ? 0 : -H_PAD,
+    alignSelf: 'stretch',
     overflow: 'hidden',
     borderRadius: 0,
   },
@@ -461,7 +461,9 @@ const styles = StyleSheet.create({
     gap: GRID_GAP,
   },
   cardWrap: {
-    width: GRID_CARD_WIDTH,
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     marginBottom: GRID_GAP,
   },
   footerLoader: {

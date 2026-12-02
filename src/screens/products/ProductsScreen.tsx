@@ -7,6 +7,7 @@ import {
   StyleSheet,
   RefreshControl,
   useWindowDimensions,
+  Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Header from '../../components/Header';
@@ -169,7 +170,7 @@ const ProductsScreen = () => {
       const variantId = String(item?.variant_id);
       const cartQty = variantQuantities[variantId] ?? 0;
       return (
-        <View style={[styles.cardWrap, { width: gridCardWidth }]}>
+        <View style={styles.cardWrap}>
           <ProductCard
             item={item}
             variant="grid"
@@ -207,9 +208,8 @@ const ProductsScreen = () => {
             style={[
               styles.bannerWrap,
               {
-                marginHorizontal: -hPad,
-                width: windowWidth,
-                alignSelf: 'center',
+                marginHorizontal: Platform.OS === 'ios' ? 0 : -hPad,
+                alignSelf: 'stretch',
               },
             ]}
           >
@@ -396,6 +396,9 @@ const styles = StyleSheet.create({
     gap: GRID_GAP,
   },
   cardWrap: {
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     marginBottom: GRID_GAP,
   },
   skeletonWrap: {

@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   NativeSyntheticEvent,
   NativeScrollEvent,
-  Dimensions,
 } from 'react-native';
 import { Fonts } from '../common/Fonts';
 import PromoCard from './PromoCard';
@@ -47,9 +46,6 @@ interface Props {
 }
 
 const SPACING = 12;
-const { width: SCREEN_W } = Dimensions.get('window');
-/** 2-col width inside TopSellingList grid (12px side pad + 12 gap) */
-const LIST_GRID_CARD_WIDTH = (SCREEN_W - SPACING * 2 - SPACING) / 2;
 
 const TopSellingList: React.FC<Props> = ({
   data,
@@ -166,7 +162,6 @@ const TopSellingList: React.FC<Props> = ({
           <ProductCard
             item={item}
             variant={isGrid ? 'grid' : 'horizontal'}
-            gridWidth={isGrid ? LIST_GRID_CARD_WIDTH : undefined}
             cartQty={cartQty}
             isAdding={addingVariantId === variantId}
             showWishlist={fav}
@@ -246,7 +241,7 @@ const TopSellingList: React.FC<Props> = ({
           : undefined
       }
       renderItem={renderItem}
-      removeClippedSubviews
+      removeClippedSubviews={false}
       initialNumToRender={6}
       maxToRenderPerBatch={6}
       windowSize={5}
@@ -290,11 +285,15 @@ const styles = StyleSheet.create({
     marginLeft: 0,
   },
   gridWrap: {
-    width: LIST_GRID_CARD_WIDTH,
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     marginBottom: SPACING,
   },
   emptyCard: {
-    width: LIST_GRID_CARD_WIDTH,
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     marginBottom: SPACING,
   },
   footerContainer: {

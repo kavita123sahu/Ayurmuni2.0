@@ -30,10 +30,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import AppHeader from '../../components/AppHeader';
 import AllDoctorCard from '../../components/AllDoctorCard';
 import { doctorListKey } from '../../utils/listKeys';
-import {
-    DOCTOR_GRID,
-    getDoctorGridCardWidth,
-} from '../../constants/doctorGridLayout';
+import { DOCTOR_GRID } from '../../constants/doctorGridLayout';
+import { FLUID_HALF } from '../../constants/layout';
 
 import * as _CONSULT_SERVICES
     from '../../services/ConsultServce';
@@ -60,8 +58,6 @@ const HUB_SECTIONS: Array<{ key: HubSection; label: string }> = [
     { key: 'products', label: 'Products' },
     { key: 'diet', label: 'Diet' },
 ];
-
-const CARD_W = getDoctorGridCardWidth();
 
 const AllDoctors = (props: any) => {
     const insets = useSafeAreaInsets();
@@ -295,7 +291,6 @@ const AllDoctors = (props: any) => {
                     <AllDoctorCard
                         item={item}
                         variant="grid"
-                        cardWidth={CARD_W}
                         onPress={() => handleDoctorPress(item)}
                     />
                 </View>
@@ -409,7 +404,7 @@ const AllDoctors = (props: any) => {
                             initialNumToRender={10}
                             maxToRenderPerBatch={10}
                             windowSize={5}
-                            removeClippedSubviews
+                            removeClippedSubviews={false}
                             updateCellsBatchingPeriod={50}
                             ListEmptyComponent={() => (
                                 <EmptyState
@@ -575,7 +570,9 @@ const styles = StyleSheet.create({
     },
 
     cardWrap: {
-        width: CARD_W,
+        ...FLUID_HALF,
+        flexShrink: 1,
+        overflow: 'hidden',
     },
 
     modalOverlay: {

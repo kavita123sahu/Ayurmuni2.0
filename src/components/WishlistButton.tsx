@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
-import { TouchableOpacity, Animated, StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
+import { TouchableOpacity } from 'react-native-gesture-handler';
 import TablerIcon from './TablerIcon';
 import { Colors } from '../common/Colors';
 import { readWishlistFlag } from '../hooks/useWishlistSync';

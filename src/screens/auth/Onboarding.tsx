@@ -595,7 +595,12 @@ const Onboarding = (props: any) => {
                                 {signingOut ? (
                                     <ActivityIndicator size="small" color="#FFFFFF" />
                                 ) : (
-                                    <Text style={styles.changeNumberChipText}>
+                                    <Text
+                                        style={styles.changeNumberChipText}
+                                        numberOfLines={1}
+                                        adjustsFontSizeToFit
+                                        minimumFontScale={0.8}
+                                    >
                                         Change number
                                     </Text>
                                 )}
@@ -964,25 +969,29 @@ const styles = StyleSheet.create({
 
     scrollContent: {
         flexGrow: 1,
+        paddingHorizontal: 16,
     },
 
     heroBanner: {
-        marginHorizontal: 16,
+        marginHorizontal: 0,
         marginTop: 8,
         borderRadius: 24,
-        paddingHorizontal: 20,
-        paddingVertical: 22,
+        paddingHorizontal: Platform.OS === 'ios' ? 18 : 16,
+        paddingVertical: 18,
+        alignSelf: 'stretch',
     },
 
     heroTopRow: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: 10,
+        gap: 8,
         marginBottom: 4,
+        minWidth: 0,
     },
 
     stepPill: {
+        flexShrink: 1,
         alignSelf: 'flex-start',
         backgroundColor: 'rgba(255,255,255,0.18)',
         borderRadius: 999,
@@ -992,9 +1001,11 @@ const styles = StyleSheet.create({
     },
 
     changeNumberChip: {
+        flexShrink: 1,
+        maxWidth: '52%',
         backgroundColor: 'rgba(255,255,255,0.18)',
         borderRadius: 999,
-        paddingHorizontal: 12,
+        paddingHorizontal: 10,
         paddingVertical: 6,
     },
 
@@ -1002,6 +1013,7 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontSize: 12,
         fontFamily: Fonts.PoppinsSemiBold,
+        flexShrink: 1,
     },
 
     stepPillText: {
@@ -1013,10 +1025,11 @@ const styles = StyleSheet.create({
 
     heroTitle: {
         marginTop: 12,
-        fontSize: 24,
+        fontSize: 22,
         color: '#FFFFFF',
         fontFamily: Fonts.PoppinsSemiBold,
-        lineHeight: 32,
+        lineHeight: 30,
+        flexShrink: 1,
     },
 
     heroSubtitle: {
@@ -1025,11 +1038,12 @@ const styles = StyleSheet.create({
         marginTop: 8,
         lineHeight: 20,
         fontFamily: Fonts.PoppinsMedium,
-        paddingRight: 8,
+        flexShrink: 1,
     },
 
     formCard: {
-        marginHorizontal: 16,
+        alignSelf: 'stretch',
+        marginHorizontal: 0,
         marginTop: 14,
         backgroundColor: '#FFFFFF',
         borderRadius: 24,
@@ -1200,6 +1214,7 @@ const styles = StyleSheet.create({
 
     inputWrapper: {
         flex: 1,
+        minWidth: 0,
     },
 
     emailBlock: {
@@ -1214,7 +1229,7 @@ const styles = StyleSheet.create({
     },
 
     fieldContainer: {
-        width: '100%',
+        alignSelf: 'stretch',
         marginTop: -15
     },
     optionalText: {
@@ -1240,7 +1255,7 @@ const styles = StyleSheet.create({
     },
 
     inputFull: {
-        width: '100%',
+        alignSelf: 'stretch',
         height: 54,
         borderWidth: 1,
         borderColor: '#E5E7EB',
@@ -1306,8 +1321,9 @@ const styles = StyleSheet.create({
     },
 
     dobInput: {
-        width: '30%',
-        height: 50,
+        flex: 1,
+        minWidth: 0,
+        minHeight: 50,
         borderWidth: 1,
         borderColor: '#E5E7EB',
         borderRadius: 12,
@@ -1327,7 +1343,6 @@ const styles = StyleSheet.create({
 
     dobYearInput: {
         flex: 1.3,
-        width: '34%',
         textAlign: 'center',
     },
 

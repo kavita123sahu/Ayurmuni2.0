@@ -5,13 +5,20 @@ export const defaultStackOptions: NativeStackNavigationOptions = {
   animation: 'slide_from_right',
   animationDuration: 280,
   gestureEnabled: true,
-  fullScreenGestureEnabled: true,
+  // Full-screen back swipe steals card taps on iOS. Edge swipe still goes back.
+  fullScreenGestureEnabled: false,
+  contentStyle: {
+    flex: 1,
+  },
 };
 
 export const tabRootOptions: NativeStackNavigationOptions = {
   headerShown: false,
   animation: 'fade',
   animationDuration: 200,
+  // iOS 26 turns a full-screen back swipe on when this is left unset, and that
+  // swipe cancels card taps. Edge swipe stays available on pushed screens.
+  fullScreenGestureEnabled: false,
 };
 
 export const listStackOptions: NativeStackNavigationOptions = {
@@ -19,7 +26,7 @@ export const listStackOptions: NativeStackNavigationOptions = {
   animation: 'slide_from_right',
   animationDuration: 280,
   gestureEnabled: true,
-  fullScreenGestureEnabled: true,
+  fullScreenGestureEnabled: false,
 };
 
 export const modalStackOptions: NativeStackNavigationOptions = {
@@ -27,6 +34,7 @@ export const modalStackOptions: NativeStackNavigationOptions = {
   animation: 'fade_from_bottom',
   animationDuration: 300,
   gestureEnabled: true,
+  fullScreenGestureEnabled: false,
 };
 
 export const productStackOptions: NativeStackNavigationOptions = {
@@ -34,6 +42,7 @@ export const productStackOptions: NativeStackNavigationOptions = {
   animation: 'slide_from_bottom',
   animationDuration: 320,
   gestureEnabled: true,
+  fullScreenGestureEnabled: false,
 };
 
 export const detailStackOptions: NativeStackNavigationOptions = {
@@ -41,6 +50,7 @@ export const detailStackOptions: NativeStackNavigationOptions = {
   animation: 'slide_from_bottom',
   animationDuration: 300,
   gestureEnabled: true,
+  fullScreenGestureEnabled: false,
 };
 
 /** Screens that open as lists — keep horizontal slide */

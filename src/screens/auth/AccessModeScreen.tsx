@@ -84,7 +84,7 @@ const AccessModeScreen = ({ navigation }: any) => {
     const landscape = SW > SH;
     const narrow = SW < 360;
     const short = SH < 700 || landscape;
-    const hPad = narrow ? 14 : SW < 400 ? 16 : 20;
+    const hPad = (narrow ? 14 : SW < 400 ? 16 : 20) + (Platform.OS === 'ios' ? 6 : 0);
     const gap = narrow ? 8 : 10;
     const cols = landscape && SW >= 700 ? 4 : 2;
     const cardW = (SW - hPad * 2 - gap * (cols - 1)) / cols;
@@ -286,7 +286,6 @@ const AccessModeScreen = ({ navigation }: any) => {
                 {
                   fontSize: metrics.heroSub,
                   lineHeight: metrics.heroSub + 6,
-                  maxWidth: Math.min(340, SW - metrics.hPad * 2),
                 },
               ]}
             >
@@ -317,8 +316,10 @@ const AccessModeScreen = ({ navigation }: any) => {
                 style={[
                   styles.featureCard,
                   {
-                    width: metrics.cardW,
-                    maxWidth: metrics.cardW,
+                    flexGrow: 1,
+                    flexShrink: 1,
+                    flexBasis: '46%',
+                    minWidth: 0,
                   },
                 ]}
               >
@@ -451,7 +452,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   hero: {
-    width: '100%',
+    alignSelf: 'stretch',
     overflow: 'hidden',
   },
   heroLeaf: {
@@ -460,7 +461,7 @@ const styles = StyleSheet.create({
     opacity: 0.12,
   },
   heroInner: {
-    width: '100%',
+    alignSelf: 'stretch',
   },
   topBar: {
     flexDirection: 'row',
@@ -537,13 +538,17 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsMedium,
   },
   heroTitle: {
+    alignSelf: 'stretch',
     color: '#FFFFFF',
     fontFamily: Fonts.PoppinsSemiBold,
+    flexShrink: 1,
   },
   heroSub: {
+    alignSelf: 'stretch',
     marginTop: 8,
     color: 'rgba(255,255,255,0.86)',
     fontFamily: Fonts.PoppinsRegular,
+    flexShrink: 1,
   },
   sheet: {
     flexGrow: 1,
@@ -588,7 +593,7 @@ const styles = StyleSheet.create({
     borderColor: '#D7E5E0',
   },
   featureInner: {
-    width: '100%',
+    alignSelf: 'stretch',
   },
   featureIcon: {
     width: 34,
@@ -643,7 +648,7 @@ const styles = StyleSheet.create({
   ctaWrap: {
     borderRadius: 18,
     overflow: 'hidden',
-    width: '100%',
+    alignSelf: 'stretch',
   },
   cta: {
     flexDirection: 'row',
@@ -705,6 +710,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   changeNumberText: {
+    flexShrink: 1,
     fontSize: 13,
     color: GREEN,
     fontFamily: Fonts.PoppinsSemiBold,

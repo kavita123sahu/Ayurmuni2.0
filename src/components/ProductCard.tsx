@@ -6,8 +6,8 @@ import {
   StyleSheet,
   Dimensions,
   useWindowDimensions,
-  Pressable,
 } from 'react-native';
+import { Pressable } from 'react-native-gesture-handler';
 import { Fonts } from '../common/Fonts';
 import { CARD_SURFACE } from '../constants/cardStyles';
 import { TYPO, RADIUS } from '../constants/responsive';
@@ -151,14 +151,20 @@ const ProductCard: React.FC<Props> = ({
       style={({ pressed }) => [
         styles.card,
         isGrid ? styles.cardGrid : styles.cardHorizontal,
-        {
-          width: cardWidth,
-          height: cardHeight,
-        },
+        isGrid
+          ? { width: '100%', alignSelf: 'stretch' }
+          : { width: cardWidth, height: cardHeight },
         pressed && styles.cardPressed,
       ]}
     >
-      <View style={[styles.imageZone, { height: imageHeight }]}>
+      <View
+        style={[
+          styles.imageZone,
+          isGrid
+            ? { width: '100%', aspectRatio: 1.24 }
+            : { height: imageHeight },
+        ]}
+      >
         {productImageUri ? (
           <Image
             source={{ uri: productImageUri }}

@@ -239,7 +239,7 @@ const ProductDetailDiscoverySection = ({
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.35}
         ListFooterComponent={ListFooter}
-        removeClippedSubviews
+        removeClippedSubviews={false}
         initialNumToRender={4}
         maxToRenderPerBatch={4}
         windowSize={5}

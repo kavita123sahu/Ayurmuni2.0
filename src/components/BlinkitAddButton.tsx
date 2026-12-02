@@ -2,10 +2,10 @@ import React from 'react';
 import {
   View,
   Text,
-  TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
+import { TouchableOpacity } from 'react-native-gesture-handler';
 import TablerIcon from './TablerIcon';
 import { Colors } from '../common/Colors';
 import { Fonts } from '../common/Fonts';

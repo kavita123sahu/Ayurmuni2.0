@@ -1,9 +1,41 @@
 import type { EdgeInsets } from 'react-native-safe-area-context';
-import { Dimensions } from 'react-native';
+import { Dimensions, Platform } from 'react-native';
 
-const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
+const readWindow = () => {
+  const win = Dimensions.get('window');
+  return {
+    width: win.width > 0 ? win.width : 375,
+    height: win.height > 0 ? win.height : 812,
+  };
+};
 
-export const SCREEN = { width: SCREEN_W, height: SCREEN_H };
+/** Live window size. Read `.width` / `.height` at render time, not once at import. */
+export const SCREEN = {
+  get width() {
+    return readWindow().width;
+  },
+  get height() {
+    return readWindow().height;
+  },
+};
+
+/**
+ * Two equal columns inside a row. Percentage of the parent, so the pair
+ * stays on screen on phones and tablets.
+ */
+export const FLUID_HALF = {
+  width: '48%' as const,
+  maxWidth: '48%' as const,
+  minWidth: 0,
+};
+
+/** Three equal columns. Use when the row also has a small gap. */
+export const FLUID_THIRD = {
+  width: '31%' as const,
+  maxWidth: '31%' as const,
+  minWidth: 0,
+  flexGrow: 1,
+};
 
 export const SCREEN_PADDING_H = 20;
 export const SECTION_GAP = 18;
@@ -78,20 +110,27 @@ export const getScreenBottomPadding = (insets: EdgeInsets) =>
 export const getDetailBottomPadding = (insets: EdgeInsets) =>
   (insets.bottom || 0) + 24;
 
-export const getScreenPaddingH = () =>
-  SCREEN_W < 360 ? 16 : SCREEN_PADDING_H;
+export const getScreenPaddingH = () => {
+  const w = SCREEN.width;
+  const base = w < 360 ? 16 : w >= 768 ? 28 : SCREEN_PADDING_H;
+  // iOS clips the last glyphs at the rounded edge. Keep Android padding as-is.
+  return Platform.OS === 'ios' ? base + 6 : base;
+};
 
-/** Break out of screen padding so horizontal lists / banners span the device width. */
+/**
+ * Android can pull a banner out to the screen edge.
+ * On iPhone that negative margin widens the scroll view and cuts the right side,
+ * so iOS stays inside the page padding.
+ */
 export const getHorizontalScrollBleedStyle = (
   paddingH: number = getScreenPaddingH(),
-) => {
-  const deviceWidth = Dimensions.get('window').width;
-  return {
-    marginHorizontal: -paddingH,
-    width: deviceWidth,
-    alignSelf: 'center' as const,
-  };
-};
+) =>
+  Platform.OS === 'ios'
+    ? { alignSelf: 'stretch' as const }
+    : {
+        marginHorizontal: -paddingH,
+        alignSelf: 'stretch' as const,
+      };
 
 /** Standard horizontal list insets — flush left, breathing room on the right. */
 export const HORIZONTAL_SCROLL_CONTENT = {

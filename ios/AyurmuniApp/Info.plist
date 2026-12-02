@@ -7,15 +7,17 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>AyurmuniApp</string>
+	<string>Ayurmuni</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>$(PRODUCT_NAME)</string>
+	<string>Ayurmuni</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -36,11 +38,19 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Video call ke liye camera access chahiye</string>
+	<string>Ayurmuni uses the camera so you can take a profile photo, upload prescriptions and health reports, and join video consultations with doctors.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Ayurmuni uses your location while you are using the app to fill in delivery addresses and show nearby services. Ayurmuni does not track your location in the background.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Ayurmuni uses your location while you are using the app to fill in delivery addresses and show nearby services. Ayurmuni does not track your location in the background.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Ayurmuni uses your location to show delivery addresses and nearby services.</string>
+	<string>Ayurmuni uses your location while you are using the app to fill in delivery addresses and show nearby services.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Video call ke liye microphone access chahiye</string>
+	<string>Ayurmuni uses the microphone so you can speak with your doctor during a video or audio consultation.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Ayurmuni saves a photo to your library only when you take a profile, prescription, or report picture and choose to keep a copy.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Ayurmuni uses your photo library so you can choose a profile photo and attach prescriptions, health reports, and images for orders, returns, and chat.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

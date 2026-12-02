@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   railCard: {
-    height: 318,
+    minHeight: 318,
   },
   top: {
     paddingHorizontal: 14,

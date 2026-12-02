@@ -6,7 +6,6 @@ import {
   StatusBar,
   ActivityIndicator,
   RefreshControl,
-  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -24,10 +23,6 @@ const COL_GAP = 10;
 const NUM_COLUMNS = 2;
 
 const AllFavDoctors = (props: any) => {
-  const { width } = useWindowDimensions();
-  const cardWidth =
-    (width - H_PAD * 2 - COL_GAP * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
-
   const [search, setSearch] = useState('');
   const [searchExpanded, setSearchExpanded] = useState(false);
   const debouncedSearch = useDebounce(search, 400);
@@ -54,18 +49,17 @@ const AllFavDoctors = (props: any) => {
 
   const renderDoctorItem = useCallback(
     ({ item }: any) => (
-      <View style={{ width: cardWidth }}>
+      <View style={styles.cardWrap}>
         <AllDoctorCard
           item={item}
           variant="grid"
-          cardWidth={cardWidth}
           onPress={() =>
             props.navigation.navigate('DoctorProfile', { doctorData: item })
           }
         />
       </View>
     ),
-    [cardWidth, props.navigation],
+    [props.navigation],
   );
 
   return (
@@ -133,6 +127,12 @@ const styles = StyleSheet.create({
   row: {
     gap: COL_GAP,
     marginBottom: COL_GAP,
+  },
+  cardWrap: {
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
+    overflow: 'hidden',
   },
   loaderContainer: {
     flex: 1,
