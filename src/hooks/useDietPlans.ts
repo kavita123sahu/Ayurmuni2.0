@@ -176,7 +176,8 @@ import {
   getDietListStatus,
   getWaterIntakeForDay,
   getWaterGoalMl,
-  WATER_LITER_ML,
+  WATER_LITER_STEP_ML,
+  formatWaterLiters,
   mergePlanAssignmentFields,
   DietDayChip,
   DietMeal,
@@ -1479,12 +1480,22 @@ export const useDietPlans = (options: Options = {}) => {
           return;
         }
 
-        const prevLiters = Math.floor(prev / WATER_LITER_ML);
-        const nextLiters = Math.floor(clamped / WATER_LITER_ML);
-        if (nextLiters > prevLiters) {
-          showSuccessToast(`${nextLiters} L complete — great job!`, 'success');
-        } else if (clamped >= goal && prev < goal) {
+        // Celebrate 0.5 L milestones (0.5 / 1 / 1.5 / 2 …), else confirm the save
+        const prevMarks = Math.floor(prev / WATER_LITER_STEP_ML);
+        const nextMarks = Math.floor(clamped / WATER_LITER_STEP_ML);
+        if (clamped >= goal && prev < goal) {
           showSuccessToast('Daily water goal reached!', 'success');
+        } else if (nextMarks > prevMarks) {
+          const liters = (nextMarks * WATER_LITER_STEP_ML) / 1000;
+          const label = Number.isInteger(liters)
+            ? String(liters)
+            : liters.toFixed(1);
+          showSuccessToast(`${label} L complete — great job!`, 'success');
+        } else {
+          showSuccessToast(
+            `Water logged · ${formatWaterLiters(clamped)}`,
+            'success',
+          );
         }
       } catch (e: any) {
         setWaterMl(prev);

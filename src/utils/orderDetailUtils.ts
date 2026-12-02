@@ -359,7 +359,183 @@ export const formatOrderDateTime = (value?: string | null) => {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    hour12: true,
   });
+};
+
+// ── Order refund progress (matches website) ─────────────────────────────────
+
+export type RefundProgressTone = 'success' | 'danger' | 'warning';
+export type RefundStepState = 'done' | 'current' | 'failed';
+
+export type RefundProgressStep = {
+  status: string;
+  title: string;
+  createdAt: string;
+  formattedAt: string;
+  tone: RefundProgressTone;
+  state: RefundStepState;
+};
+
+export type RefundProgressInfo = {
+  amount: number | null;
+  method: string | null;
+  status: string | null;
+  steps: RefundProgressStep[];
+};
+
+const titleCaseStatus = (status: string) =>
+  status
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/\b\w/g, c => c.toUpperCase());
+
+export const getRefundStatusTone = (status: string): RefundProgressTone => {
+  const s = status.toLowerCase();
+  if (/fail|reject|decline|cancel/.test(s)) return 'danger';
+  if (/approve|success|complete|refunded|paid|credit/.test(s)) return 'success';
+  if (/initiate|pending|process|request/.test(s)) return 'warning';
+  return 'warning';
+};
+
+const parseRefundAmount = (value: unknown): number | null => {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+};
+
+const historyCreatedAt = (entry: any) =>
+  String(
+    entry?.created_at ??
+      entry?.createdAt ??
+      entry?.timestamp ??
+      entry?.date ??
+      '',
+  ).trim();
+
+const historyStatus = (entry: any) =>
+  String(entry?.status ?? entry?.refund_status ?? entry?.title ?? '')
+    .trim()
+    .toLowerCase();
+
+/** True when order payload carries any refund fields worth showing. */
+export const hasOrderRefundData = (order: any): boolean => {
+  if (!order || typeof order !== 'object') return false;
+  if (order.refund && typeof order.refund === 'object') return true;
+  if (String(order.refund_status ?? '').trim()) return true;
+  if (order.refund_amount != null && order.refund_amount !== '') return true;
+  if (order.refunded_amount != null && order.refunded_amount !== '') return true;
+  if (
+    Array.isArray(order.refund_status_history) &&
+    order.refund_status_history.length > 0
+  ) {
+    return true;
+  }
+  return false;
+};
+
+/**
+ * Build refund timeline from order.refund / refund_status_history
+ * (same field fallbacks as the website order section).
+ */
+export const buildOrderRefundProgress = (
+  order: any,
+): RefundProgressInfo | null => {
+  if (!hasOrderRefundData(order)) return null;
+
+  const refund =
+    order?.refund && typeof order.refund === 'object' ? order.refund : null;
+
+  const rawHistory: any[] = Array.isArray(refund?.status_history)
+    ? refund.status_history
+    : Array.isArray(order?.refund_status_history)
+      ? order.refund_status_history
+      : Array.isArray(refund?.history)
+        ? refund.history
+        : [];
+
+  const mapped = rawHistory
+    .map(entry => {
+      const status = historyStatus(entry);
+      const createdAt = historyCreatedAt(entry);
+      if (!status) return null;
+      return { status, createdAt };
+    })
+    .filter(Boolean) as Array<{ status: string; createdAt: string }>;
+
+  mapped.sort((a, b) => {
+    const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    const na = Number.isFinite(ta) ? ta : 0;
+    const nb = Number.isFinite(tb) ? tb : 0;
+    return na - nb;
+  });
+
+  const latestHistory = mapped[mapped.length - 1];
+  const status = String(
+    refund?.status ||
+      order?.refund_status ||
+      latestHistory?.status ||
+      '',
+  )
+    .trim()
+    .toLowerCase() || null;
+
+  const amount = parseRefundAmount(
+    order?.refund_amount ??
+      order?.refunded_amount ??
+      refund?.amount ??
+      refund?.refund_amount,
+  );
+
+  const methodRaw = String(
+    order?.refund_method || refund?.method || refund?.refund_method || '',
+  ).trim();
+  const method = methodRaw || null;
+
+  let entries = mapped;
+  if (entries.length === 0 && status) {
+    entries = [
+      {
+        status,
+        createdAt: String(
+          refund?.updated_at ||
+            refund?.created_at ||
+            order?.updated_at ||
+            order?.cancelled_at ||
+            '',
+        ).trim(),
+      },
+    ];
+  }
+
+  const steps: RefundProgressStep[] = entries.map((entry, index) => {
+    const tone = getRefundStatusTone(entry.status);
+    const isLast = index === entries.length - 1;
+    const state: RefundStepState = !isLast
+      ? 'done'
+      : tone === 'danger'
+        ? 'failed'
+        : 'current';
+
+    return {
+      status: entry.status,
+      title: titleCaseStatus(entry.status),
+      createdAt: entry.createdAt,
+      formattedAt: entry.createdAt
+        ? formatOrderDateTime(entry.createdAt)
+        : '',
+      tone,
+      state,
+    };
+  });
+
+  if (!steps.length && amount == null && !method && !status) {
+    return null;
+  }
+
+  return { amount, method, status, steps };
 };
 
 export const refreshOrderTracking = async (

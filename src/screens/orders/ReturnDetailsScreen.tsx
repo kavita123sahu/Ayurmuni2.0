@@ -34,7 +34,7 @@ import {
 
 type RefundStage = 0 | 1 | 2;
 
-const REFUND_STAGES = ['Return approved', 'Refund initiated', 'Credited'] as const;
+const REFUND_STAGES = ['Return Approved', 'Refund Initiated', 'Credited'] as const;
 
 const statusIcon = (status: string): TablerIconName => {
   if (status === 'rejected' || status === 'cancelled') return 'x';

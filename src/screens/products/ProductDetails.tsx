@@ -165,7 +165,6 @@ const formatExpireAt = (value?: string | null) => {
     const date = new Date(raw.includes('T') ? raw : `${raw.slice(0, 10)}T00:00:00`);
     if (Number.isNaN(date.getTime())) return raw;
     return date.toLocaleDateString('en-IN', {
-        day: 'numeric',
         month: 'short',
         year: 'numeric',
     });

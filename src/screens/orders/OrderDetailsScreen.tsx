@@ -3,7 +3,6 @@ import {
   View,
   Text,
   ScrollView,
-  StyleSheet,
   Image,
   TouchableOpacity,
   StatusBar,
@@ -14,6 +13,9 @@ import {
   Linking,
   Platform,
   KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, CommonActions } from '@react-navigation/native';
@@ -24,6 +26,7 @@ import AppHeader from '../../components/AppHeader';
 import { Colors } from '../../common/Colors';
 import TablerIcon from '../../components/TablerIcon';
 import FeedbackModal from '../../components/FeedbackModal';
+import RefundProgressCard from '../../components/RefundProgressCard';
 import {
   buildOrderTrackingSteps,
   formatDeliveryAddress,
@@ -248,6 +251,7 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
   const fromOrderSuccess = Boolean(route?.params?.fromOrderSuccess);
   const dispatch = useAppDispatch();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const bottomPadding = getScreenBottomPadding(insets);
 
   const [order, setOrder] = useState<any>(initialOrder);
@@ -261,6 +265,12 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
   const [fetchedReviewsByVariant, setFetchedReviewsByVariant] = useState<Record<string, any>>({});
   const reviewFetchAttemptedRef = useRef<Set<string>>(new Set());
   const autoReviewPromptedRef = useRef(false);
+
+  const closeCancelModal = useCallback(() => {
+    setShowCancelModal(false);
+    setSelectedReason('');
+    setCustomReason('');
+  }, []);
 
   const finalReason = selectedReason === 'Other' ? customReason.trim() : selectedReason;
 
@@ -969,6 +979,9 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
             </View>
           )}
 
+        {/* ── Refund progress (cancelled / refunded orders) ── */}
+        <RefundProgressCard order={order} />
+
         {/* ── Delivery address ── */}
         {!!address && (
           <>
@@ -1117,53 +1130,57 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
       </ScrollView>
 
       {/* ── Cancel modal ── */}
-      {showCancelModal && (
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
-        >
-          {/* Dismiss on backdrop tap */}
-          <TouchableOpacity
-            style={StyleSheet.absoluteFillObject}
-            activeOpacity={1}
-            onPress={() => {
-              setShowCancelModal(false);
-              setSelectedReason('');
-              setCustomReason('');
-            }}
-          />
+      <Modal
+        visible={showCancelModal}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={closeCancelModal}
+      >
+        <View style={styles.modalRoot}>
+          <Pressable style={styles.modalBackdrop} onPress={closeCancelModal} />
 
-          <View style={styles.modalCard}>
-            {/* Header row */}
-            <View style={styles.modalHeader}>
-              <View style={styles.modalIconCircle}>
-                <TablerIcon name="alert-circle" size={22} color="#DC2626" />
-              </View>
-              <TouchableOpacity
-                style={styles.modalClose}
-                onPress={() => {
-                  setShowCancelModal(false);
-                  setSelectedReason('');
-                  setCustomReason('');
-                }}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <TablerIcon name="x" size={20} color="#64748B" />
-              </TouchableOpacity>
-            </View>
-
-            <Text style={styles.modalTitle}>Cancel your order?</Text>
-            <Text style={styles.modalSubtitle}>
-              Please tell us why you want to cancel.
-            </Text>
-
-            {/* Scrollable reasons + text input */}
-            <ScrollView
-              style={styles.modalScroll}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            keyboardVerticalOffset={0}
+          >
+            <View
+              style={[
+                styles.modalCard,
+                { paddingBottom: Math.max(insets.bottom, 16) },
+              ]}
             >
-              <View style={styles.reasonsList}>
+              <View style={styles.modalHandle} />
+
+              <View style={styles.modalHeader}>
+                <View style={styles.modalTitleRow}>
+                  <View style={styles.modalIconCircle}>
+                    <TablerIcon name="alert-circle" size={18} color="#DC2626" />
+                  </View>
+                  <View style={styles.modalTitleBlock}>
+                    <Text style={styles.modalTitle}>Cancel your order?</Text>
+                    <Text style={styles.modalSubtitle}>
+                      Please tell us why you want to cancel.
+                    </Text>
+                  </View>
+                </View>
+                <TouchableOpacity
+                  style={styles.modalClose}
+                  onPress={closeCancelModal}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <TablerIcon name="x" size={18} color="#64748B" />
+                </TouchableOpacity>
+              </View>
+
+              <ScrollView
+                style={{ maxHeight: Math.min(windowHeight * 0.42, 320) }}
+                contentContainerStyle={styles.modalScrollContent}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+                bounces={false}
+                nestedScrollEnabled
+              >
                 {CANCELLATION_REASONS.map(reason => {
                   const selected = selectedReason === reason;
                   return (
@@ -1177,72 +1194,70 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
                       activeOpacity={0.8}
                     >
                       <View style={[styles.radio, selected && styles.radioSelected]}>
-                        {selected && <View style={styles.radioInner} />}
+                        {selected ? <View style={styles.radioInner} /> : null}
                       </View>
-                      <Text style={[styles.reasonText, selected && styles.reasonTextSelected]}>
+                      <Text
+                        style={[
+                          styles.reasonText,
+                          selected && styles.reasonTextSelected,
+                        ]}
+                      >
                         {reason}
                       </Text>
                     </TouchableOpacity>
                   );
                 })}
-              </View>
 
-              {selectedReason === 'Other' && (
-                <View style={styles.customReasonWrap}>
-                  <TextInput
-                    value={customReason}
-                    onChangeText={setCustomReason}
-                    placeholder="Enter your reason..."
-                    placeholderTextColor="#94A3B8"
-                    multiline
-                    maxLength={250}
-                    style={styles.customReasonInput}
-                    returnKeyType="done"
-                    blurOnSubmit
-                    textAlignVertical="top"
-                    scrollEnabled={false}
-                  />
-                  <Text style={styles.charCount}>{customReason.length}/250</Text>
-                </View>
-              )}
-            </ScrollView>
+                {selectedReason === 'Other' ? (
+                  <View style={styles.customReasonWrap}>
+                    <TextInput
+                      value={customReason}
+                      onChangeText={setCustomReason}
+                      placeholder="Enter your reason..."
+                      placeholderTextColor="#94A3B8"
+                      multiline
+                      maxLength={250}
+                      style={styles.customReasonInput}
+                      returnKeyType="done"
+                      blurOnSubmit
+                      textAlignVertical="top"
+                      scrollEnabled={false}
+                    />
+                    <Text style={styles.charCount}>{customReason.length}/250</Text>
+                  </View>
+                ) : null}
+              </ScrollView>
 
-            {/* Pinned action buttons — always visible above keyboard */}
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={styles.keepBtn}
-                onPress={() => {
-                  setShowCancelModal(false);
-                  setSelectedReason('');
-                  setCustomReason('');
-                }}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.keepBtnText}>Keep Order</Text>
-              </TouchableOpacity>
+              <View style={styles.modalActions}>
+                <TouchableOpacity
+                  style={styles.keepBtn}
+                  onPress={closeCancelModal}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.keepBtnText}>Keep Order</Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[
-                  styles.confirmCancelBtn,
-                  (!finalReason || cancelLoading) && styles.confirmCancelBtnDisabled,
-                ]}
-                onPress={handleCancel}
-                disabled={!finalReason || cancelLoading}
-                activeOpacity={0.85}
-              >
-                {cancelLoading ? (
-                  <ActivityIndicator size={16} color="#FFFFFF" />
-                ) : (
-                  <>
-                    <TablerIcon name="x" size={15} color="#FFFFFF" />
+                <TouchableOpacity
+                  style={[
+                    styles.confirmCancelBtn,
+                    (!finalReason || cancelLoading) &&
+                      styles.confirmCancelBtnDisabled,
+                  ]}
+                  onPress={handleCancel}
+                  disabled={!finalReason || cancelLoading}
+                  activeOpacity={0.85}
+                >
+                  {cancelLoading ? (
+                    <ActivityIndicator size={16} color="#FFFFFF" />
+                  ) : (
                     <Text style={styles.confirmCancelText}>Cancel Order</Text>
-                  </>
-                )}
-              </TouchableOpacity>
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
-        </KeyboardAvoidingView>
-      )}
+          </KeyboardAvoidingView>
+        </View>
+      </Modal>
 
       <FeedbackModal
         visible={!!reviewTarget && !reviewTarget.rated}

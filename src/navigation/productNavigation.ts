@@ -115,11 +115,15 @@ const canOpenMyCart = (nav: any) => {
   return names.includes('MyCart') && typeof nav?.navigate === 'function';
 };
 
-export const navigateToMyCart = (navigation: any) => {
+export const navigateToMyCart = (
+  navigation: any,
+  params?: { initialTab?: 'cart' | 'prescribed' },
+) => {
+  const cartParams = params ?? {};
   let current = navigation;
   for (let depth = 0; depth < 8 && current; depth += 1) {
     if (canOpenMyCart(current)) {
-      current.navigate('MyCart');
+      current.navigate('MyCart', cartParams);
       return;
     }
     current = current?.getParent?.();
@@ -129,7 +133,7 @@ export const navigateToMyCart = (navigation: any) => {
     navigationRef.dispatch(
       CommonActions.navigate({
         name: 'HomeStack',
-        params: { screen: 'MyCart' },
+        params: { screen: 'MyCart', params: cartParams },
       }),
     );
   }

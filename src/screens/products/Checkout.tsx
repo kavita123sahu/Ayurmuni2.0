@@ -397,6 +397,12 @@ const Checkout: React.FC = (props: any) => {
             .join(', ');
     }, [defaultAddress]);
 
+    const addressTypeLabel = useMemo(() => {
+        const type = String(defaultAddress?.address_type || 'Home').trim();
+        if (!type) return 'Home';
+        return type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
+    }, [defaultAddress?.address_type]);
+
     const isCouponOrderError = (message?: string) => {
         const msg = String(message || '').toLowerCase();
         return (
@@ -577,8 +583,7 @@ const Checkout: React.FC = (props: any) => {
                                     </Text>
                                     <View style={styles.homePill}>
                                         <Text style={styles.homePillText}>
-                                            {defaultAddress?.address_type ||
-                                                'Home'}
+                                            {addressTypeLabel}
                                         </Text>
                                     </View>
                                 </View>

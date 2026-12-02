@@ -382,8 +382,8 @@ const OrderHistory = (props: any) => {
           variant="underline"
           tabs={[
             { key: 'orders', label: 'Orders' },
-            { key: 'returns', label: returns.length ? `Returns (${returns.length})` : 'Returns' },
-            { key: 'requested', label: requests.length ? `Requested (${requests.length})` : 'Requested' },
+            { key: 'returns', label: 'Returns' },
+            { key: 'requested', label: 'Requested' },
           ]}
           activeKey={activeTab}
           onChange={key => setActiveTab(key as HistoryTab)}

@@ -110,6 +110,12 @@ const SectionLabel = ({
   </View>
 );
 
+const capitalizeFirst = (text: string) => {
+  const raw = String(text ?? '').trim();
+  if (!raw) return '';
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+};
+
 const FindingRow = ({
   icon,
   label,
@@ -133,7 +139,7 @@ const FindingRow = ({
       <Text style={[styles.findingLabel, alert && styles.findingLabelAlert]}>
         {label}
       </Text>
-      <Text style={styles.findingValue}>{value}</Text>
+      <Text style={styles.findingValue}>{capitalizeFirst(value)}</Text>
     </View>
   </View>
 );
@@ -730,7 +736,7 @@ const PrescriptionDetail = (props: any) => {
 
             {paymentBreakdown ? (
               <View style={styles.card}>
-                <SectionLabel title="Payment breakdown" icon="receipt" />
+                <SectionLabel title="Payment Breakdown" icon="receipt" />
                 <PaymentBreakdownCard breakdown={paymentBreakdown} />
               </View>
             ) : null}
@@ -744,13 +750,13 @@ const PrescriptionDetail = (props: any) => {
               gynaecological.length > 0) && (
                 <View style={styles.card}>
                   <SectionLabel
-                    title="Clinical findings"
+                    title="Clinical Findings"
                     icon="stethoscope"
                   />
                   {!!presentingComplaint && (
                     <FindingRow
                       icon="clipboard-list"
-                      label="Chief complaint"
+                      label="Chief Complaint"
                       value={presentingComplaint}
                     />
                   )}
@@ -766,28 +772,28 @@ const PrescriptionDetail = (props: any) => {
                   {!!pastIllnessText && (
                     <FindingRow
                       icon="history"
-                      label="Past illness"
+                      label="Past Illness"
                       value={pastIllnessText}
                     />
                   )}
                   {!!familyHistoryText && (
                     <FindingRow
                       icon="users"
-                      label="Family history"
+                      label="Family History"
                       value={familyHistoryText}
                     />
                   )}
                   {personalHistory.length > 0 && (
                     <FindingRow
                       icon="user"
-                      label="Personal history"
+                      label="Personal History"
                       value={personalHistory.join('\n')}
                     />
                   )}
                   {gynaecological.length > 0 && (
                     <FindingRow
                       icon="heart"
-                      label="Gynaecological history"
+                      label="Gynaecological History"
                       value={gynaecological.join('\n')}
                     />
                   )}
@@ -801,7 +807,7 @@ const PrescriptionDetail = (props: any) => {
                   <View style={styles.diagnosisIcon}>
                     <TablerIcon name="notes" size={16} color={C.primary} />
                   </View>
-                  <Text style={styles.diagnosisTitle}>Diagnosis & advice</Text>
+                  <Text style={styles.diagnosisTitle}>Diagnosis & Advice</Text>
                 </View>
                 <Text style={styles.diagnosisText}>{diagnosisText}</Text>
               </View>
@@ -810,7 +816,7 @@ const PrescriptionDetail = (props: any) => {
             {/* Medicines */}
             <View style={styles.card}>
               <SectionLabel
-                title="Prescribed medicines"
+                title="Prescribed Medicines"
                 icon="pill"
               />
               {medicines.length === 0 ? (
@@ -890,7 +896,7 @@ const PrescriptionDetail = (props: any) => {
             {/* Diet plans */}
             {dietPlans.length > 0 && (
               <View style={styles.card}>
-                <SectionLabel title="Recommended diet" icon="leaf" />
+                <SectionLabel title="Recommended Diet" icon="leaf" />
                 {dietPlans.map((diet: any, index: number) => {
                   const planId = diet?.diet_plan_id || diet?.id || index;
                   const calories = diet?.avg_daily_calories;
@@ -937,7 +943,7 @@ const PrescriptionDetail = (props: any) => {
             {/* Lifestyle */}
             {(doItems.length > 0 || dontItems.length > 0) && (
               <View style={styles.card}>
-                <SectionLabel title="Lifestyle guidelines" icon="heart" />
+                <SectionLabel title="Lifestyle Guidelines" icon="heart" />
                 <View style={styles.lifestyleStack}>
                   {doItems.length > 0 ? (
                     <ExpandableList title="Do's" items={doItems} tone="do" />
@@ -957,7 +963,7 @@ const PrescriptionDetail = (props: any) => {
             {suggestions.length > 0 && (
               <View style={styles.card}>
                 <SectionLabel
-                  title="Additional instructions"
+                  title="Additional Instructions"
                   icon="clipboard-list"
                 />
                 {suggestions.map((item, index) => (
@@ -1029,7 +1035,9 @@ const PrescriptionDetail = (props: any) => {
             <TouchableOpacity
               style={styles.orderWrap}
               activeOpacity={0.9}
-              onPress={() => navigateToMyCart(props.navigation)}
+              onPress={() =>
+                navigateToMyCart(props.navigation, { initialTab: 'prescribed' })
+              }
             >
               <LinearGradient
                 colors={GRADIENT}
@@ -1037,7 +1045,7 @@ const PrescriptionDetail = (props: any) => {
                 end={{ x: 1, y: 0 }}
                 style={styles.orderBtn}
               >
-                <Text style={styles.orderText}>Order medicines</Text>
+                <Text style={styles.orderText}>Order Medicines</Text>
                 <TablerIcon name="arrow-right" size={16} color="#FFFFFF" />
               </LinearGradient>
             </TouchableOpacity>

@@ -28,6 +28,7 @@ import { popToScreen } from '../navigation/navigationUtils';
 import { invalidateCache } from '../services/apiCache';
 import { useAppDispatch } from '../store/hooks';
 import { fetchCustomerData } from '../store/slices/homeSlice';
+import { savedAddressToParsed } from '../services/locationService';
 
 interface AddressItem {
     id: string;
@@ -43,13 +44,65 @@ interface AddressItem {
 
 const ManageAddress: React.FC<any> = ({ navigation, route }) => {
 
-    const { currentAddress, loadingLocation } = useLocation();
+    const { currentAddress, loadingLocation, setDeliveryLocation } = useLocation();
     const returnTo = route?.params?.returnTo as string | undefined;
     const dispatch = useAppDispatch();
 
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [loading, setloading] = useState(false);
     const [addressData, setAddressData] = useState<AddressItem[]>([]);
+
+    const syncHomeAfterAddressChange = useCallback(async () => {
+        invalidateCache('home_customer');
+        try {
+            await dispatch(fetchCustomerData(true));
+        } catch {
+            // Home also refreshes on ADDRESS_UPDATED / focus
+        }
+    }, [dispatch]);
+
+    const selectNextAddressOrCurrent = useCallback(
+        async (remaining: AddressItem[]) => {
+            if (remaining.length > 0) {
+                const nextAddress = remaining[0];
+                setSelectedId(nextAddress.id);
+                setAddressData(
+                    remaining.map(address => ({
+                        ...address,
+                        is_default: address.id === nextAddress.id,
+                    })),
+                );
+
+                try {
+                    if (!nextAddress.is_default) {
+                        await _PROFILE_SERVICES.UpdateAddresses(nextAddress.id, {
+                            is_default: true,
+                        });
+                    }
+                    await setDeliveryLocation(
+                        savedAddressToParsed(nextAddress as any),
+                    );
+                } catch (error) {
+                    console.log('AUTO_SELECT_ADDRESS_ERROR', error);
+                }
+                return;
+            }
+
+            // No saved addresses left — use current GPS location on home
+            setSelectedId('current');
+            setAddressData([]);
+            try {
+                if (currentAddress) {
+                    await setDeliveryLocation(currentAddress);
+                } else {
+                    await setDeliveryLocation(null);
+                }
+            } catch (error) {
+                console.log('AUTO_SELECT_CURRENT_LOCATION_ERROR', error);
+            }
+        },
+        [currentAddress, setDeliveryLocation],
+    );
 
     const fetchAddresses = async () => {
 
@@ -80,6 +133,8 @@ const ManageAddress: React.FC<any> = ({ navigation, route }) => {
                     setSelectedId(
                         defaultAddress.id
                     );
+                } else if (!addresses.length) {
+                    setSelectedId('current');
                 }
             }
 
@@ -97,18 +152,30 @@ const ManageAddress: React.FC<any> = ({ navigation, route }) => {
         console.log('Delete Address ID:', addressId);
 
         try {
+            const remaining = addressData.filter(item => item?.id !== addressId);
+            const selectionStillValid =
+                selectedId === 'current' ||
+                remaining.some(item => item?.id === selectedId);
+            const needsReselect =
+                remaining.length === 0 ||
+                selectedId === addressId ||
+                !selectionStillValid;
+
             const res: any = await _PROFILE_SERVICES.DeleteAddresses(addressId);
 
             console.log('ADDRESS_DELETE_RESPONSE', res);
 
             if (res?.success) {
+                if (needsReselect) {
+                    // Next saved address, or current location on Home if none left
+                    await selectNextAddressOrCurrent(remaining);
+                } else {
+                    setAddressData(remaining);
+                }
 
-                AddressEvents.emit(
-                    ADDRESS_UPDATED,
-                );
+                await syncHomeAfterAddressChange();
+                AddressEvents.emit(ADDRESS_UPDATED);
                 showSuccessToast('Address deleted successfully', 'success');
-                fetchAddresses();
-
             }
 
         } catch (error) {

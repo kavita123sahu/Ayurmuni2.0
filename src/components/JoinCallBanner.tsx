@@ -28,7 +28,7 @@ const formatMinutesLeft = (msRemaining: number) => {
   if (msRemaining <= 0) return null;
   const mins = Math.floor(msRemaining / 60000);
   if (mins <= 0) return 'Less than 1 min left';
-  return `${mins} min left to start the consultation`;
+  return `Call starts in ${mins} min`;
 };
 
 /** Home "go live" card — same layout language as the active diet card. */
