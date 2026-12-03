@@ -14,7 +14,7 @@ import DoctorAvatar from './DoctorAvatar';
 import DietitianBadge from './DietitianBadge';
 
 /** Doctor photo letterbox / empty slot — brand green across all cards. */
-const DOCTOR_PHOTO_BG = '#0c3f34';
+const DOCTOR_PHOTO_BG = '#055c4f';
 
 type Props = {
   name: string;
