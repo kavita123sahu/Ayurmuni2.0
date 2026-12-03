@@ -500,7 +500,7 @@ const ReviewPage = (props: any) => {
             <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
             <AppHeader
-                title="Ratings & reviews"
+                title="Ratings & Reviews"
                 onLeftPress={() => props.navigation.goBack()}
             />
 

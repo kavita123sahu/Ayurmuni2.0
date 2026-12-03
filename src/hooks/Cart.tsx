@@ -75,7 +75,7 @@ export const useCartActions = (): UseCartActionsReturn => {
       if (!variantId) {
         return false;
       }
-      if (!(await requireAuth('Please login to update cart'))) {
+      if (!(await requireAuth('Please log in to update cart'))) {
         return false;
       }
 
@@ -107,7 +107,7 @@ export const useCartActions = (): UseCartActionsReturn => {
       if (!variantId) {
         return false;
       }
-      if (!(await requireAuth('Please login to add items to cart'))) {
+      if (!(await requireAuth('Please log in to add items to cart'))) {
         return false;
       }
 

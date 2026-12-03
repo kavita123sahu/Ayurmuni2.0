@@ -126,7 +126,7 @@ const ProductsScreen = () => {
 
   const handleCartUpdate = useCallback(
     async (item: any, newQty: number) => {
-      if (!(await requireAuth('Please login to add items to cart'))) return;
+      if (!(await requireAuth('Please log in to add items to cart'))) return;
       const variantId = String(item?.variant_id);
       if (!variantId) return;
 
@@ -233,7 +233,7 @@ const ProductsScreen = () => {
           <>
             <SectionHeader
               title="Shop by Category"
-              actionText="View all"
+              actionText="View All"
               onPress={() =>
                 navigateToCategoryProducts(navigation, {
                   categoryMode: 'product',
@@ -251,7 +251,7 @@ const ProductsScreen = () => {
               />
             ) : !categoriesLoading ? (
               <Text style={styles.emptyCategoryHint}>
-                Tap View all to browse categories
+                Tap View All to browse categories
               </Text>
             ) : null}
           </>
@@ -310,10 +310,10 @@ const ProductsScreen = () => {
       />
 
       <Header
-        title="Products Store"
+        title="Product Store"
         backIcon={Images.backIcon}
         onBack={() => goBackToHomeTab(navigation)}
-        subtitle="Choose best product"
+        subtitle="Choose the best product"
         onSearchPress={handleSearchPress}
         showCart
       />

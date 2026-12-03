@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { TouchableOpacity } from 'react-native-gesture-handler';
 import { Fonts } from '../../common/Fonts';
 import { Colors } from '../../common/Colors';
 import TablerIcon, { TablerIconName } from '../TablerIcon';
@@ -61,6 +62,7 @@ const styles = StyleSheet.create({
     textAlign: 'left',
   },
   title: {
+    alignSelf: 'stretch',
     marginTop: 8,
     fontFamily: Fonts.PoppinsBold,
     fontSize: 20,
@@ -90,6 +92,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   cta: {
+    maxWidth: '100%',
     marginTop: 16,
     alignSelf: 'flex-start',
     flexDirection: 'row',

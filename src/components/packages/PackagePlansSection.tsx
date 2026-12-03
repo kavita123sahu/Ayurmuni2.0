@@ -73,8 +73,10 @@ const PackagePlansSection = ({ navigation, home = false, title = 'Care Plans' }:
     return () => loop.stop();
   }, [loading, hasPlans, sweep]);
 
-  // ~1.7 cards visible on phones, capped so tablets don't get oversized cards.
-  const cardWidth = Math.round(Math.min(Math.max(screenWidth * 0.54, 196), 240));
+  // Size from the rail itself so a card never grows wider than the visible row.
+  const [railWidth, setRailWidth] = useState(0);
+  const available = railWidth > 0 ? railWidth : Math.max(screenWidth - 48, 240);
+  const cardWidth = Math.round(Math.min(Math.max(available * 0.82, 168), 280));
 
   const openList = useCallback(() => navigation.navigate('PackagesScreen'), [navigation]);
   const onCta = useCallback(
@@ -106,8 +108,14 @@ const PackagePlansSection = ({ navigation, home = false, title = 'Care Plans' }:
 
   return (
     <View>
-      <SectionHeader home={home} title={title} actionText="View all" onPress={openList} />
-      <View style={styles.band}>
+      <SectionHeader home={home} title={title} actionText="View All" onPress={openList} />
+      <View
+        style={styles.band}
+        onLayout={event => {
+          const next = Math.round(event.nativeEvent.layout.width - 10);
+          if (next > 0 && next !== railWidth) setRailWidth(next);
+        }}
+      >
         <Animated.View
           pointerEvents="none"
           style={[styles.glide, { transform: [{ translateX: glideX }] }]}

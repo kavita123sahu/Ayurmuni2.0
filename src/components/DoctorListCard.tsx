@@ -13,6 +13,9 @@ import { RupeeAmount } from '../utils/currencyUtils';
 import DoctorAvatar from './DoctorAvatar';
 import DietitianBadge from './DietitianBadge';
 
+/** Doctor photo letterbox / empty slot — brand green across all cards. */
+const DOCTOR_PHOTO_BG = '#0c3f34';
+
 type Props = {
   name: string;
   speciality?: string;
@@ -30,6 +33,8 @@ type Props = {
   cardWidth?: number;
   /** `is_dietitian` → "Dietitian" badge. */
   isDietitian?: boolean;
+  /** Full photo in the slot (same on Home, Consult, All Doctors, Favourites). */
+  imageResizeMode?: 'cover' | 'contain';
 };
 
 const LIST_PHOTO_W = 108;
@@ -56,6 +61,7 @@ const DoctorListCard = ({
   topRight,
   variant = 'list',
   isDietitian = false,
+  imageResizeMode = 'contain',
 }: Props) => {
   const isGrid = variant === 'grid';
   const reviewText =
@@ -185,6 +191,9 @@ const DoctorListCard = ({
             shape="rounded"
             borderRadius={0}
             emptyMode="icon"
+            resizeMode={imageResizeMode}
+            style={styles.photoAvatar}
+            imageStyle={styles.photoAvatarImage}
           />
           {renderStatusBadge()}
           {topRight ? <View style={styles.overlayRight}>{topRight}</View> : null}
@@ -224,6 +233,9 @@ const DoctorListCard = ({
           shape="rounded"
           borderRadius={0}
           emptyMode="icon"
+          resizeMode={imageResizeMode}
+          style={styles.photoAvatar}
+          imageStyle={styles.photoAvatarImage}
         />
         {renderStatusBadge()}
         {topRight ? <View style={styles.overlayRight}>{topRight}</View> : null}
@@ -385,17 +397,23 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: DOCTOR_GRID.imageRadius,
     borderTopRightRadius: DOCTOR_GRID.imageRadius,
     overflow: 'hidden',
-    backgroundColor: '#F8FAFB',
+    backgroundColor: DOCTOR_PHOTO_BG,
     position: 'relative',
   },
   gridPhoto: {
     width: '100%',
     height: '100%',
   },
+  photoAvatar: {
+    backgroundColor: DOCTOR_PHOTO_BG,
+  },
+  photoAvatarImage: {
+    backgroundColor: DOCTOR_PHOTO_BG,
+  },
   photoFallback: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#EAF8F4',
+    backgroundColor: DOCTOR_PHOTO_BG,
   },
   gridBody: {
     paddingHorizontal: DOCTOR_GRID.cardPaddingH,
@@ -437,7 +455,7 @@ const styles = StyleSheet.create({
   },
   gridFee: {
     fontSize: 13,
-    color: '#C2410C',
+    color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsSemiBold,
     flexShrink: 1,
     textAlign: 'right',
@@ -476,7 +494,7 @@ const styles = StyleSheet.create({
   photoCol: {
     width: LIST_PHOTO_W,
     alignSelf: 'stretch',
-    backgroundColor: 'transparent',
+    backgroundColor: DOCTOR_PHOTO_BG,
     position: 'relative',
     overflow: 'hidden',
   },

@@ -180,7 +180,7 @@ export const RupeeAmount = ({
         strokeWidth={rupeeStroke}
         style={styles.icon}
       />
-      <Text style={[styles.amount, style]} allowFontScaling={false}>
+      <Text style={[styles.amount, style]} numberOfLines={1} allowFontScaling={false}>
         {amount}
       </Text>
     </View>
@@ -194,11 +194,14 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
+    minWidth: 0,
   },
   icon: {
     marginRight: -3,
   },
   amount: {
+    flexShrink: 1,
     includeFontPadding: false,
     letterSpacing: 0,
     fontFamily: Fonts.PoppinsMedium,

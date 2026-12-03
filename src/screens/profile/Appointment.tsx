@@ -9,14 +9,20 @@ import {
   ScrollView,
   TouchableOpacity,
   StatusBar,
+  Platform,
 } from 'react-native';
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
 import { useFocusEffect } from '@react-navigation/native';
 import { Colors } from '../../common/Colors';
 import { Fonts } from '../../common/Fonts';
 import Header from '../../components/Header';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useAppointmentHistory } from '../../hooks/useConsultData';
-import { PAST_STATUS, UPCOMING_STATUS } from '../../common/DataInterface';
+import {
+  ConsultationHistoryFilters,
+  useAppointmentHistory,
+} from '../../hooks/useConsultData';
 import EmptyState from '../../components/EmptyState';
 import RenderAppoint from '../../components/RenderAppoint';
 import { AppointmentSkeletonList } from '../../simmerScreen/ShimmerHook';
@@ -28,7 +34,6 @@ import { handleAppointmentAction } from '../../hooks/AppointmentData';
 import {
   canOfferReschedule,
   getAppointmentPatientId,
-  isAppointmentInPast,
   isCancelRefundEligible,
   normalizeAppointmentListItem,
   resolveAppointmentDateTime,
@@ -38,28 +43,62 @@ import { usePatientData } from '../../hooks/usePatientData';
 
 const APPOINTMENT_TABS = [
   { key: 'upcoming', label: 'Upcoming' },
+  { key: 'today', label: 'Today' },
   { key: 'past', label: 'Past' },
 ] as const;
 
-const FOLLOW_UP_FILTERS = [
-  { key: 'all', label: 'All visits' },
-  { key: 'true', label: 'Follow-up' },
-  { key: 'false', label: 'Regular' },
+const UPCOMING_ONLY_TABS = [
+  { key: 'upcoming', label: 'Upcoming' },
+  { key: 'today', label: 'Today' },
 ] as const;
 
-const UPCOMING_STATUS_FILTERS = [
+const PERIOD_FILTERS = [
+  { key: 'all', label: 'All time' },
+  { key: 'last_30_days', label: 'Last 30 days' },
+  { key: 'last_6_months', label: 'Last 6 months' },
+  { key: 'custom', label: 'Custom dates' },
+] as const;
+
+const STATUS_FILTERS = [
   { key: 'all', label: 'Any status' },
-  { key: 'pending', label: 'Pending' },
   { key: 'confirmed', label: 'Confirmed' },
-  { key: 'reschedule', label: 'Reschedule' },
-] as const;
-
-const PAST_STATUS_FILTERS = [
-  { key: 'all', label: 'Any status' },
   { key: 'completed', label: 'Completed' },
   { key: 'cancelled', label: 'Cancelled' },
   { key: 'missed', label: 'Missed' },
+  { key: 'reschedule', label: 'Reschedule' },
+  { key: 'cancellation_requested', label: 'Cancellation requested' },
 ] as const;
+
+const UPCOMING_STATUS_FILTERS = STATUS_FILTERS.filter(
+  item => item.key === 'confirmed' || item.key === 'reschedule'|| item.key === 'all',
+);
+
+const PAST_STATUS_FILTERS = STATUS_FILTERS.filter(
+  item => item.key !== 'confirmed' && item.key !== 'reschedule' && item.key !== 'all',
+);
+
+const toApiDate = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const formatChipDate = (value: string) => {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return value;
+  return new Date(year, month - 1, day).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
+const parseApiDate = (value: string) => {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return new Date();
+  return new Date(year, month - 1, day);
+};
 
 type Chip = { key: string; label: string };
 
@@ -96,19 +135,25 @@ const FilterChips = ({
 );
 
 /**
- * My Appointments — same screen, conditional:
- * - Home "View all" → mode: 'upcoming' (no Past tab)
- * - Profile → full Upcoming / Past tabs
- * Filters: Follow-up + Status (API-backed)
+ * My Appointments.
+ * Timeframe, period, custom dates, and status match consultation-history.
+ * Home "View all" hides the Past tab.
  */
 const AppointmentScreen = (props: any) => {
   const insets = useSafeAreaInsets();
   const mode = props?.route?.params?.mode;
   const upcomingOnly = mode === 'upcoming';
 
-  const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>('upcoming');
+  const [activeTab, setActiveTab] = useState<'upcoming' | 'today' | 'past'>(
+    'upcoming',
+  );
   const [statusFilter, setStatusFilter] = useState('all');
-  const [followUpFilter, setFollowUpFilter] = useState('all');
+  const [periodFilter, setPeriodFilter] = useState<
+    'all' | 'last_30_days' | 'last_6_months' | 'custom'
+  >('all');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [datePicker, setDatePicker] = useState<null | 'from' | 'to'>(null);
   const [showRescheduleModal, setShowRescheduleModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showActivatePatientModal, setShowActivatePatientModal] =
@@ -117,28 +162,56 @@ const AppointmentScreen = (props: any) => {
   const [selectedAppointment, setSelectedAppointment] = useState<any>(null);
   const { fetchPatients, switchPatient } = usePatientData();
 
-  const listScope = upcomingOnly ? 'upcoming' : activeTab;
+  const timeframe =
+    upcomingOnly && activeTab === 'past' ? 'upcoming' : activeTab;
 
-  const handleTabChange = useCallback((tab: 'upcoming' | 'past') => {
+  const handleTabChange = useCallback((tab: 'upcoming' | 'today' | 'past') => {
     setActiveTab(tab);
-    setStatusFilter('all');
+    if (tab === 'past') {
+      setStatusFilter(current =>
+        current === 'confirmed' || current === 'reschedule' ? 'all' : current,
+      );
+      return;
+    }
+    setPeriodFilter('all');
+    setFromDate('');
+    setToDate('');
+    setDatePicker(null);
+    setStatusFilter(current =>
+      current === 'confirmed' || current === 'reschedule' ? current : 'all',
+    );
   }, []);
 
-  const apiFilters = useMemo(() => {
-    const filters: { appointment_status?: string; follow_up?: string } = {};
+  const showTimeFilter = timeframe === 'past';
+  const visibleStatusFilters =
+    timeframe === 'past' ? PAST_STATUS_FILTERS : UPCOMING_STATUS_FILTERS;
 
-    if (statusFilter !== 'all') {
-      filters.appointment_status = statusFilter;
-    } else {
-      filters.appointment_status = listScope;
+  const apiFilters = useMemo(() => {
+    const filters: ConsultationHistoryFilters = { timeframe };
+    const statusAllowed =
+      timeframe === 'past'
+        ? statusFilter !== 'confirmed' && statusFilter !== 'reschedule'
+        : statusFilter === 'confirmed' || statusFilter === 'reschedule';
+
+    if (timeframe === 'past') {
+      if (periodFilter === 'custom') {
+        if (fromDate && toDate) {
+          filters.from_date = fromDate <= toDate ? fromDate : toDate;
+          filters.to_date = fromDate <= toDate ? toDate : fromDate;
+        } else {
+          filters.rangePending = true;
+        }
+      } else {
+        filters.period = periodFilter;
+      }
     }
 
-    if (followUpFilter !== 'all') {
-      filters.follow_up = followUpFilter;
+    if (statusFilter !== 'all' && statusAllowed) {
+      filters.status = statusFilter;
     }
 
     return filters;
-  }, [listScope, statusFilter, followUpFilter]);
+  }, [timeframe, periodFilter, fromDate, toDate, statusFilter]);
 
   const {
     AppointData,
@@ -150,9 +223,6 @@ const AppointmentScreen = (props: any) => {
     refreshing,
   } = useAppointmentHistory(apiFilters);
 
-  const statusChips =
-    listScope === 'upcoming' ? UPCOMING_STATUS_FILTERS : PAST_STATUS_FILTERS;
-
   const normalizedData = useMemo(() => {
     if (loading && (!AppointData || AppointData.length === 0)) return [];
     return (AppointData ?? []).map((item: any) =>
@@ -160,54 +230,8 @@ const AppointmentScreen = (props: any) => {
     );
   }, [AppointData, loading]);
 
-  const appointmentData = useMemo(() => {
-    return normalizedData.filter(item => {
-      const status = String(item.status ?? '').toLowerCase();
-      const slotPast = isAppointmentInPast(item);
-
-      if (statusFilter === 'all') {
-        if (listScope === 'upcoming') {
-          // Expired slots leave Upcoming (end_time reached → Past)
-          if (PAST_STATUS.includes(status)) return false;
-          if (slotPast) return false;
-          const inScope =
-            UPCOMING_STATUS.includes(status) ||
-            status === 'upcoming' ||
-            !PAST_STATUS.includes(status);
-          if (!inScope) return false;
-        } else {
-          // Past tab: API past statuses OR client-expired upcoming slots
-          const inPastBucket =
-            PAST_STATUS.includes(status) ||
-            status === 'past' ||
-            slotPast;
-          if (!inPastBucket) return false;
-        }
-      } else if (status !== statusFilter && status !== `${statusFilter}d`) {
-        if (
-          !(
-            statusFilter === 'reschedule' &&
-            (status === 'reschedule' || status === 'rescheduled')
-          )
-        ) {
-          return false;
-        }
-        if (listScope === 'upcoming' && slotPast) return false;
-      }
-
-      if (followUpFilter !== 'all') {
-        const raw = item?.rawData as any;
-        const fu = raw?.follow_up;
-        const hasFollowUp = Boolean(
-          fu?.date || fu?.schedule || raw?.follow_up_active,
-        );
-        if (followUpFilter === 'true' && !hasFollowUp) return false;
-        if (followUpFilter === 'false' && hasFollowUp) return false;
-      }
-
-      return true;
-    });
-  }, [normalizedData, listScope, statusFilter, followUpFilter]);
+  const appointmentData = normalizedData;
+  const rangePending = !!apiFilters.rangePending;
 
   const listData = loading ? [{ id: 'appointment-skeleton' }] : appointmentData;
 
@@ -418,18 +442,24 @@ const AppointmentScreen = (props: any) => {
       <EmptyState
         iconName="calendar"
         title={
-          listScope === 'upcoming'
-            ? 'No upcoming appointments'
-            : 'No past appointments'
+          rangePending
+            ? 'Choose a date range'
+            : timeframe === 'today'
+              ? 'No appointments today'
+              : timeframe === 'past'
+                ? 'No past appointments'
+                : 'No upcoming appointments'
         }
         subtitle={
-          listScope === 'upcoming'
-            ? 'Book a doctor to schedule your next consultation.'
-            : 'Your completed and missed visits will appear here.'
+          rangePending
+            ? 'Select a start date and an end date to see those visits.'
+            : timeframe === 'past'
+              ? 'Completed and earlier visits will appear here.'
+              : 'Book a doctor to schedule your next consultation.'
         }
       />
     );
-  }, [loading, appointmentData.length, listScope]);
+  }, [loading, appointmentData.length, rangePending, timeframe]);
 
   const handleBookNew = useCallback(() => {
     props?.navigation.navigate('AllDoctors');
@@ -468,27 +498,59 @@ const AppointmentScreen = (props: any) => {
           refreshing={refreshing}
         />
 
-        {!upcomingOnly ? (
-          <SegmentTabs
-            tabs={[...APPOINTMENT_TABS]}
-            activeKey={activeTab}
-            onChange={key => handleTabChange(key as 'upcoming' | 'past')}
-            variant="underline"
-            style={styles.tabs}
-          />
-        ) : null}
+        <SegmentTabs
+          tabs={upcomingOnly ? [...UPCOMING_ONLY_TABS] : [...APPOINTMENT_TABS]}
+          activeKey={timeframe}
+          onChange={key =>
+            handleTabChange(key as 'upcoming' | 'today' | 'past')
+          }
+          variant="underline"
+          style={styles.tabs}
+        />
       </View>
 
       <View style={styles.filtersBlock}>
+        {showTimeFilter ? (
+          <>
+            <FilterChips
+              items={PERIOD_FILTERS}
+              activeKey={periodFilter}
+              onChange={key =>
+                setPeriodFilter(
+                  key as 'all' | 'last_30_days' | 'last_6_months' | 'custom',
+                )
+              }
+            />
+            {periodFilter === 'custom' ? (
+              <View style={styles.dateRow}>
+                <TouchableOpacity
+                  style={[styles.dateBtn, !!fromDate && styles.chipActive]}
+                  onPress={() => setDatePicker('from')}
+                  activeOpacity={0.85}
+                >
+                  <Text style={[styles.chipText, !!fromDate && styles.chipTextActive]}>
+                    {fromDate ? formatChipDate(fromDate) : 'Start date'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.dateBtn, !!toDate && styles.chipActive]}
+                  onPress={() => setDatePicker('to')}
+                  activeOpacity={0.85}
+                >
+                  <Text style={[styles.chipText, !!toDate && styles.chipTextActive]}>
+                    {toDate ? formatChipDate(toDate) : 'End date'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+          </>
+        ) : null}
         <FilterChips
-          items={FOLLOW_UP_FILTERS}
-          activeKey={followUpFilter}
-          onChange={setFollowUpFilter}
-        />
-        <FilterChips
-          items={statusChips}
+          items={visibleStatusFilters}
           activeKey={statusFilter}
-          onChange={setStatusFilter}
+          onChange={key =>
+            setStatusFilter(current => (current === key ? 'all' : key))
+          }
         />
         {!loading ? (
           <Text style={styles.resultLabel}>{resultLabel}</Text>
@@ -572,16 +634,36 @@ const AppointmentScreen = (props: any) => {
             selectedAppointment?.appointment_id ||
             selectedAppointment?.consultation_id;
           if (!appointmentId) {
-            showSuccessToast('Appointment id missing', 'error');
+            showSuccessToast('Appointment ID is missing', 'error');
             return;
           }
           void handleCancel(String(appointmentId), payload);
         }}
       />
 
+      {datePicker ? (
+        <DateTimePicker
+          value={parseApiDate(datePicker === 'to' ? toDate || fromDate : fromDate)}
+          mode="date"
+          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+          onChange={(event: DateTimePickerEvent, date?: Date) => {
+            if (Platform.OS === 'android') {
+              setDatePicker(null);
+              if (event.type !== 'set' || !date) return;
+            } else if (!date) {
+              return;
+            }
+            const value = toApiDate(date);
+            if (datePicker === 'from') setFromDate(value);
+            else setToDate(value);
+            if (Platform.OS === 'ios') setDatePicker(null);
+          }}
+        />
+      ) : null}
+
       <CommonModal
         visible={showActivatePatientModal}
-        title="Activate patient"
+        title="Activate Patient"
         subtitle={
           selectedAppointment?.patientName
             ? `${selectedAppointment.patientName} is not the active profile. Activate this patient to cancel the appointment.`
@@ -654,6 +736,22 @@ const styles = StyleSheet.create({
   chipTextActive: {
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsSemiBold,
+  },
+  dateRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  dateBtn: {
+    flex: 1,
+    minHeight: 34,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5EBE8',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
   },
   resultLabel: {
     marginTop: 2,

@@ -97,7 +97,7 @@ const TopSellingList: React.FC<Props> = ({
 
   const handleCartUpdate = useCallback(
     async (item: any, newQty: number) => {
-      if (!(await requireAuth('Please login to add items to cart'))) return;
+      if (!(await requireAuth('Please log in to add items to cart'))) return;
       const variantId = String(resolveVariantId(item) ?? '');
       if (!variantId || variantId === 'undefined' || variantId === 'null') return;
 
@@ -203,7 +203,7 @@ const TopSellingList: React.FC<Props> = ({
       />
       <SectionHeader
         title="Top Selling Products"
-        actionText="View all"
+        actionText="View All"
         onPress={onViewAllPress ?? (() => navigateToSearchScreen(stackNav))}
       />
     </>

@@ -349,7 +349,7 @@
 
 //   const fetchDetail = useCallback(async (opts?: { silent?: boolean }) => {
 //     if (!routeLookupId) {
-//       showSuccessToast('Appointment id missing', 'error');
+//       showSuccessToast('Appointment ID is missing', 'error');
 //       setLoading(false);
 //       setDetail(null);
 //       return;
@@ -1075,7 +1075,7 @@
 //               normalizedAppointment?.consultation_id ||
 //               routeLookupId;
 //             if (!appointmentId) {
-//               showSuccessToast('Appointment id missing', 'error');
+//               showSuccessToast('Appointment ID is missing', 'error');
 //               return;
 //             }
 //             void handleCancel(String(appointmentId), payload);
@@ -1084,7 +1084,7 @@
 
 //         <CommonModal
 //           visible={showActivatePatientModal}
-//           title="Activate patient"
+//           title="Activate Patient"
 //           subtitle={
 //             detail?.appointment?.patient?.patient_name
 //               ? `${detail.appointment.patient.patient_name} is not the active profile. Activate this patient to cancel the appointment.`
@@ -1655,6 +1655,7 @@ import {
   getRefundHistory,
 } from '../../utils/paymentHistoryUtils';
 import PaymentBreakdownCard from '../../components/PaymentBreakdownCard';
+import { resolveDocumentAccess } from '../../payment/documentAccess';
 
 const PrimaryButton = ({
   title,
@@ -1955,7 +1956,7 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
 
   const fetchDetail = useCallback(async (opts?: { silent?: boolean }) => {
     if (!routeLookupId) {
-      showSuccessToast('Appointment id missing', 'error');
+      showSuccessToast('Appointment ID is missing', 'error');
       setLoading(false);
       setDetail(null);
       return;
@@ -2351,6 +2352,34 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
 
   const patient = detail?.appointment?.patient;
   const appointment = detail?.appointment;
+  const consultationIdForInvoice = String(
+    appointment?.consultation_id ||
+      normalizedAppointment?.consultation_id ||
+      routeLookupId ||
+      '',
+  ).trim();
+  const documentAccess = useMemo(
+    () =>
+      resolveDocumentAccess(
+        {
+          ...(appointment || {}),
+          ...(detail || {}),
+          consultation_id: consultationIdForInvoice,
+          consultationId: consultationIdForInvoice,
+        },
+        {
+          kind: 'consultation',
+          amount: Number(
+            detail?.payment?.amount ??
+              detail?.payment?.total_amount ??
+              appointment?.amount ??
+              appointment?.consultation_fees ??
+              0,
+          ),
+        },
+      ),
+    [appointment, detail, consultationIdForInvoice],
+  );
 
   const formatLabel = (value?: string | null, field?: string) => {
     if (!value) return '';
@@ -2687,20 +2716,13 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
                   </TouchableOpacity>
                 ) : null}
 
-                {!!(
-                  appointment?.consultation_id ||
-                  normalizedAppointment?.consultation_id ||
-                  routeLookupId
-                ) ? (
+                {documentAccess.showInvoice && consultationIdForInvoice ? (
                   <TouchableOpacity
                     activeOpacity={0.88}
                     style={styles.invoiceBtn}
                     onPress={() => {
                       navigation.navigate('MedicalReceipt', {
-                        consultationId:
-                          appointment?.consultation_id ||
-                          normalizedAppointment?.consultation_id ||
-                          routeLookupId,
+                        consultationId: consultationIdForInvoice,
                       });
                     }}
                   >
@@ -2920,7 +2942,7 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
               normalizedAppointment?.consultation_id ||
               routeLookupId;
             if (!appointmentId) {
-              showSuccessToast('Appointment id missing', 'error');
+              showSuccessToast('Appointment ID is missing', 'error');
               return;
             }
             void handleCancel(String(appointmentId), payload);
@@ -2929,7 +2951,7 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
 
         <CommonModal
           visible={showActivatePatientModal}
-          title="Activate patient"
+          title="Activate Patient"
           subtitle={
             detail?.appointment?.patient?.patient_name
               ? `${detail.appointment.patient.patient_name} is not the active profile. Activate this patient to continue.`

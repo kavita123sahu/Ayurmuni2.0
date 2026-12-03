@@ -594,7 +594,7 @@ const CategoryDoctor = (props: any) => {
 
   const handleCartUpdate = useCallback(
     async (item: any, newQty: number) => {
-      if (!(await requireAuth('Please login to add items to cart'))) return;
+      if (!(await requireAuth('Please log in to add items to cart'))) return;
       const variantId = String(item?.variant_id);
       if (!variantId) return;
       const stockMsg = getAddQtyBlockMessage(item, newQty);
@@ -626,7 +626,7 @@ const CategoryDoctor = (props: any) => {
 
   const handleWishlist = useCallback(
     async (item: any) => {
-      if (!(await requireAuth('Please login to save wishlist items'))) return;
+      if (!(await requireAuth('Please log in to save wishlist items'))) return;
       const old = item?.is_wishlist_item;
       const setWish = (value: boolean) => {
         const patch = (prev: any[]) =>
@@ -774,7 +774,7 @@ const CategoryDoctor = (props: any) => {
           <>
             <SectionHeader
               title={`${categoryName || 'Related'} Doctors`}
-              actionText={doctorList.length > 0 ? 'View all' : ''}
+              actionText={doctorList.length > 0 ? 'View All' : ''}
               onPress={doctorList.length > 0 ? handleViewAllDoctors : undefined}
             />
 
@@ -804,7 +804,7 @@ const CategoryDoctor = (props: any) => {
           <>
             <SectionHeader
               title={productSectionTitle}
-              actionText={scopedProducts.length > 0 ? 'View all' : ''}
+              actionText={scopedProducts.length > 0 ? 'View All' : ''}
               onPress={
                 scopedProducts.length > 0 ? handleViewAllProducts : undefined
               }
@@ -887,7 +887,7 @@ const CategoryDoctor = (props: any) => {
           <>
             <SectionHeader
               title={medicineSectionTitle}
-              actionText={scopedMedicines.length > 0 ? 'View all' : ''}
+              actionText={scopedMedicines.length > 0 ? 'View All' : ''}
               onPress={
                 scopedMedicines.length > 0 ? handleViewAllMedicines : undefined
               }
@@ -918,7 +918,7 @@ const CategoryDoctor = (props: any) => {
           <>
             <SectionHeader
               title={dietSectionTitle}
-              actionText={dietPlans.length > 0 ? 'View all' : ''}
+              actionText={dietPlans.length > 0 ? 'View All' : ''}
               onPress={dietPlans.length > 0 ? handleViewAllDiet : undefined}
             />
             {dietLoading && dietPlans.length === 0 ? (
@@ -940,7 +940,7 @@ const CategoryDoctor = (props: any) => {
           <>
             <SectionHeader
               title={yogaSectionTitle}
-              actionText={yogaSessions.length > 0 ? 'View all' : ''}
+              actionText={yogaSessions.length > 0 ? 'View All' : ''}
               onPress={yogaSessions.length > 0 ? handleViewAllYoga : undefined}
             />
             {yogaLoading && yogaSessions.length === 0 ? (

@@ -13,6 +13,11 @@ import { Fonts } from '../../common/Fonts';
 import { Colors } from '../../common/Colors';
 import TablerIcon, { TablerIconName } from '../../components/TablerIcon';
 import { formatRupee, RupeeAmount } from '../../utils/currencyUtils';
+import {
+  formatPaymentStatusLabel,
+  normalizePaymentHistoryStatus,
+} from '../../utils/paymentHistoryUtils';
+import { resolveDocumentAccess } from '../../payment/documentAccess';
 
 type Props = {
     route: any;
@@ -52,20 +57,25 @@ const formatDateTime = (value?: string | null) => {
 };
 
 const getStatusColor = (status?: string) => {
-    const normalized = String(status ?? '').toLowerCase();
-    if (normalized === 'success' || normalized === 'paid') return '#16A34A';
+    const normalized = normalizePaymentHistoryStatus(status);
+    if (normalized === 'paid') return '#16A34A';
     if (normalized === 'refund_paid') return '#16A34A';
-    if (normalized === 'failed' || normalized === 'refunded') return '#DC2626';
-    if (normalized === 'pending' || normalized === 'refund_pending') return '#F59E0B';
+    if (
+      normalized === 'failed' ||
+      normalized === 'refund_failed' ||
+      normalized === 'refund_rejected'
+    ) {
+      return '#DC2626';
+    }
+    if (normalized === 'pending' || normalized === 'refund_pending') {
+      return '#F59E0B';
+    }
     return '#64748B';
 };
 
 const getStatusLabel = (status?: string) => {
-    const normalized = String(status ?? '').toLowerCase();
-    if (normalized === 'success') return 'Paid';
     if (!status) return 'Unknown';
-    const text = status.replace(/_/g, ' ');
-    return text.charAt(0).toUpperCase() + text.slice(1);
+    return formatPaymentStatusLabel(status);
 };
 
 const TransactionDetailsScreen = ({ route, navigation }: Props) => {
@@ -92,6 +102,16 @@ const TransactionDetailsScreen = ({ route, navigation }: Props) => {
 
     const statusColor = getStatusColor(transaction.status);
     const amount = Number(transaction.amount ?? 0).toLocaleString('en-IN');
+    const consultationId = String(
+      transaction?.consultation_id ||
+        transaction?.appointment?.consultation_id ||
+        transaction?.consultation?.id ||
+        '',
+    ).trim();
+    const documentAccess = resolveDocumentAccess(transaction, {
+      kind: 'transaction',
+      amount: Number(transaction.amount ?? 0),
+    });
 
     return (
         <SafeAreaView style={styles.container}>
@@ -189,6 +209,23 @@ const TransactionDetailsScreen = ({ route, navigation }: Props) => {
                         >
                             <Text style={styles.linkBtnText}>View Order Details</Text>
                             <TablerIcon name="chevron-right" size={16} color={Colors.primaryColor} />
+                        </TouchableOpacity>
+                    </View>
+                ) : null}
+
+                {documentAccess.showInvoice && consultationId ? (
+                    <View style={styles.sectionCard}>
+                        <Text style={styles.sectionTitle}>Invoice</Text>
+                        <TouchableOpacity
+                            style={styles.linkBtn}
+                            onPress={() =>
+                                navigation.navigate('MedicalReceipt', {
+                                    consultationId,
+                                })
+                            }
+                        >
+                            <Text style={styles.linkBtnText}>Download Invoice</Text>
+                            <TablerIcon name="download" size={16} color={Colors.primaryColor} />
                         </TouchableOpacity>
                     </View>
                 ) : null}

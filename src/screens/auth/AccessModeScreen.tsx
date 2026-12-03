@@ -621,6 +621,8 @@ const styles = StyleSheet.create({
   trustRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
     gap: 8,
     marginBottom: 14,
   },

@@ -68,12 +68,13 @@ const userSignature = (profile: any) => {
 
 const accountMenu: MenuEntry[] = [
     { id: 1, title: 'My Orders', icon: 'receipt' },
-    { id: 2, title: 'My Consultations', icon: 'calendar' },
+    { id: 2, title: 'My Appointments', icon: 'calendar' },
     { id: 10, title: 'My Plans', icon: 'certificate' },
+    { id: 14, title: 'My Diets', icon: 'salad-filled' },
     { id: 3, title: 'Medical Records', icon: 'file-medical' },
     { id: 4, title: 'Patient Details', icon: 'users' },
-    { id: 5, title: 'Saved Address', icon: 'map-pin' },
-    { id: 6, title: 'Favourite Doctor', icon: 'heart' },
+    { id: 5, title: 'Saved Addresses', icon: 'map-pin' },
+    { id: 6, title: 'Favourite Doctors', icon: 'heart' },
     { id: 7, title: 'Wishlist', icon: 'heart-filled' },
     { id: 8, title: 'My Rewards', icon: 'trophy' },
     { id: 9, title: 'Cart', icon: 'shopping-cart' },
@@ -262,7 +263,7 @@ const ProfilePage = ({ navigation }: any) => {
                 case 'Patient Details':
                     openScreen('PatientDetails');
                     break;
-                case 'My Consultations':
+                case 'My Appointments':
                 case 'My Appointments':
                     openScreen('Appointments');
                     break;
@@ -270,13 +271,13 @@ const ProfilePage = ({ navigation }: any) => {
                 case 'Order History':
                     openScreen('OrderHistory');
                     break;
-                case 'Saved Address':
+                case 'Saved Addresses':
                     openScreen('ManageAdrees');
                     break;
                 case 'Medical Records':
                     openScreen('MedicalRecords');
                     break;
-                case 'Favourite Doctor':
+                case 'Favourite Doctors':
                     openScreen('FavDoctors');
                     break;
                 case 'Wishlist':
@@ -293,6 +294,9 @@ const ProfilePage = ({ navigation }: any) => {
                     break;
                 case 'My Plans':
                     openScreen('MyPlansScreen');
+                    break;
+                case 'My Diets':
+                    openScreen('MyDietsScreen');
                     break;
                 case 'Payments':
                     openScreen('PaymentsScreen');
@@ -559,7 +563,7 @@ const ProfilePage = ({ navigation }: any) => {
                     />
 
                     <MenuSection
-                        title="My care"
+                        title="My Care"
                         items={accountMenu}
                         onPress={handleNavigation}
                     />

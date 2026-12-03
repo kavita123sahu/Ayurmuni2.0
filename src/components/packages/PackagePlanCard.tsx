@@ -4,9 +4,9 @@ import {
   Image,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { Pressable } from 'react-native-gesture-handler';
 import { Fonts } from '../../common/Fonts';
 import TablerIcon from '../TablerIcon';
 import { RupeeAmount } from '../../utils/currencyUtils';
@@ -54,8 +54,7 @@ const PackagePlanCard = ({
   const consultCredits = getCatalogConsultCredits(plan);
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.92}
+    <Pressable
       onPress={() => onPress(plan)}
       style={[
         styles.card,
@@ -167,8 +166,7 @@ const PackagePlanCard = ({
           ) : null}
         </View>
 
-        <TouchableOpacity
-          activeOpacity={0.85}
+        <Pressable
           disabled={processing}
           onPress={() => onPressCta(plan)}
           style={[
@@ -192,9 +190,9 @@ const PackagePlanCard = ({
               />
             </>
           )}
-        </TouchableOpacity>
+        </Pressable>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 };
 
@@ -236,6 +234,8 @@ const styles = StyleSheet.create({
     maxWidth: '60%',
   },
   categoryText: {
+    flexShrink: 1,
+    minWidth: 0,
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 10.5,
   },
@@ -261,6 +261,7 @@ const styles = StyleSheet.create({
   },
   titleWrap: {
     flex: 1,
+    minWidth: 0,
   },
   name: {
     fontFamily: Fonts.PoppinsSemiBold,
@@ -335,6 +336,8 @@ const styles = StyleSheet.create({
   },
   benefitText: {
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     fontFamily: Fonts.PoppinsRegular,
     fontSize: 11.5,
     color: '#34403C',
@@ -351,8 +354,10 @@ const styles = StyleSheet.create({
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 10,
+    minWidth: 0,
   },
   price: {
     fontFamily: Fonts.PoppinsBold,

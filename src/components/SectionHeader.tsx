@@ -1,11 +1,12 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import { Pressable } from 'react-native-gesture-handler';
 import { Fonts } from '../common/Fonts';
 import {
   HOME_SECTION_HEADER_MB,
   HOME_SECTION_HEADER_MT,
 } from '../constants/layout';
-import { TYPO } from '../constants/responsive';
+import { Colors } from '../common/Colors';
 
 interface Props {
   title: string;
@@ -18,18 +19,18 @@ interface Props {
 const SectionHeader: React.FC<Props> = ({ title, actionText, onPress, home }) => {
   return (
     <View style={[styles.container, home && styles.containerHome]}>
-      <Text style={styles.title} numberOfLines={1}>
+      <Text style={[styles.title, home && styles.titleHome]} numberOfLines={1}>
         {title}
       </Text>
 
       {actionText ? (
-        <TouchableOpacity
+        <Pressable
           onPress={onPress}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          hitSlop={8}
           style={styles.actionBtn}
         >
           <Text style={styles.action}>{actionText}</Text>
-        </TouchableOpacity>
+        </Pressable>
       ) : null}
     </View>
   );
@@ -45,7 +46,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     justifyContent: 'space-between',
     alignItems: 'center',
-    minHeight: 28,
+    minHeight: 24,
   },
   containerHome: {
     paddingHorizontal: 0,
@@ -55,17 +56,26 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: Fonts.PoppinsSemiBold,
-    fontSize: TYPO.lg + 1,
+    fontSize: 15,
+    lineHeight: 20,
     color: '#0F172A',
     flex: 1,
-    marginRight: 12,
+    flexShrink: 1,
+    minWidth: 0,
+    marginRight: 10,
+    includeFontPadding: false,
+  },
+  titleHome: {
+    fontSize: 14,
+    lineHeight: 18,
   },
   actionBtn: {
     flexShrink: 0,
   },
   action: {
-    color: '#0D614E',
-    fontSize: TYPO.subtitle,
+    color: Colors.primaryColor,
+    fontSize: 12,
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
 });

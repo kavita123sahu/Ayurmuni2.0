@@ -5,7 +5,6 @@ import {
     StyleSheet,
     TouchableOpacity,
     ScrollView,
-    Image,
     StatusBar,
     RefreshControl,
     Linking,
@@ -37,6 +36,7 @@ import {
     isDietitian,
 } from '../../utils/doctorUtils';
 import DietitianBadge from '../../components/DietitianBadge';
+import DoctorAvatar from '../../components/DoctorAvatar';
 
 /* -------------------------------------------------------------------------- */
 /*                                   HELPERS                                  */
@@ -167,6 +167,24 @@ const resolveLanguages = (doctor: any): string[] => {
 /* -------------------------------------------------------------------------- */
 /*                              REUSABLE COMPONENTS                           */
 /* -------------------------------------------------------------------------- */
+
+const ConditionGrid = memo(({ items }: { items: string[] }) => {
+    if (!items?.length) return null;
+    return (
+        <View style={styles.conditionGrid}>
+            {items.map((item, index) => (
+                <View key={`${item}-${index}`} style={styles.conditionSlot}>
+                    <View style={styles.conditionCell}>
+                        <View style={styles.conditionDot} />
+                        <Text style={styles.conditionText} numberOfLines={2}>
+                            {item}
+                        </Text>
+                    </View>
+                </View>
+            ))}
+        </View>
+    );
+});
 
 const ChipRow = memo(
     ({
@@ -307,7 +325,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
         const city = String(doctor?.city || '').trim();
         const state = String(doctor?.state || '').trim();
         if (city && state) return `${city}, ${state}`;
-        return city || state || '';
+        return state || '';
     }, [doctor]);
 
     const isVerified = Boolean(doctor?.is_verified);
@@ -331,8 +349,8 @@ const DoctorProfile = ({ navigation, route }: any) => {
 
     const visibleConditions = showAllConditions
         ? healthDiseases
-        : healthDiseases.slice(0, 6);
-    const hiddenConditions = Math.max(0, healthDiseases.length - 6);
+        : healthDiseases.slice(0, 8);
+    const hiddenConditions = Math.max(0, healthDiseases.length - 8);
 
     const consultFee = resolveConsultationFee(doctor);
     const followupFee = doctor?.followup_fee ?? doctor?.follow_up_fee;
@@ -474,7 +492,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
             showSuccessToast('Doctor unavailable', 'error');
             return;
         }
-        if (!(await requireAuth('Please login to save favourite doctors'))) {
+        if (!(await requireAuth('Please log in to save favourite doctors'))) {
             return;
         }
 
@@ -527,7 +545,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
     ]);
 
     const handleBookAppointment = useCallback(async () => {
-        if (!(await requireAuth('Please login to book an appointment'))) return;
+        if (!(await requireAuth('Please log in to book an appointment'))) return;
         if (doctorDetails) {
             // Pass follow-up remaining so slot/checkout can apply free follow-up fee
             navigation.navigate('DoctorSlot', {
@@ -582,20 +600,13 @@ const DoctorProfile = ({ navigation, route }: any) => {
                     <View style={styles.heroRow}>
                         <View style={styles.avatarCol}>
                             <View style={styles.avatarRing}>
-                                {profileImageUri ? (
-                                    <Image
-                                        source={{ uri: profileImageUri }}
-                                        style={styles.avatar}
-                                    />
-                                ) : (
-                                    <View style={styles.avatarFallback}>
-                                        <TablerIcon
-                                            name="user-filled"
-                                            size={36}
-                                            color="#FFFFFF"
-                                        />
-                                    </View>
-                                )}
+                                <DoctorAvatar
+                                    uri={profileImageUri}
+                                    doctor={doctor}
+                                    fill
+                                    shape="rounded"
+                                    borderRadius={18}
+                                />
                             </View>
                             {isVerified ? (
                                 <View style={styles.verifiedBadge}>
@@ -883,8 +894,8 @@ const DoctorProfile = ({ navigation, route }: any) => {
                             </Text>
                             <Text style={styles.countHint}>{healthDiseases.length}</Text>
                         </View>
-                        <ChipRow items={visibleConditions} tone="green" />
-                        {hiddenConditions > 0 ? (
+                        <ConditionGrid items={visibleConditions} />
+                        {hiddenConditions > 0 || showAllConditions ? (
                             <TouchableOpacity
                                 onPress={() => setShowAllConditions(v => !v)}
                                 style={styles.moreBtn}
@@ -893,7 +904,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                 <Text style={styles.moreBtnText}>
                                     {showAllConditions
                                         ? 'Show less'
-                                        : `+${hiddenConditions} more`}
+                                        : `Show ${hiddenConditions} more`}
                                 </Text>
                             </TouchableOpacity>
                         ) : null}
@@ -935,7 +946,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
                             doctorData?.doctor_id ||
                             '',
                         )}
-                        title="Ratings & reviews"
+                        title="Ratings & Reviews"
                     />
                 </View>
                 ) : null}
@@ -1400,9 +1411,54 @@ const styles = StyleSheet.create({
     tagAmberText: { color: '#B45309' },
     tagBlueText: { color: '#4338CA' },
     tagSlateText: { color: '#475569' },
+    conditionGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        marginHorizontal: -4,
+        marginBottom: -8,
+    },
+    conditionSlot: {
+        width: '50%',
+        paddingHorizontal: 4,
+        paddingBottom: 8,
+    },
+    conditionCell: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        minHeight: 40,
+        paddingHorizontal: 10,
+        paddingVertical: 8,
+        borderRadius: 10,
+        backgroundColor: '#F3FAF7',
+        borderWidth: 1,
+        borderColor: '#D7EBE3',
+    },
+    conditionDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: Colors.primaryColor,
+    },
+    conditionText: {
+        flex: 1,
+        fontSize: 12,
+        lineHeight: 16,
+        color: '#134E4A',
+        fontFamily: Fonts.PoppinsMedium,
+        includeFontPadding: false,
+    },
     moreBtn: {
         marginTop: 8,
-        alignSelf: 'flex-start',
+        minHeight: 36,
+        borderRadius: 10,
+        backgroundColor: '#F3FAF7',
+        borderWidth: 1,
+        borderColor: '#D7EBE3',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 4,
     },
     moreBtnText: {
         fontSize: 12,

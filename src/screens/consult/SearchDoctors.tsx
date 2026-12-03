@@ -770,7 +770,7 @@ const AllDoctors = (props: any) => {
 
                         ListEmptyComponent={() => (
 
-                            <EmptyState title='No doctor found' />
+                            <EmptyState title='No doctors found' />
                         )}
                     />)}
         </SafeAreaView>

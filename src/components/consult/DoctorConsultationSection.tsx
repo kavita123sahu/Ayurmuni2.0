@@ -80,7 +80,7 @@ const DoctorConsultationSection = ({
     <View style={[styles.wrap, containerStyle]}>
       <SectionHeader
         title="Consultation History"
-        actionText={showViewAll ? 'View all' : undefined}
+        actionText={showViewAll ? 'View All' : undefined}
         onPress={showViewAll ? openViewAll : undefined}
       />
 

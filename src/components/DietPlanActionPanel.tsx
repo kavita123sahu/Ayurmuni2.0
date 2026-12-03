@@ -27,6 +27,9 @@ type Props = {
   /** Used when status === 'stopped' (new start — not repeat API) */
   onStartAgain?: () => void;
   onComplete?: () => void;
+  /** Paid diet invoice download (only when payment access allows it). */
+  onInvoice?: () => void;
+  invoiceLoading?: boolean;
 };
 
 /**
@@ -49,6 +52,8 @@ const DietPlanActionPanel = ({
   onRepeat,
   onStartAgain,
   onComplete,
+  onInvoice,
+  invoiceLoading,
 }: Props) => {
   const [showMore, setShowMore] = useState(false);
   const repeatCount = getDietRepeatCount(plan);
@@ -186,6 +191,24 @@ const DietPlanActionPanel = ({
           </>
         )}
       </TouchableOpacity>
+
+      {onInvoice ? (
+        <TouchableOpacity
+          style={styles.invoiceBtn}
+          activeOpacity={0.88}
+          disabled={loading || invoiceLoading}
+          onPress={onInvoice}
+        >
+          {invoiceLoading ? (
+            <ActivityIndicator color={Colors.primaryColor} />
+          ) : (
+            <>
+              <TablerIcon name="receipt" size={16} color={Colors.primaryColor} />
+              <Text style={styles.invoiceLabel}>Download invoice</Text>
+            </>
+          )}
+        </TouchableOpacity>
+      ) : null}
 
       {status === 'active' && canComplete && onComplete ? (
         <TouchableOpacity
@@ -349,6 +372,22 @@ const styles = StyleSheet.create({
   },
   primaryLabelWarn: {
     color: '#92400E',
+  },
+  invoiceBtn: {
+    minHeight: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#D7E8E1',
+    backgroundColor: '#F8FBFA',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  invoiceLabel: {
+    fontSize: 13,
+    color: Colors.primaryColor,
+    fontFamily: Fonts.PoppinsSemiBold,
   },
   completeBtn: {
     minHeight: 46,

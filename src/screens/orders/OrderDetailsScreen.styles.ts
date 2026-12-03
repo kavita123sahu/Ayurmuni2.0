@@ -1,4 +1,4 @@
-import { StyleSheet, Platform } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Fonts } from '../../common/Fonts';
 import { Colors } from '../../common/Colors';
 
@@ -507,81 +507,104 @@ export const styles = StyleSheet.create({
 
   // ── Cancel modal ──────────────────────────────────────────────────────────
 
-  modalOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(15,23,42,0.55)',
+  modalRoot: {
+    flex: 1,
     justifyContent: 'flex-end',
-    zIndex: 999,
-    elevation: 20,
+  },
+
+  modalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
   },
 
   modalCard: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: Platform.OS === 'ios' ? 34 : 20,
-    maxHeight: '88%',
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    width: '100%',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: '#E8EEF2',
+    // Soft upward shadow (no harsh Android rectangle)
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 10,
   },
 
-  modalScroll: {
-    flexGrow: 0,
-    maxHeight: 340,
+  modalHandle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#D0D5DD',
+    marginBottom: 14,
+  },
+
+  modalScrollContent: {
+    paddingBottom: 2,
   },
 
   modalHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     marginBottom: 14,
   },
 
-  modalIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FEF2F2',
-    alignItems: 'center',
-    justifyContent: 'center',
+  modalTitleRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingRight: 8,
   },
 
-  modalClose: {
+  modalTitleBlock: {
+    flex: 1,
+    minWidth: 0,
+  },
+
+  modalIconCircle: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FEF2F2',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+    marginTop: 1,
+  },
+
+  modalClose: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   modalTitle: {
-    fontSize: 19,
+    fontSize: 17,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsSemiBold,
   },
 
   modalSubtitle: {
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: 12.5,
+    lineHeight: 18,
     color: '#64748B',
-    fontFamily: Fonts.PoppinsMedium,
-    marginTop: 4,
-    marginBottom: 18,
+    fontFamily: Fonts.PoppinsRegular,
+    marginTop: 2,
   },
 
-  reasonsList: { marginBottom: 4 },
-
   reasonOption: {
-    minHeight: 50,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    borderRadius: 14,
+    paddingHorizontal: 12,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     marginBottom: 8,
@@ -594,22 +617,22 @@ export const styles = StyleSheet.create({
   },
 
   radio: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
     borderWidth: 2,
     borderColor: '#CBD5E1',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: 10,
   },
 
   radioSelected: { borderColor: Colors.primaryColor },
 
   radioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: Colors.primaryColor,
   },
 
@@ -625,17 +648,17 @@ export const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
   },
 
-  customReasonWrap: { marginTop: 4, marginBottom: 4 },
+  customReasonWrap: { marginTop: 2, marginBottom: 2 },
 
   customReasonInput: {
-    minHeight: 88,
-    maxHeight: 120,
+    minHeight: 80,
+    maxHeight: 110,
     borderWidth: 1,
     borderColor: '#D8E2DE',
-    borderRadius: 14,
+    borderRadius: 12,
     backgroundColor: '#F8FAFC',
-    paddingHorizontal: 13,
-    paddingVertical: 11,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     fontSize: 13,
     lineHeight: 19,
     color: '#0F172A',
@@ -651,12 +674,16 @@ export const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  modalActions: { flexDirection: 'row', gap: 10, marginTop: 18 },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+  },
 
   keepBtn: {
     flex: 1,
     height: 48,
-    borderRadius: 13,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#D8E2DE',
     alignItems: 'center',
@@ -673,12 +700,10 @@ export const styles = StyleSheet.create({
   confirmCancelBtn: {
     flex: 1,
     height: 48,
-    borderRadius: 13,
+    borderRadius: 12,
     backgroundColor: '#DC2626',
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
   },
 
   confirmCancelBtnDisabled: { backgroundColor: '#CBD5E1' },

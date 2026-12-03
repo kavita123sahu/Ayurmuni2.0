@@ -11,6 +11,7 @@ import {
   FlatList,
   NativeSyntheticEvent,
   NativeScrollEvent,
+  Platform,
   useWindowDimensions,
 } from 'react-native';
 import Video from 'react-native-video';
@@ -234,7 +235,11 @@ const WelcomeScreen = ({ navigation }: any) => {
     });
   };
 
-  const topPad = Math.max(insets.top, 12) + 4;
+  const statusBarInset =
+    Platform.OS === 'android'
+      ? Math.max(insets.top, StatusBar.currentHeight ?? 0)
+      : insets.top;
+  const topPad = statusBarInset + 12;
   const bottomPad = Math.max(insets.bottom, 10) + 8;
   const active = STORIES[index] ?? STORIES[0];
 
@@ -249,7 +254,7 @@ const WelcomeScreen = ({ navigation }: any) => {
             key={`welcome-video-${videoKey}`}
             source={Videos.welcome}
             style={[styles.slideMedia, { width: SW, height: SH, opacity: videoReady ? 1 : 0 }]}
-            resizeMode="contain"
+            resizeMode="cover"
             repeat={false}
             muted
             paused={index !== videoIndex}
@@ -398,6 +403,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'space-between',
     paddingHorizontal: 14,
+    overflow: 'visible',
   },
   brandRow: {
     flexDirection: 'row',

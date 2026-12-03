@@ -1,6 +1,11 @@
 import { PDFDocument, StandardFonts, rgb } from './pdfLibBridge';
 import type { PdfPage, PdfFont } from './pdfLibBridge';
 import { sanitizePdfText } from './pdfTextUtils';
+import {
+  DOCUMENT_COLUMNS,
+  INVOICE_COLUMNS,
+  INVOICE_WIDTHS,
+} from '../documents/documentHtml';
 
 export const PAGE_W = 595.28;
 export const PAGE_H = 841.89;
@@ -27,6 +32,8 @@ export type PdfLineItem = {
   taxableValue?: string | number;
   tax?: string | number;
   total?: string | number;
+  directions?: string;
+  [key: string]: any;
 };
 
 export type PdfTextSection = {
@@ -35,21 +42,38 @@ export type PdfTextSection = {
   bullet?: boolean;
 };
 
+export type PdfDocumentColumn = {
+  key: string;
+  label: string;
+  width?: number;
+  numeric?: boolean;
+};
+
 export type StructuredDocumentPdfInput = {
+  variant?: string;
+  brand?: string;
   documentHeading?: string;
   from: PdfAddressBlock;
   billTo: PdfAddressBlock;
   shipTo?: PdfAddressBlock | null;
+  leftMetaTitle?: string;
   leftMeta: PdfMetaField[];
   rightMeta: PdfMetaField[];
   lineItems: PdfLineItem[];
   totals: PdfMetaField[];
+  taxBreakdown?: { type?: string; rate?: string; amount?: string }[];
+  grandTotal?: string;
+  amountDue?: string;
   sections?: PdfTextSection[];
   declaration?: string[];
   footerNote?: string;
   signatoryFor?: string;
   showSignature?: boolean;
   hideDeclaration?: boolean;
+  reverseCharge?: string;
+  columns?: PdfDocumentColumn[];
+  hideTotals?: boolean;
+  afterTotals?: { label?: string; values?: any[] }[];
 };
 
 const fmt = (value: string | number | undefined | null) => {
@@ -57,29 +81,36 @@ const fmt = (value: string | number | undefined | null) => {
   return sanitizePdfText(String(value));
 };
 
+/** Preserve newlines while wrapping long tokens to the column width. */
 const wrapLines = (
   text: string,
   font: PdfFont,
   size: number,
   maxWidth: number,
 ): string[] => {
-  const words = sanitizePdfText(text || '-').split(/\s+/).filter(Boolean);
-  if (!words.length) return ['-'];
-
+  const paragraphs = sanitizePdfText(text || '-').split(/\r?\n/);
   const lines: string[] = [];
-  let current = '';
 
-  for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word;
-    if (font.widthOfTextAtSize(candidate, size) > maxWidth && current) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = candidate;
+  for (const paragraph of paragraphs) {
+    const words = paragraph.split(/\s+/).filter(Boolean);
+    if (!words.length) {
+      if (paragraph === '' && paragraphs.length > 1) lines.push('');
+      continue;
     }
+    let current = '';
+    for (const word of words) {
+      const candidate = current ? `${current} ${word}` : word;
+      if (font.widthOfTextAtSize(candidate, size) > maxWidth && current) {
+        lines.push(current);
+        current = word;
+      } else {
+        current = candidate;
+      }
+    }
+    if (current) lines.push(current);
   }
-  if (current) lines.push(current);
-  return lines;
+
+  return lines.length ? lines : ['-'];
 };
 
 const drawBorderBox = (
@@ -107,21 +138,40 @@ const drawWrappedBlock = (
   topY: number,
   width: number,
   block: PdfAddressBlock,
+  invoice: boolean,
   titleSize = 10,
   bodySize = 9,
   lineHeight = 11,
 ) => {
   let y = topY - PAD - titleSize;
-  page.drawText(sanitizePdfText(block.title), { x: x + PAD, y, size: titleSize, font: bold });
+  const rawTitle = String(block.title || '').trim();
+  const title = invoice
+    ? /^from$/i.test(rawTitle)
+      ? 'Sender:'
+      : rawTitle.endsWith(':')
+        ? rawTitle
+        : `${rawTitle}:`
+    : rawTitle;
+  page.drawText(sanitizePdfText(title), {
+    x: x + PAD,
+    y,
+    size: titleSize,
+    font: bold,
+  });
   y -= lineHeight;
 
-  for (const line of block.lines.filter(Boolean)) {
+  block.lines.filter(Boolean).forEach((line, lineIndex) => {
     const wrapped = wrapLines(line, font, bodySize, width - PAD * 2);
-    for (const row of wrapped) {
-      page.drawText(row, { x: x + PAD, y, size: bodySize, font });
+    wrapped.forEach(row => {
+      page.drawText(row, {
+        x: x + PAD,
+        y,
+        size: bodySize,
+        font: lineIndex === 0 ? bold : font,
+      });
       y -= lineHeight;
-    }
-  }
+    });
+  });
 
   return y;
 };
@@ -148,8 +198,18 @@ const drawMetaColumn = (
   topY: number,
   width: number,
   fields: PdfMetaField[],
+  heading = '',
 ) => {
   let y = topY - PAD - 9;
+  if (heading) {
+    page.drawText(sanitizePdfText(heading), {
+      x: x + PAD,
+      y,
+      size: 9,
+      font: bold,
+    });
+    y -= 13;
+  }
   for (const field of fields) {
     page.drawText(sanitizePdfText(`${field.label}: `), {
       x: x + PAD,
@@ -158,7 +218,12 @@ const drawMetaColumn = (
       font: bold,
     });
     const labelW = bold.widthOfTextAtSize(`${field.label}: `, 9);
-    const valueLines = wrapLines(field.value, font, 9, width - PAD * 2 - labelW);
+    const valueLines = wrapLines(
+      field.value,
+      font,
+      9,
+      width - PAD * 2 - labelW,
+    );
     valueLines.forEach((row, index) => {
       page.drawText(row, {
         x: x + PAD + (index === 0 ? labelW : 0),
@@ -186,10 +251,7 @@ const ensureSpace = (ctx: PdfLayoutContext, needed: number) => {
   ctx.cursorY = PAGE_H - MARGIN;
 };
 
-const drawSectionBlock = (
-  ctx: PdfLayoutContext,
-  section: PdfTextSection,
-) => {
+const drawSectionBlock = (ctx: PdfLayoutContext, section: PdfTextSection) => {
   const { font, bold, contentW } = ctx;
   const bodySize = 8;
   const lineHeight = 10;
@@ -258,6 +320,11 @@ const drawSectionBlock = (
   }
 };
 
+const percentWidthsToPoints = (weights: number[], contentW: number) => {
+  const sum = weights.reduce((a, b) => a + b, 0) || 1;
+  return weights.map(w => (contentW * w) / sum);
+};
+
 export async function createStructuredDocumentPdf(
   input: StructuredDocumentPdfInput,
 ): Promise<Uint8Array> {
@@ -265,6 +332,7 @@ export async function createStructuredDocumentPdf(
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
   const contentW = PAGE_W - MARGIN * 2;
+  const invoice = input.variant === 'invoice';
 
   const ctx: PdfLayoutContext = {
     pdfDoc,
@@ -275,8 +343,38 @@ export async function createStructuredDocumentPdf(
     contentW,
   };
 
-  if (input.documentHeading) {
-    ctx.page.drawText(sanitizePdfText(input.documentHeading), {
+  const brand = String(input.brand || (invoice ? 'AyurMuni' : '')).trim();
+  const heading = String(
+    input.documentHeading || (invoice ? 'INVOICE' : ''),
+  ).trim();
+
+  if (invoice && (brand || heading)) {
+    if (brand) {
+      const brandSize = 14;
+      const brandText = sanitizePdfText(brand);
+      const brandWidth = bold.widthOfTextAtSize(brandText, brandSize);
+      ctx.page.drawText(brandText, {
+        x: MARGIN + Math.max(0, (contentW - brandWidth) / 2),
+        y: ctx.cursorY - brandSize,
+        size: brandSize,
+        font: bold,
+      });
+      ctx.cursorY -= brandSize + 6;
+    }
+    if (heading) {
+      const headSize = 11;
+      const headText = sanitizePdfText(heading);
+      const headWidth = bold.widthOfTextAtSize(headText, headSize);
+      ctx.page.drawText(headText, {
+        x: MARGIN + Math.max(0, (contentW - headWidth) / 2),
+        y: ctx.cursorY - headSize,
+        size: headSize,
+        font: bold,
+      });
+      ctx.cursorY -= headSize + 10;
+    }
+  } else if (heading) {
+    ctx.page.drawText(sanitizePdfText(heading), {
       x: MARGIN,
       y: ctx.cursorY - 14,
       size: 12,
@@ -285,53 +383,45 @@ export async function createStructuredDocumentPdf(
     ctx.cursorY -= 24;
   }
 
-  const hasShipTo =
-    input.shipTo &&
-    (input.shipTo.lines.some(l => String(l).trim()) ||
-      input.shipTo.title.trim());
+  const parties = [input.from, input.billTo, input.shipTo].filter(
+    block =>
+      block &&
+      (String(block.title || '').trim() ||
+        (block.lines || []).some(l => String(l).trim())),
+  ) as PdfAddressBlock[];
 
-  const colCount = hasShipTo ? 3 : 2;
-  const colW = contentW / colCount;
-  const fromH = estimateBlockHeight(font, colW, input.from);
-  const billH = estimateBlockHeight(font, colW, input.billTo);
-  const shipH = hasShipTo
-    ? estimateBlockHeight(font, colW, input.shipTo!)
-    : 0;
-  const topH = Math.max(fromH, billH, shipH, 72);
-
-  const topY = ctx.cursorY;
-  drawBorderBox(ctx.page, MARGIN, topY - topH, colW, topH);
-  drawBorderBox(ctx.page, MARGIN + colW, topY - topH, colW, topH);
-  if (hasShipTo) {
-    drawBorderBox(ctx.page, MARGIN + colW * 2, topY - topH, colW, topH);
-    drawWrappedBlock(
-      ctx.page,
-      font,
-      bold,
-      MARGIN + colW * 2,
-      topY,
-      colW,
-      input.shipTo!,
+  if (parties.length) {
+    const colW = contentW / parties.length;
+    const heights = parties.map(block =>
+      estimateBlockHeight(font, colW, block),
     );
+    const topH = Math.max(72, ...heights);
+    const topY = ctx.cursorY;
+
+    parties.forEach((block, index) => {
+      const x = MARGIN + index * colW;
+      drawBorderBox(ctx.page, x, topY - topH, colW, topH);
+      drawWrappedBlock(
+        ctx.page,
+        font,
+        bold,
+        x,
+        topY,
+        colW,
+        block,
+        invoice,
+      );
+    });
+    ctx.cursorY -= topH;
   }
 
-  drawWrappedBlock(ctx.page, font, bold, MARGIN, topY, colW, input.from);
-  drawWrappedBlock(
-    ctx.page,
-    font,
-    bold,
-    MARGIN + colW,
-    topY,
-    colW,
-    input.billTo,
-  );
-
-  ctx.cursorY -= topH;
-
+  const leftMeta = input.leftMeta || [];
+  const rightMeta = input.rightMeta || [];
   const metaH = Math.max(
     56,
-    16 +
-      Math.max(input.leftMeta.length, input.rightMeta.length) * 14,
+    20 +
+      (invoice ? 14 : 0) +
+      Math.max(leftMeta.length, rightMeta.length) * 14,
   );
   drawBorderBox(ctx.page, MARGIN, ctx.cursorY - metaH, contentW / 2, metaH);
   drawBorderBox(
@@ -341,7 +431,16 @@ export async function createStructuredDocumentPdf(
     contentW / 2,
     metaH,
   );
-  drawMetaColumn(ctx.page, font, bold, MARGIN, ctx.cursorY, contentW / 2, input.leftMeta);
+  drawMetaColumn(
+    ctx.page,
+    font,
+    bold,
+    MARGIN,
+    ctx.cursorY,
+    contentW / 2,
+    leftMeta,
+    invoice ? input.leftMetaTitle || 'Invoice Details-' : '',
+  );
   drawMetaColumn(
     ctx.page,
     font,
@@ -349,33 +448,62 @@ export async function createStructuredDocumentPdf(
     MARGIN + contentW / 2,
     ctx.cursorY,
     contentW / 2,
-    input.rightMeta,
+    rightMeta,
   );
   ctx.cursorY -= metaH;
 
-  const tableHeaders = [
-    'S.No',
-    'Description of Goods',
-    'Qty',
-    'Rate',
-    'Taxable Value (INR)',
-    'IGST (INR)',
-    'Total (INR)',
-  ];
-  const colWidths = [28, 170, 34, 52, 82, 72, 69];
+  const customColumns =
+    Array.isArray(input.columns) && input.columns.length
+      ? input.columns
+      : null;
+  const columnLabels = customColumns
+    ? customColumns.map(c => c.label)
+    : invoice
+      ? INVOICE_COLUMNS
+      : DOCUMENT_COLUMNS;
+  const weightSource = customColumns
+    ? customColumns.map(
+        c => c.width || Math.floor(100 / customColumns.length),
+      )
+    : invoice
+      ? INVOICE_WIDTHS
+      : [6, 31, 7, 10, 16, 14, 16];
+  const colWidths = percentWidthsToPoints(weightSource, contentW);
   const headerH = 22;
   const rowH = 20;
 
+  const cellValues = (item: PdfLineItem) =>
+    customColumns
+      ? customColumns.map(column => item[column.key])
+      : invoice
+        ? [
+            item.sno,
+            item.description,
+            item.qty,
+            item.rate,
+            item.taxableValue,
+            item.total,
+          ]
+        : [
+            item.sno,
+            item.description,
+            item.qty,
+            item.rate,
+            item.taxableValue,
+            item.tax,
+            item.total,
+          ];
+
   let tableX = MARGIN;
   drawBorderBox(ctx.page, MARGIN, ctx.cursorY - headerH, contentW, headerH);
-  tableHeaders.forEach((header, index) => {
-    ctx.page.drawText(header, {
+  columnLabels.forEach((header, index) => {
+    ctx.page.drawText(sanitizePdfText(header), {
       x: tableX + PAD,
       y: ctx.cursorY - headerH + 6,
-      size: 8,
+      size: 7,
       font: bold,
     });
-    if (index < tableHeaders.length - 1) {
+    if (index < columnLabels.length - 1) {
       tableX += colWidths[index];
       ctx.page.drawLine({
         start: { x: tableX, y: ctx.cursorY - headerH },
@@ -387,7 +515,7 @@ export async function createStructuredDocumentPdf(
   });
   ctx.cursorY -= headerH;
 
-  const items = input.lineItems.length
+  const items = input.lineItems?.length
     ? input.lineItems
     : [
         {
@@ -402,30 +530,27 @@ export async function createStructuredDocumentPdf(
       ];
 
   for (const item of items) {
+    const values = cellValues(item);
+    const descIndex = customColumns
+      ? Math.max(
+          0,
+          customColumns.findIndex(c => c.key === 'description'),
+        )
+      : 1;
     const descLines = wrapLines(
-      fmt(item.description),
+      fmt(values[descIndex]),
       font,
       8,
-      colWidths[1] - PAD * 2,
+      colWidths[descIndex] - PAD * 2,
     );
     const itemRowH = Math.max(rowH, 8 + descLines.length * 10);
 
     ensureSpace(ctx, itemRowH + 4);
     drawBorderBox(ctx.page, MARGIN, ctx.cursorY - itemRowH, contentW, itemRowH);
 
-    const values = [
-      fmt(item.sno),
-      fmt(item.description),
-      fmt(item.qty),
-      fmt(item.rate),
-      fmt(item.taxableValue),
-      fmt(item.tax),
-      fmt(item.total),
-    ];
-
     let cellX = MARGIN;
     values.forEach((value, index) => {
-      if (index === 1) {
+      if (index === descIndex) {
         let descY = ctx.cursorY - 12;
         descLines.forEach(line => {
           ctx.page.drawText(line, {
@@ -437,7 +562,7 @@ export async function createStructuredDocumentPdf(
           descY -= 10;
         });
       } else {
-        ctx.page.drawText(value, {
+        ctx.page.drawText(fmt(value as any), {
           x: cellX + PAD,
           y: ctx.cursorY - itemRowH + 6,
           size: 8,
@@ -458,117 +583,273 @@ export async function createStructuredDocumentPdf(
     ctx.cursorY -= itemRowH;
   }
 
-  const totalRowH = 22;
-  ensureSpace(ctx, totalRowH + 10);
-  drawBorderBox(ctx.page, MARGIN, ctx.cursorY - totalRowH, contentW, totalRowH);
+  if (!input.hideTotals) {
+    const totalRowH = 22;
+    ensureSpace(ctx, totalRowH + 10);
+    drawBorderBox(
+      ctx.page,
+      MARGIN,
+      ctx.cursorY - totalRowH,
+      contentW,
+      totalRowH,
+    );
 
-  let cellX = MARGIN;
-  colWidths.forEach((width, index) => {
-    if (index > 0) {
-      ctx.page.drawLine({
-        start: { x: cellX, y: ctx.cursorY - totalRowH },
-        end: { x: cellX, y: ctx.cursorY },
-        thickness: 0.6,
-        color: BORDER,
+    let cellX = MARGIN;
+    colWidths.forEach((width, index) => {
+      if (index > 0) {
+        ctx.page.drawLine({
+          start: { x: cellX, y: ctx.cursorY - totalRowH },
+          end: { x: cellX, y: ctx.cursorY },
+          thickness: 0.6,
+          color: BORDER,
+        });
+      }
+
+      if (index === 1) {
+        ctx.page.drawText(invoice ? 'Total:' : 'Total', {
+          x: cellX + PAD,
+          y: ctx.cursorY - totalRowH + 7,
+          size: 9,
+          font: bold,
+        });
+      } else if (index >= 2) {
+        const value = input.totals[index - 2]?.value ?? '-';
+        ctx.page.drawText(String(value), {
+          x: cellX + PAD,
+          y: ctx.cursorY - totalRowH + 7,
+          size: 8,
+          font: bold,
+        });
+      }
+
+      cellX += width;
+    });
+    ctx.cursorY -= totalRowH + 10;
+  }
+
+  if (invoice && Array.isArray(input.taxBreakdown) && input.taxBreakdown.length) {
+    ensureSpace(ctx, 70);
+    ctx.page.drawText('Tax Breakdown', {
+      x: MARGIN,
+      y: ctx.cursorY - 10,
+      size: 9,
+      font: bold,
+    });
+    ctx.cursorY -= 14;
+
+    const taxWidths = [contentW * 0.4, contentW * 0.3, contentW * 0.3];
+    const taxHeads = ['Tax Type', 'Tax Rate', 'Tax Amount'];
+    const drawTaxRow = (values: string[], boldRow = false) => {
+      const height = 20;
+      drawBorderBox(ctx.page, MARGIN, ctx.cursorY - height, contentW, height);
+      let x = MARGIN;
+      values.forEach((value, index) => {
+        if (index > 0) {
+          ctx.page.drawLine({
+            start: { x, y: ctx.cursorY - height },
+            end: { x, y: ctx.cursorY },
+            thickness: 0.6,
+            color: BORDER,
+          });
+        }
+        ctx.page.drawText(sanitizePdfText(value), {
+          x: x + PAD,
+          y: ctx.cursorY - height + 6,
+          size: 8,
+          font: boldRow ? bold : font,
+        });
+        x += taxWidths[index];
       });
-    }
+      ctx.cursorY -= height;
+    };
+    drawTaxRow(taxHeads, true);
+    input.taxBreakdown.forEach(row =>
+      drawTaxRow(
+        [row?.type || 'IGST', row?.rate || '-', row?.amount || '0.00'],
+        false,
+      ),
+    );
+    ctx.cursorY -= 8;
+  }
 
-    if (index === 0) {
-      ctx.page.drawText('Total', {
-        x: cellX + PAD,
-        y: ctx.cursorY - totalRowH + 7,
-        size: 9,
-        font: bold,
-      });
-    } else if (index >= 2) {
-      const totalIndex = index - 2;
-      const value = input.totals[totalIndex]?.value ?? '-';
-      ctx.page.drawText(value, {
-        x: cellX + PAD,
-        y: ctx.cursorY - totalRowH + 7,
-        size: 8,
-        font: bold,
-      });
-    }
+  if (invoice && input.grandTotal != null && input.grandTotal !== '') {
+    ensureSpace(ctx, 20);
+    const label = `Grand Total: ${fmt(input.grandTotal)}`;
+    const labelW = bold.widthOfTextAtSize(label, 10);
+    ctx.page.drawText(label, {
+      x: PAGE_W - MARGIN - labelW,
+      y: ctx.cursorY,
+      size: 10,
+      font: bold,
+    });
+    ctx.cursorY -= 16;
+  }
 
-    cellX += width;
-  });
-
-  ctx.cursorY -= totalRowH + 10;
+  if (invoice && input.amountDue != null && String(input.amountDue) !== '') {
+    ensureSpace(ctx, 18);
+    const label = `Amount due: ${fmt(input.amountDue)}`;
+    const labelW = bold.widthOfTextAtSize(label, 9);
+    ctx.page.drawText(label, {
+      x: PAGE_W - MARGIN - labelW,
+      y: ctx.cursorY,
+      size: 9,
+      font: bold,
+    });
+    ctx.cursorY -= 14;
+  }
 
   input.sections?.forEach(section => {
     if (section.lines?.length) drawSectionBlock(ctx, section);
   });
 
-  const signatory = input.signatoryFor?.trim();
-  if (input.showSignature && signatory) {
-    const sigH = 56;
-    ensureSpace(ctx, sigH + 8);
-    const sigW = contentW * 0.42;
-    drawBorderBox(ctx.page, MARGIN + contentW - sigW, ctx.cursorY - sigH, sigW, sigH);
-    ctx.page.drawText(`For ${signatory}`, {
-      x: MARGIN + contentW - sigW + PAD,
-      y: ctx.cursorY - 16,
-      size: 9,
-      font: bold,
-    });
-    ctx.page.drawText('Authorized Signatory', {
-      x: MARGIN + contentW - sigW + PAD,
-      y: ctx.cursorY - sigH + 10,
+  if (invoice) {
+    ensureSpace(ctx, 28);
+    const eoe = 'E. & OE.';
+    const eoeW = font.widthOfTextAtSize(eoe, 8);
+    ctx.page.drawText(eoe, {
+      x: PAGE_W - MARGIN - eoeW,
+      y: ctx.cursorY,
       size: 8,
       font,
     });
-    ctx.cursorY -= sigH + 8;
+    ctx.cursorY -= 12;
+    const reverse = `Tax Payable on reverse charge basis: ${fmt(
+      input.reverseCharge || 'No',
+    )}`;
+    const reverseW = font.widthOfTextAtSize(reverse, 8);
+    ctx.page.drawText(reverse, {
+      x: PAGE_W - MARGIN - reverseW,
+      y: ctx.cursorY,
+      size: 8,
+      font,
+    });
+    ctx.cursorY -= 10;
   }
 
-  if (!input.hideDeclaration) {
-    const declaration =
-      input.declaration ??
+  const declaration = input.hideDeclaration
+    ? []
+    : input.declaration ??
       [
         '1. This is a computer-generated document and does not require a physical signature.',
         '2. For support, contact Ayurmuni customer care through the mobile app.',
       ];
+  const signatory = input.signatoryFor?.trim();
+  const showSign = Boolean(input.showSignature && signatory);
 
-    const footerH = Math.min(
-      110,
-      28 +
-        declaration.reduce(
-          (sum, line) =>
-            sum + wrapLines(line, font, 8, contentW - PAD * 2).length * 10,
-          0,
-        ),
-    );
+  if (declaration.length || showSign) {
+    const closeH = 78;
+    ensureSpace(ctx, closeH + 10);
 
-    ensureSpace(ctx, footerH + 20);
-    drawBorderBox(ctx.page, MARGIN, ctx.cursorY - footerH, contentW, footerH);
-
-    ctx.page.drawText('Declaration-', {
-      x: MARGIN + PAD,
-      y: ctx.cursorY - 14,
-      size: 9,
-      font: bold,
-    });
-
-    let declY = ctx.cursorY - 26;
-    declaration.forEach(line => {
-      wrapLines(line, font, 8, contentW - PAD * 2).forEach(row => {
-        ctx.page.drawText(row, { x: MARGIN + PAD, y: declY, size: 8, font });
-        declY -= 10;
+    if (invoice && declaration.length && showSign) {
+      const leftW = contentW * 0.62;
+      const rightW = contentW - leftW;
+      drawBorderBox(ctx.page, MARGIN, ctx.cursorY - closeH, leftW, closeH);
+      drawBorderBox(
+        ctx.page,
+        MARGIN + leftW,
+        ctx.cursorY - closeH,
+        rightW,
+        closeH,
+      );
+      ctx.page.drawText('Declaration-', {
+        x: MARGIN + PAD,
+        y: ctx.cursorY - 14,
+        size: 9,
+        font: bold,
       });
-    });
-    ctx.cursorY -= footerH + 12;
+      let declY = ctx.cursorY - 26;
+      declaration.forEach(line => {
+        wrapLines(line, font, 8, leftW - PAD * 2).forEach(row => {
+          ctx.page.drawText(row, {
+            x: MARGIN + PAD,
+            y: declY,
+            size: 8,
+            font,
+          });
+          declY -= 10;
+        });
+      });
+      ctx.page.drawText(`For ${sanitizePdfText(signatory!)}`, {
+        x: MARGIN + leftW + PAD,
+        y: ctx.cursorY - 14,
+        size: 9,
+        font: bold,
+      });
+      ctx.page.drawText('Authorized Signatory', {
+        x: MARGIN + leftW + PAD,
+        y: ctx.cursorY - closeH + 12,
+        size: 8,
+        font,
+      });
+    } else {
+      if (declaration.length) {
+        drawBorderBox(
+          ctx.page,
+          MARGIN,
+          ctx.cursorY - closeH,
+          contentW,
+          closeH,
+        );
+        ctx.page.drawText('Declaration-', {
+          x: MARGIN + PAD,
+          y: ctx.cursorY - 14,
+          size: 9,
+          font: bold,
+        });
+        let declY = ctx.cursorY - 26;
+        declaration.forEach(line => {
+          wrapLines(line, font, 8, contentW - PAD * 2).forEach(row => {
+            ctx.page.drawText(row, {
+              x: MARGIN + PAD,
+              y: declY,
+              size: 8,
+              font,
+            });
+            declY -= 10;
+          });
+        });
+      }
+      if (showSign) {
+        const sigW = contentW * 0.42;
+        drawBorderBox(
+          ctx.page,
+          MARGIN + contentW - sigW,
+          ctx.cursorY - closeH,
+          sigW,
+          closeH,
+        );
+        ctx.page.drawText(`For ${sanitizePdfText(signatory!)}`, {
+          x: MARGIN + contentW - sigW + PAD,
+          y: ctx.cursorY - 14,
+          size: 9,
+          font: bold,
+        });
+        ctx.page.drawText('Authorized Signatory', {
+          x: MARGIN + contentW - sigW + PAD,
+          y: ctx.cursorY - closeH + 12,
+          size: 8,
+          font,
+        });
+      }
+    }
+    ctx.cursorY -= closeH + 10;
   }
 
-  ensureSpace(ctx, 16);
-  ctx.page.drawText(
-    input.footerNote || 'This is a computer generated document.',
-    {
-      x: MARGIN,
-      y: ctx.cursorY,
-      size: 8,
-      font,
-    },
-  );
+  ensureSpace(ctx, 24);
+  const footer =
+    input.footerNote ||
+    (invoice
+      ? 'This is a computer generated Invoice'
+      : 'This is a computer generated document.');
+  drawBorderBox(ctx.page, MARGIN, ctx.cursorY - 22, contentW, 22);
+  const footerText = sanitizePdfText(footer);
+  const footerW = font.widthOfTextAtSize(footerText, 8);
+  ctx.page.drawText(footerText, {
+    x: MARGIN + Math.max(0, (contentW - footerW) / 2),
+    y: ctx.cursorY - 14,
+    size: 8,
+    font,
+  });
 
   return pdfDoc.save();
 }

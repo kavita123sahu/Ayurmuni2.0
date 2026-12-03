@@ -176,7 +176,8 @@ import {
   getDietListStatus,
   getWaterIntakeForDay,
   getWaterGoalMl,
-  WATER_LITER_ML,
+  WATER_LITER_STEP_ML,
+  formatWaterLiters,
   mergePlanAssignmentFields,
   DietDayChip,
   DietMeal,
@@ -1174,7 +1175,7 @@ export const useDietPlans = (options: Options = {}) => {
         );
         return false;
       }
-      if (!(await requireAuth('Please login to start a diet plan'))) return false;
+      if (!(await requireAuth('Please log in to start a diet plan'))) return false;
 
       const resumeAssignment = async (patientAssignmentId: string) => {
         const resumeRes = await _PATIENT.updateDietPlanStatus(
@@ -1321,7 +1322,7 @@ export const useDietPlans = (options: Options = {}) => {
 
   const logMeal = useCallback(
     async (meal: DietMeal) => {
-      if (!(await requireAuth('Please login to track meals'))) return;
+      if (!(await requireAuth('Please log in to track meals'))) return;
       if (!isDietPlanStarted(planDetail)) {
         showSuccessToast('Start the plan before logging meals', 'error');
         return;
@@ -1436,7 +1437,7 @@ export const useDietPlans = (options: Options = {}) => {
       const prev = getWaterIntakeForDay(planDetail, dayKey);
 
       if (clamped === prev) return;
-      if (!(await requireAuth('Please login to log water intake'))) return;
+      if (!(await requireAuth('Please log in to log water intake'))) return;
 
       setUpdatingWater(true);
       setWaterMl(clamped);
@@ -1479,12 +1480,22 @@ export const useDietPlans = (options: Options = {}) => {
           return;
         }
 
-        const prevLiters = Math.floor(prev / WATER_LITER_ML);
-        const nextLiters = Math.floor(clamped / WATER_LITER_ML);
-        if (nextLiters > prevLiters) {
-          showSuccessToast(`${nextLiters} L complete — great job!`, 'success');
-        } else if (clamped >= goal && prev < goal) {
+        // Celebrate 0.5 L milestones (0.5 / 1 / 1.5 / 2 …), else confirm the save
+        const prevMarks = Math.floor(prev / WATER_LITER_STEP_ML);
+        const nextMarks = Math.floor(clamped / WATER_LITER_STEP_ML);
+        if (clamped >= goal && prev < goal) {
           showSuccessToast('Daily water goal reached!', 'success');
+        } else if (nextMarks > prevMarks) {
+          const liters = (nextMarks * WATER_LITER_STEP_ML) / 1000;
+          const label = Number.isInteger(liters)
+            ? String(liters)
+            : liters.toFixed(1);
+          showSuccessToast(`${label} L complete — great job!`, 'success');
+        } else {
+          showSuccessToast(
+            `Water logged · ${formatWaterLiters(clamped)}`,
+            'success',
+          );
         }
       } catch (e: any) {
         setWaterMl(prev);
@@ -1640,7 +1651,7 @@ export const useDietPlans = (options: Options = {}) => {
         );
         return false;
       }
-      if (!(await requireAuth('Please login to update diet plan'))) return false;
+      if (!(await requireAuth('Please log in to update diet plan'))) return false;
 
       try {
         setUpdatingStatus(true);
@@ -2136,7 +2147,7 @@ export const useDietPlans = (options: Options = {}) => {
   /** Pause the active plan, then resume the target via status API. */
   const pauseActiveAndResume = useCallback(
     async (activeAssignmentId: string | number, resumeAssignmentId: string | number) => {
-      if (!(await requireAuth('Please login to update diet plan'))) return false;
+      if (!(await requireAuth('Please log in to update diet plan'))) return false;
 
       try {
         setUpdatingStatus(true);
@@ -2194,7 +2205,7 @@ export const useDietPlans = (options: Options = {}) => {
       catalogPlanId: string,
       daily_water_intake_goal?: number,
     ) => {
-      if (!(await requireAuth('Please login to start a diet plan'))) return false;
+      if (!(await requireAuth('Please log in to start a diet plan'))) return false;
 
       try {
         setUpdatingStatus(true);
@@ -2253,7 +2264,7 @@ export const useDietPlans = (options: Options = {}) => {
   /** Pause active assignment, then open another catalog plan. */
   const pauseActiveAndSelect = useCallback(
     async (activeAssignmentId: string | number, catalogPlanId: string) => {
-      if (!(await requireAuth('Please login to update diet plan'))) return false;
+      if (!(await requireAuth('Please log in to update diet plan'))) return false;
 
       try {
         setUpdatingStatus(true);
@@ -2296,7 +2307,7 @@ export const useDietPlans = (options: Options = {}) => {
       activeAssignmentId: string | number,
       completedAssignmentId: string | number,
     ) => {
-      if (!(await requireAuth('Please login to update diet plan'))) return false;
+      if (!(await requireAuth('Please log in to update diet plan'))) return false;
 
       try {
         setUpdatingStatus(true);

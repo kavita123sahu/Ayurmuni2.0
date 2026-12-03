@@ -514,33 +514,36 @@ const AddEditAddress = ({ navigation, route }: any) => {
                                 <Text style={styles.requiredMark}> *</Text>
                             </Text>
 
-                            <TextInput
-                                value={zip}
-                                onChangeText={(text) => {
-                                    const cleanedText =
-                                        text.replace(/[^0-9]/g, '').slice(0, 6);
-                                    if (cleanedText !== zip) {
-                                        lastPincodeLookupRef.current = '';
-                                    }
-                                    // Unlock city/state only when user edits away from a full pincode
-                                    if (zip.length === 6 && cleanedText.length < 6) {
-                                        setCityStateLocked(false);
-                                    }
-                                    setZip(cleanedText);
-                                }}
-                                maxLength={6}
-                                keyboardType="number-pad"
-                                placeholder="122001"
-                                placeholderTextColor="#98A2B3"
-                                style={styles.input}
-                            />
-                            {pincodeLoading && (
-                                <ActivityIndicator
-                                    size="small"
-                                    color={Colors.primaryColor}
-                                    style={styles.pinLoader}
+                            <View style={styles.zipField}>
+                                <TextInput
+                                    value={zip}
+                                    onChangeText={(text) => {
+                                        const cleanedText =
+                                            text.replace(/[^0-9]/g, '').slice(0, 6);
+                                        if (cleanedText !== zip) {
+                                            lastPincodeLookupRef.current = '';
+                                        }
+                                        // Unlock city/state only when user edits away from a full pincode
+                                        if (zip.length === 6 && cleanedText.length < 6) {
+                                            setCityStateLocked(false);
+                                        }
+                                        setZip(cleanedText);
+                                    }}
+                                    maxLength={6}
+                                    keyboardType="number-pad"
+                                    placeholder="122001"
+                                    placeholderTextColor="#98A2B3"
+                                    style={[styles.input, styles.zipInput]}
                                 />
-                            )}
+                                {pincodeLoading && (
+                                    <View style={styles.pinLoader} pointerEvents="none">
+                                        <ActivityIndicator
+                                            size="small"
+                                            color={Colors.primaryColor}
+                                        />
+                                    </View>
+                                )}
+                            </View>
 
                         </View>
 
@@ -692,10 +695,21 @@ const styles = StyleSheet.create({
         color: '#334155',
         lineHeight: 20,
     },
+    zipField: {
+        position: 'relative',
+    },
+
+    zipInput: {
+        paddingRight: 44,
+    },
+
     pinLoader: {
         position: 'absolute',
-        right: 12,
-        top: 38,
+        right: 14,
+        top: 0,
+        height: 56,
+        justifyContent: 'center',
+        alignItems: 'center',
     },
 
     label: {

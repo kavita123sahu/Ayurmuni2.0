@@ -55,7 +55,7 @@ const ReviewSection = ({
   entityType,
   doctorId,
   variantId,
-  title = 'Ratings & reviews',
+  title = 'Ratings & Reviews',
 }: {
   reviews?: any[];
   navigation: any;
@@ -150,7 +150,7 @@ const ReviewSection = ({
               />
             </TouchableOpacity>
             <TouchableOpacity onPress={openAll} style={styles.viewAllWrap}>
-              <Text style={styles.viewAll}>View all</Text>
+              <Text style={styles.viewAll}>View All</Text>
               <TablerIcon name="chevron-right" size={14} color={Colors.primaryColor} />
             </TouchableOpacity>
           </View>

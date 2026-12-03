@@ -26,6 +26,12 @@ import {
   type MyPlanShiftedConsumable,
 } from '../../services/PackageServices';
 import { SCREEN_PADDING_H } from '../../constants/layout';
+import { resolveDocumentAccess } from '../../payment/documentAccess';
+import { buildPlanReceiptDocument } from '../../documents/planReceipt';
+import { createDocumentPdfBytes } from '../../documents/createInvoicePdf';
+import { downloadPdfToDevice } from '../../utils/fileDownloadUtils';
+import { user_profile } from '../../services/ProfileServices';
+import { showSuccessToast } from '../../config/Key';
 
 const GOLD = '#E8C27A';
 
@@ -234,12 +240,16 @@ function MyPlanCard({
   highlighted,
   planNames,
   onBuyAgain,
+  onDownloadInvoice,
+  invoiceBusy,
 }: {
   plan: MyPlan;
   highlighted: boolean;
   /** purchase id → plan name, to show where a shifted benefit came from. */
   planNames: Record<string, string>;
   onBuyAgain?: (plan: MyPlan) => void;
+  onDownloadInvoice?: (plan: MyPlan) => void;
+  invoiceBusy?: boolean;
 }) {
   const expired = isPlanExpired(plan);
   const statusKey = expired ? 'expired' : plan.status;
@@ -277,6 +287,10 @@ function MyPlanCard({
   );
   const showTimeline = !!startDate || !!expiryDate;
   const showValidity = !!expiryDate && remainingDays !== null && plan.status === 'active' && !expired;
+  const documentAccess = resolveDocumentAccess(plan, {
+    kind: 'plan',
+    amount: Number(plan.paid_price ?? plan.original_price ?? 0),
+  });
 
   return (
     <View style={[styles.card, highlighted && styles.cardHighlighted]}>
@@ -467,6 +481,22 @@ function MyPlanCard({
           </View>
         ) : null}
 
+        {documentAccess.showInvoice && onDownloadInvoice ? (
+          <TouchableOpacity
+            activeOpacity={0.88}
+            style={styles.buyAgainBtn}
+            disabled={invoiceBusy}
+            onPress={() => onDownloadInvoice(plan)}
+          >
+            {invoiceBusy ? (
+              <ActivityIndicator size="small" color={Colors.primaryColor} />
+            ) : (
+              <TablerIcon name="receipt" size={15} color={Colors.primaryColor} />
+            )}
+            <Text style={styles.buyAgainText}>Download invoice</Text>
+          </TouchableOpacity>
+        ) : null}
+
         {onBuyAgain && plan.package_id ? (
           <TouchableOpacity
             activeOpacity={0.88}
@@ -495,6 +525,7 @@ export default function MyPlansScreen(props: any) {
 
   const { purchases, loading, loadingMore, refreshing, error, loadMore, refresh } =
     useMyPackages({ status, search });
+  const [invoicePlanId, setInvoicePlanId] = useState<string | null>(null);
 
   const planNames = useMemo(() => {
     const map: Record<string, string> = {};
@@ -503,6 +534,29 @@ export default function MyPlansScreen(props: any) {
     });
     return map;
   }, [purchases]);
+
+  const handleDownloadInvoice = async (plan: MyPlan) => {
+    if (!plan?.id || invoicePlanId) return;
+    setInvoicePlanId(plan.id);
+    try {
+      const profileRes: any = await user_profile().catch(() => null);
+      const pdfBytes = await createDocumentPdfBytes(
+        buildPlanReceiptDocument({
+          plan,
+          profile: profileRes?.data ?? profileRes,
+        }),
+      );
+      const stem = String(plan.name || plan.id).replace(/[^a-zA-Z0-9._-]/g, '_');
+      await downloadPdfToDevice({
+        fileName: `CarePlan_Invoice_${stem}.pdf`,
+        pdfBytes,
+      });
+    } catch (error: any) {
+      showSuccessToast(error?.message || 'Could not download the invoice.', 'error');
+    } finally {
+      setInvoicePlanId(null);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right','bottom']}>
@@ -556,6 +610,8 @@ export default function MyPlansScreen(props: any) {
             onBuyAgain={plan =>
               navigation.navigate('PackagesScreen', { planId: plan.package_id })
             }
+            onDownloadInvoice={handleDownloadInvoice}
+            invoiceBusy={invoicePlanId === item.id}
           />
         )}
         onEndReachedThreshold={0.4}

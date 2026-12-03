@@ -8,12 +8,38 @@ import { WishlistSkeleton } from '../../simmerScreen/ShimmerHook';
 import EmptyState from '../../components/EmptyState';
 import * as _PRODUCT_SERVICES from '../../services/ProductServices';
 import {
-  applyWishlistCache,
-  isItemWishlisted,
   seedWishlistCacheFromList,
   useWishlistSync,
 } from '../../hooks/useWishlistSync';
 import { Colors } from '../../common/Colors';
+
+const wishlistImageUrl = (item: any) => {
+  if (typeof item?.image_url === 'string' && item.image_url.trim()) {
+    return item.image_url.trim();
+  }
+  const media = Array.isArray(item?.media) ? item.media : [];
+  const cover =
+    media.find((entry: any) => entry?.is_cover && entry?.media_url) ||
+    media.find((entry: any) => entry?.media_url);
+  return String(cover?.media_url || '').trim();
+};
+
+/** Wishlist API uses `stock` + `media`. Product cards use `quantity` + `image_url`. */
+const mapWishlistProduct = (item: any) => {
+  const stockQty = Number(item?.stock ?? item?.quantity);
+  const quantity = Number.isFinite(stockQty) ? stockQty : 0;
+  return {
+    ...item,
+    variant_id: item?.variant_id ?? item?.variant?.id,
+    product_name: item?.product_name || item?.name || item?.variant_title,
+    image_url: wishlistImageUrl(item),
+    quantity,
+    selling_price: Number(item?.selling_price ?? item?.price ?? 0),
+    mrp: Number(item?.mrp ?? 0),
+    discount: Number(item?.discount ?? 0),
+    is_wishlist_item: true,
+  };
+};
 
 const Wishlist = (props: any) => {
   const [wishlistData, setWishlistData] = useState<any[]>([]);
@@ -29,25 +55,9 @@ const Wishlist = (props: any) => {
       }
 
       const res = await _PRODUCT_SERVICES.getWishlistProduct();
-      const wishlistItems = res?.data || [];
-      console.log('wishlistData', wishlistItems);
-      // seedWishlistCacheFromList(data);
-      // const wishlistItems = applyWishlistCache(
-      //   data.map((item: any) => ({
-      //     ...item,
-      //     variant_id:
-      //       item?.variant_id ??
-      //       item?.variant?.variant_id ??
-      //       item?.variant?.id ??
-      //       item?.id,
-      //   })),
-      // )
-      //   .filter((item: any) => isItemWishlisted(item))
-      //   .map((item: any) => ({
-      //     ...item,
-      //     is_wishlist_item: true,
-      //   }));
-
+      const rawItems = Array.isArray(res?.data) ? res.data : [];
+      const wishlistItems = rawItems.map(mapWishlistProduct);
+      seedWishlistCacheFromList(wishlistItems);
       setWishlistData(wishlistItems);
     } catch (error) {
       console.log(error);
@@ -93,7 +103,7 @@ const Wishlist = (props: any) => {
           <EmptyState
             imageSize={15}
             iconName="heart"
-            title="Wishlist is Empty"
+            title="Your wishlist is empty"
             subtitle="No products added to wishlist yet."
           />
         )}

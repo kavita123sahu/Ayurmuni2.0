@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
-import { Animated, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Image, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from 'react-native-gesture-handler';
 import LinearGradient from 'react-native-linear-gradient';
 import { Fonts } from '../../common/Fonts';
 import TablerIcon from '../TablerIcon';
@@ -15,7 +16,7 @@ import {
   toAmount,
 } from './packageUi';
 
-export const RAIL_CARD_HEIGHT = 168;
+export const RAIL_CARD_HEIGHT = 196;
 
 type Props = {
   plan: PackagePlan;
@@ -43,10 +44,9 @@ const PackagePlanRailCard = ({ plan, width, onPress, shine, owned = false }: Pro
   const consultCredits = getCatalogConsultCredits(plan);
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.9}
+    <Pressable
       onPress={() => onPress(plan)}
-      style={[styles.card, { width }]}
+      style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}
     >
       <LinearGradient
         colors={theme.gradient}
@@ -54,8 +54,8 @@ const PackagePlanRailCard = ({ plan, width, onPress, shine, owned = false }: Pro
         end={{ x: 1, y: 1 }}
         style={styles.fill}
       >
-        <View style={[styles.orb, styles.orbLarge]} />
-        <View style={[styles.orb, styles.orbSmall]} />
+        <View pointerEvents="none" style={[styles.orb, styles.orbLarge]} />
+        <View pointerEvents="none" style={[styles.orb, styles.orbSmall]} />
         {shineX ? (
           <Animated.View
             pointerEvents="none"
@@ -125,7 +125,7 @@ const PackagePlanRailCard = ({ plan, width, onPress, shine, owned = false }: Pro
         </View>
         <View style={styles.goldLine} />
       </LinearGradient>
-    </TouchableOpacity>
+    </Pressable>
   );
 };
 
@@ -133,7 +133,7 @@ export default memo(PackagePlanRailCard);
 
 const styles = StyleSheet.create({
   card: {
-    height: RAIL_CARD_HEIGHT,
+    minHeight: RAIL_CARD_HEIGHT,
     borderRadius: 18,
     overflow: 'hidden',
     shadowColor: '#0A3D31',
@@ -142,10 +142,16 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
+  pressed: {
+    opacity: 0.92,
+  },
   fill: {
-    flex: 1,
-    padding: 12,
-    justifyContent: 'space-between',
+    flexGrow: 1,
+    width: '100%',
+    paddingHorizontal: 12,
+    paddingTop: 12,
+    paddingBottom: 14,
+    gap: 8,
     overflow: 'hidden',
   },
   flex: {
@@ -180,6 +186,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    minWidth: 0,
   },
   icon: {
     width: 26,
@@ -191,6 +198,8 @@ const styles = StyleSheet.create({
   },
   category: {
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 10.5,
     color: 'rgba(255,255,255,0.85)',
@@ -198,6 +207,7 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 3,
     backgroundColor: PLAN_GOLD,
     paddingHorizontal: 6,
@@ -222,25 +232,30 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   name: {
+    alignSelf: 'stretch',
     fontFamily: Fonts.PoppinsBold,
     fontSize: 14,
     lineHeight: 19,
     color: '#FFFFFF',
   },
   duration: {
+    alignSelf: 'stretch',
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 11,
     color: PLAN_GOLD,
-    marginTop: -6,
   },
   bottomRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+    minWidth: 0,
+    marginTop: 2,
   },
   priceWrap: {
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -257,9 +272,10 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   cta: {
-    height: 30,
+    flexShrink: 0,
+    minHeight: 30,
     borderRadius: 15,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',

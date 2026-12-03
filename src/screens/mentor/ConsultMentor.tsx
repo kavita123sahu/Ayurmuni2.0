@@ -183,7 +183,7 @@ export default function ConsultMentor({ navigation }: Props) {
                         <TouchableOpacity
                             style={styles.btn}
                             onPress={async () => {
-                                if (!(await requireAuth('Please login to book a mentor session'))) {
+                                if (!(await requireAuth('Please log in to book a mentor session'))) {
                                     return;
                                 }
                                 navigation.navigate('MentorCheckout');

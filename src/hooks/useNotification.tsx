@@ -98,7 +98,7 @@
 
 //         markAllRead,
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as _CONSULT_SERVICE from "../services/ConsultServce";
 import { Entypo, Fontisto } from "../common/Vector";
 import { formatCancellationReasonLabel } from "../components/CancelAppointModal";
@@ -287,19 +287,23 @@ export const useNotifications = () => {
 
     const [filter, setFilter] = useState<"all" | "read" | "unread">("all");
     const [typeFilter, setTypeFilter] = useState<string>("all");
+    const listGeneration = useRef(0);
 
-    // Build API params from the currently selected filter/typeFilter instead of
-    // hardcoding is_read:false — otherwise switching tabs never re-queries the server.
+    // GET notifications/?view=list&page=
+    // Unread: &is_read=false   Read: &is_read=true   All: omit is_read
+    // One type: &notification_type=appointment (and the other documented types)
+    const PAGE_SIZE = 15;
+
     const buildParams = useCallback(
         (pageNo: number) => {
             const params: Record<string, any> = {
-                page: pageNo,
                 view: "list",
+                page: pageNo,
+                page_size: PAGE_SIZE,
             };
 
             if (filter === "read") params.is_read = true;
             if (filter === "unread") params.is_read = false;
-            // filter === "all" -> omit is_read so the API returns everything
 
             if (typeFilter !== "all") params.notification_type = typeFilter;
 
@@ -310,7 +314,11 @@ export const useNotifications = () => {
 
     const mapNotification = (item: any): NotificationItem => {
         const content = resolveNotificationContent(item);
-        const isRead = !!item.is_read;
+        const isRead =
+            item.is_read === true ||
+            item.is_read === 1 ||
+            item.is_read === 'true' ||
+            item.is_read === '1';
 
        return {
     id: String(item.id),
@@ -353,18 +361,28 @@ export const useNotifications = () => {
             options: { isLoadMore?: boolean; isRefresh?: boolean } = {},
         ) => {
             const { isLoadMore = false, isRefresh = false } = options;
+            const generation = isLoadMore
+                ? listGeneration.current
+                : ++listGeneration.current;
 
             try {
                 if (isLoadMore) {
                     setLoadingMore(true);
-                } else if (!isRefresh) {
-                    setLoading(true);
+                } else {
+                    setLoadingMore(false);
+                    if (!isRefresh) {
+                        setLoading(true);
+                        setNotifications([]);
+                    }
                 }
 
                 const res = await _CONSULT_SERVICE.getNotification(buildParams(pageNo));
+                if (generation !== listGeneration.current) return;
 
                 if (res?.success) {
-                    const results = res?.data?.results ?? res?.results ?? [];
+                    const results = Array.isArray(res?.data)
+                        ? res.data
+                        : res?.data?.results ?? res?.results ?? [];
                     const data: NotificationItem[] = results
                         .map(mapNotification)
                         .filter(
@@ -374,11 +392,19 @@ export const useNotifications = () => {
 
                     setNotifications(prev => (isLoadMore ? [...prev, ...data] : data));
                     setPage(pageNo);
-                    setHasMore(!!(res?.data?.next ?? res?.next));
+                    const next = res?.data?.next !== undefined ? res.data.next : res?.next;
+                    if (next === null || next === '') {
+                        setHasMore(false);
+                    } else if (next) {
+                        setHasMore(true);
+                    } else {
+                        setHasMore(results.length >= PAGE_SIZE);
+                    }
                 }
             } catch (error) {
                 console.log("Notification Error:", error);
             } finally {
+                if (generation !== listGeneration.current) return;
                 if (isLoadMore) {
                     setLoadingMore(false);
                 } else if (!isRefresh) {
@@ -499,9 +525,9 @@ export const useNotifications = () => {
     };
 
     const loadMore = useCallback(() => {
-        if (loadingMore || !hasMore) return;
+        if (loading || loadingMore || refreshing || !hasMore) return;
         fetchNotifications(page + 1, { isLoadMore: true });
-    }, [page, hasMore, loadingMore, fetchNotifications]);
+    }, [page, hasMore, loading, loadingMore, refreshing, fetchNotifications]);
 
     const refreshNotifications = useCallback(async () => {
         setPage(1);
@@ -527,6 +553,7 @@ export const useNotifications = () => {
         loading,
         loadingMore,
         refreshing,
+        hasMore,
         unreadCount,
         filter,
         typeFilter,
@@ -553,28 +580,37 @@ export const subscribeUnreadCount = (listener: (count: number) => void) => {
     };
 };
 
+const readCountValue = (value: unknown): number | null => {
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (typeof value === 'string' && value.trim() !== '' && !Number.isNaN(Number(value))) {
+        return Number(value);
+    }
+    return null;
+};
+
+/** GET notifications/?view=unread_count */
 export const fetchUnreadNotificationCount = async (): Promise<number> => {
     try {
         const res = await _CONSULT_SERVICE.getNotification({
-            view: 'list',
-            is_read: false,
-            page: 1,
-            page_size: 1,
+            view: 'unread_count',
         });
 
         if (res?.success) {
-            const total =
-                res?.data?.count ??
-                res?.count ??
-                res?.data?.total ??
-                res?.total;
+            const data = res?.data;
+            const candidates = [
+                data?.unread_count,
+                res?.unread_count,
+                data?.count,
+                res?.count,
+                data?.total,
+                res?.total,
+                typeof data === 'number' ? data : null,
+            ];
 
-            if (total !== undefined && total !== null) {
-                return Number(total) || 0;
+            for (const candidate of candidates) {
+                const parsed = readCountValue(candidate);
+                if (parsed !== null) return parsed;
             }
-
-            const results = res?.data?.results ?? res?.results ?? [];
-            return Array.isArray(results) ? results.length : 0;
         }
     } catch (error) {
         console.log('Unread count error:', error);

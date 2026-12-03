@@ -133,7 +133,7 @@ const markCartProductStock = (product: any, sourceItem: any) => {
     };
 };
 
-const MyCart = ({ navigation }: any) => {
+const MyCart = ({ navigation, route }: any) => {
 
     const dispatch = useAppDispatch();
     const store = useStore<RootState>();
@@ -169,13 +169,19 @@ const MyCart = ({ navigation }: any) => {
     const [selectedItems, setSelectedItems] =
         useState<string[]>([]);
 
-    const [activeTab, setActiveTab] = useState<'cart' | 'prescribed'>('cart');
+    const requestedTab = route?.params?.initialTab as
+        | 'cart'
+        | 'prescribed'
+        | undefined;
+    const [activeTab, setActiveTab] = useState<'cart' | 'prescribed'>(
+        requestedTab === 'prescribed' ? 'prescribed' : 'cart',
+    );
     const [showDetails, setShowDetails] =
         useState(false);
     /** On each visit (and when new lines appear), select all — user can uncheck after. */
     const selectAllPendingRef = useRef(true);
     const knownItemIdsRef = useRef<Set<string>>(new Set());
-    const didSetInitialTabRef = useRef(false);
+    const didSetInitialTabRef = useRef(requestedTab === 'prescribed' || requestedTab === 'cart');
     const [focusTick, setFocusTick] = useState(0);
     const [expandedRxIds, setExpandedRxIds] = useState<Record<string, boolean>>({});
 
@@ -851,6 +857,22 @@ const MyCart = ({ navigation }: any) => {
                 ),
             ),
         [prescribedLines],
+    );
+
+    // Open Prescribed / My Cart when navigated with initialTab (e.g. Order medicines)
+    useFocusEffect(
+        useCallback(() => {
+            const tab = route?.params?.initialTab as
+                | 'cart'
+                | 'prescribed'
+                | undefined;
+            if (tab !== 'prescribed' && tab !== 'cart') {
+                return;
+            }
+            setActiveTab(tab);
+            didSetInitialTabRef.current = true;
+            navigation.setParams?.({ initialTab: undefined });
+        }, [navigation, route?.params?.initialTab]),
     );
 
     useEffect(() => {
@@ -1829,7 +1851,7 @@ const MyCart = ({ navigation }: any) => {
                                                     feeBreakdown.itemsAfterDiscount !==
                                                     feeBreakdown.baseAmount ? (
                                                     <BillRow
-                                                        label="Sub total"
+                                                        label="Subtotal"
                                                         value={formatRupee(
                                                             feeBreakdown.itemsAfterDiscount,
                                                             {

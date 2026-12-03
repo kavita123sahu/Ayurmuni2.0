@@ -172,7 +172,7 @@ const MedicineScreen = (props: any) => {
     () => [
       {
         id: '1',
-        title: 'Order With Prescription',
+        title: 'Order with Prescription',
         subtitle: 'Upload & Get Verified',
         iconName: 'upload',
         screen: 'Prescription',
@@ -200,7 +200,7 @@ const MedicineScreen = (props: any) => {
 
   const handleCartUpdate = useCallback(
     async (item: any, newQty: number) => {
-      if (!(await requireAuth('Please login to add items to cart'))) return;
+      if (!(await requireAuth('Please log in to add items to cart'))) return;
       const variantId = String(item?.variant_id);
       if (!variantId) return;
 
@@ -313,7 +313,7 @@ const MedicineScreen = (props: any) => {
         ) : safeHealthConcerns.length > 0 ? (
           <>
             <SectionHeader title="Shop by Concern"
-              actionText={safeHealthConcerns.length > 1 ? 'View all' : ''}
+              actionText={safeHealthConcerns.length > 1 ? 'View All' : ''}
               onPress={() =>
                 navigateToCategoryProducts(navigation, {
                   categoryMode: 'health',

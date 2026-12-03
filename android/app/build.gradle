@@ -81,13 +81,29 @@ android {
     }
 }
 
-configurations.all {
+configurations.configureEach {
     resolutionStrategy {
         force 'androidx.annotation:annotation-experimental:1.4.1'
+        // Runs before Gradle contacts Maven. OneSignal's range otherwise forces
+        // a version-list download, which fails when dl.google.com cannot be resolved.
+        eachDependency { details ->
+            if (details.requested.group == 'com.google.firebase' && details.requested.name == 'firebase-messaging') {
+                details.useVersion('24.0.0')
+                details.because('Use the cached Firebase Messaging release instead of OneSignal\'s version range')
+            }
+            if (details.requested.group == 'androidx.work' && details.requested.name == 'work-runtime') {
+                details.useVersion('2.8.1')
+                details.because('Use the cached WorkManager release instead of OneSignal\'s version range')
+            }
+        }
     }
 }
 
 dependencies {
+    components {
+        withModule('com.onesignal:notifications', OneSignalPinnedDependenciesRule)
+    }
+
     implementation("com.facebook.react:react-android")
     implementation("androidx.databinding:viewbinding:8.7.3")
     implementation("com.google.android.gms:play-services-location:21.3.0")
@@ -113,5 +129,26 @@ tasks.configureEach { task ->
 tasks.named("clean").configure {
     doFirst {
         delete("${projectDir}/.cxx")
+    }
+}
+
+// OneSignal 5.9.8 publishes firebase-messaging as [23.0.8, 24.0.99] and
+// work-runtime as [2.1.0, 2.8.99]. A range makes Gradle download
+// maven-metadata.xml. When DNS cannot resolve dl.google.com, that download
+// fails the build. These exact versions are already in the Gradle cache.
+class OneSignalPinnedDependenciesRule implements ComponentMetadataRule {
+    void execute(ComponentMetadataContext context) {
+        context.details.allVariants {
+            withDependencies {
+                boolean changed = removeAll { dependency ->
+                    (dependency.group == 'com.google.firebase' && dependency.name == 'firebase-messaging') ||
+                        (dependency.group == 'androidx.work' && dependency.name == 'work-runtime')
+                }
+                if (changed) {
+                    add('com.google.firebase:firebase-messaging:24.0.0')
+                    add('androidx.work:work-runtime:2.8.1')
+                }
+            }
+        }
     }
 }

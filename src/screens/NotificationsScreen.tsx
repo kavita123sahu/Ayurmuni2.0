@@ -29,6 +29,7 @@ import { navigationRef } from '../navigation/navigationRef';
 import { getDetailBottomPadding } from '../constants/layout';
 import SectionHeader from '../components/SectionHeader';
 import { formatCancellationReasonLabel } from '../components/CancelAppointModal';
+import CommonModal from '../components/LogoutModal';
 
 const getNotificationImageSource = (image: unknown) => {
     if (!image) return null;
@@ -123,9 +124,13 @@ const FILTERS: { key: 'all' | 'unread' | 'read'; label: string }[] = [
 
 const TYPE_FILTERS: { key: string; label: string }[] = [
     { key: 'all', label: 'All types' },
-    { key: 'order', label: 'Orders' },
     { key: 'appointment', label: 'Appointments' },
-    { key: 'prescription', label: 'Follow-ups' },
+    { key: 'prescription', label: 'Prescriptions' },
+    { key: 'payment', label: 'Payments' },
+    { key: 'order', label: 'Orders' },
+    { key: 'product', label: 'Products' },
+    { key: 'approval', label: 'Approvals' },
+    { key: 'follow_up', label: 'Follow-ups' },
 ];
 
 const FilterTabs = ({
@@ -133,11 +138,13 @@ const FilterTabs = ({
     onChangeFilter,
     activeType,
     onChangeType,
+    unreadCount,
 }: {
     activeFilter: string;
     onChangeFilter: (key: any) => void;
     activeType: string;
     onChangeType: (key: any) => void;
+    unreadCount: number;
 }) => (
     <View style={styles.filtersWrap}>
         <View style={styles.filterTabsRow}>
@@ -155,6 +162,23 @@ const FilterTabs = ({
                     >
                         {f.label}
                     </Text>
+                    {f.key === 'unread' && unreadCount > 0 ? (
+                        <View
+                            style={[
+                                styles.unreadCountBadge,
+                                activeFilter === f.key && styles.unreadCountBadgeActive,
+                            ]}
+                        >
+                            <Text
+                                style={[
+                                    styles.unreadCountText,
+                                    activeFilter === f.key && styles.unreadCountTextActive,
+                                ]}
+                            >
+                                {unreadCount > 99 ? '99+' : unreadCount}
+                            </Text>
+                        </View>
+                    ) : null}
                 </TouchableOpacity>
             ))}
         </View>
@@ -192,16 +216,28 @@ const FilterTabs = ({
 const TYPE_ACCENT: Record<string, { bg: string; text: string; dot: string }> = {
     appointment: { bg: '#EEF2FF', text: '#4338CA', dot: '#6366F1' },
     prescription: { bg: '#F0FDF4', text: '#15803D', dot: '#22C55E' },
-    offer: { bg: '#FFF7ED', text: '#C2410C', dot: '#F97316' },
+    payment: { bg: '#ECFDF5', text: '#047857', dot: '#10B981' },
     order: { bg: '#EFF6FF', text: '#1D4ED8', dot: '#3B82F6' },
-    reminder: { bg: '#FDF4FF', text: '#7E22CE', dot: '#A855F7' },
+    product: { bg: '#F0FDFA', text: '#0F766E', dot: '#14B8A6' },
+    system: { bg: '#F1F5F9', text: '#334155', dot: '#64748B' },
+    promotion: { bg: '#FFF7ED', text: '#C2410C', dot: '#F97316' },
+    approval: { bg: '#FDF4FF', text: '#7E22CE', dot: '#A855F7' },
+    review: { bg: '#FFFBEB', text: '#B45309', dot: '#F59E0B' },
+    integration: { bg: '#F8FAFC', text: '#0F172A', dot: '#475569' },
+    follow_up: { bg: '#F5F3FF', text: '#6D28D9', dot: '#8B5CF6' },
     default: { bg: '#F1F5F9', text: '#475569', dot: '#94A3B8' },
 };
 
 const getTypeAccent = (type?: string) => {
-    const key = String(type ?? '').toLowerCase();
-    for (const k of Object.keys(TYPE_ACCENT)) {
-        if (k !== 'default' && key.includes(k)) return TYPE_ACCENT[k];
+    const key = String(type ?? '')
+        .toLowerCase()
+        .replace(/[\s-]+/g, '_');
+    if (TYPE_ACCENT[key]) return TYPE_ACCENT[key];
+    const ordered = Object.keys(TYPE_ACCENT)
+        .filter(k => k !== 'default')
+        .sort((a, b) => b.length - a.length);
+    for (const k of ordered) {
+        if (key.includes(k)) return TYPE_ACCENT[k];
     }
     return TYPE_ACCENT.default;
 };
@@ -230,7 +266,7 @@ const NotificationCard = ({
         !showJoinCall &&
         (apptStatus === 'cancelled' || apptStatus === 'completed' || !!item.appointmentId);
     const isUnread = !item.isRead;
-    const accent = getTypeAccent(item.notificationType ?? item.eventType);
+    const accent = getTypeAccent(item.type ?? item.notificationType ?? item.eventType);
 
     return (
         <TouchableOpacity
@@ -413,7 +449,7 @@ const NotificationDetailModal = ({
                                     style={[styles.modalMarkBtnText, !isUnread && styles.modalMarkBtnTextDisabled]}
                                     numberOfLines={1}
                                 >
-                                    {isUnread ? 'Mark as Read' : 'Already Read'}
+                                    {isUnread ? 'Mark as read' : 'Already read'}
                                 </Text>
                             </TouchableOpacity>
                         </View>
@@ -466,9 +502,11 @@ const NotificationsScreen = (props: any) => {
         loading,
         loadingMore,
         refreshing,
+        hasMore,
         loadMore,
         filter,
         typeFilter,
+        unreadCount,
         setFilter,
         setTypeFilter,
         markAsRead,
@@ -483,12 +521,11 @@ const NotificationsScreen = (props: any) => {
     const listBottomPad = getDetailBottomPadding(insets);
     const [selectedItem, setSelectedItem] = useState<NotificationItem | null>(null);
     const [modalVisible, setModalVisible] = useState(false);
+    const [clearConfirmVisible, setClearConfirmVisible] = useState(false);
 
     const openDetail = (item: NotificationItem) => {
-        // Mark read on tap, then show Read tab so it lands in the read section
         if (!item.isRead) {
             markAsRead?.(item.id);
-            setFilter?.('read');
         }
 
         const raw = item.rawData ?? item;
@@ -629,7 +666,13 @@ const NotificationsScreen = (props: any) => {
     };
 
     const handleClearAll = () => {
+        if (!(notifications?.length > 0)) return;
+        setClearConfirmVisible(true);
+    };
+
+    const confirmClearAll = () => {
         clearNotifications?.();
+        setClearConfirmVisible(false);
     };
 
     const handleViewAppointment = (item: NotificationItem) => {
@@ -742,20 +785,27 @@ const NotificationsScreen = (props: any) => {
                 }}
                 onRefresh={refreshNotifications}
                 refreshing={refreshing}
-                onEndReached={loadMore}
-                onEndReachedThreshold={0.5}
                 ListEmptyComponent={
                     !loading && !refreshing ? <EmptyState filter={filter} /> : null
                 }
                 ListFooterComponent={
-                    loadingMore ? (
-                        <View style={{ paddingVertical: 10 }}>
-                            <ActivityIndicator size="small" color="#0D614E" />
-                        </View>
-                    ) : loading && notifications.length === 0 ? (
+                    loading && notifications.length === 0 ? (
                         <View style={{ paddingVertical: 40 }}>
                             <ActivityIndicator size="small" color="#0D614E" />
                         </View>
+                    ) : hasMore && notifications.length > 0 ? (
+                        <TouchableOpacity
+                            onPress={loadMore}
+                            disabled={loadingMore}
+                            activeOpacity={0.8}
+                            style={styles.loadMoreBtn}
+                        >
+                            {loadingMore ? (
+                                <ActivityIndicator size="small" color="#0D614E" />
+                            ) : (
+                                <Text style={styles.loadMoreText}>Load more</Text>
+                            )}
+                        </TouchableOpacity>
                     ) : null
                 }
                 ListHeaderComponent={
@@ -764,6 +814,7 @@ const NotificationsScreen = (props: any) => {
                         onChangeFilter={setFilter}
                         activeType={typeFilter}
                         onChangeType={setTypeFilter}
+                        unreadCount={unreadCount}
                     />
                 }
             />
@@ -774,6 +825,17 @@ const NotificationsScreen = (props: any) => {
                 onClose={closeDetail}
                 onMarkRead={handleMarkRead}
                 onViewAppointment={handleViewAppointment}
+            />
+
+            <CommonModal
+                visible={clearConfirmVisible}
+                icon="🗑️"
+                title="Clear notifications?"
+                subtitle="This will remove all notifications from this list. This action cannot be undone."
+                cancelText="Cancel"
+                confirmText="Clear all"
+                onClose={() => setClearConfirmVisible(false)}
+                onConfirm={confirmClearAll}
             />
         </SafeAreaView>
     );
@@ -836,10 +898,32 @@ const styles = StyleSheet.create({
     },
     filterTab: {
         flex: 1,
+        flexDirection: 'row',
         paddingVertical: 8,
         borderRadius: 9,
         alignItems: 'center',
         justifyContent: 'center',
+        gap: 6,
+    },
+    unreadCountBadge: {
+        minWidth: 18,
+        height: 18,
+        paddingHorizontal: 5,
+        borderRadius: 9,
+        backgroundColor: '#0D614E',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    unreadCountBadgeActive: {
+        backgroundColor: '#E7F3EF',
+    },
+    unreadCountText: {
+        fontSize: 10,
+        color: '#FFFFFF',
+        fontFamily: Fonts.PoppinsSemiBold,
+    },
+    unreadCountTextActive: {
+        color: '#0D614E',
     },
     filterTabActive: {
         backgroundColor: '#fff',
@@ -882,6 +966,25 @@ const styles = StyleSheet.create({
     },
     typeChipTextActive: {
         color: '#fff',
+    },
+    loadMoreBtn: {
+        marginTop: 16,
+        marginBottom: 8,
+        alignSelf: 'center',
+        minWidth: 140,
+        paddingVertical: 10,
+        paddingHorizontal: 22,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: '#0D614E',
+        backgroundColor: '#FFFFFF',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    loadMoreText: {
+        fontSize: 13,
+        color: '#0D614E',
+        fontFamily: Fonts.PoppinsSemiBold,
     },
 
     /* ---------- Notification Card — lean list row ---------- */

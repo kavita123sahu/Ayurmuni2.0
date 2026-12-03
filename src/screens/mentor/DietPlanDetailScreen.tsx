@@ -48,15 +48,30 @@ import DietPlanActionPanel from '../../components/DietPlanActionPanel';
 import DietPlanCard from '../../components/DietPlanCard';
 import HydrationCard from '../../components/HydrationCard';
 import WaterGoalStartModal from '../../components/WaterGoalStartModal';
-import { formatRupee } from '../../utils/currencyUtils';
+import DietPaymentSheet from '../../components/DietPaymentSheet';
+import { useDietPurchase } from '../../hooks/useDietPurchase';
+import { RupeeAmount } from '../../utils/currencyUtils';
 import { showSuccessToast } from '../../config/Key';
-import { DIET_UI } from '../../constants/responsive';
+import { resolveDocumentAccess } from '../../payment/documentAccess';
+import { buildDietInvoiceDocument } from '../../documents/dietInvoice';
+import { createDocumentPdfBytes } from '../../documents/createInvoicePdf';
+import { downloadPdfToDevice } from '../../utils/fileDownloadUtils';
+import { getDietFeeQuote } from '../../services/DietPurchaseService';
+import { user_profile } from '../../services/ProfileServices';
+import { getPatientList } from '../../services/PatientServices';
+import { DIET_UI, SCREEN } from '../../constants/responsive';
 import { consumePendingDietPlanReview } from '../../utils/pendingDietPlanReview';
 import {
   hydrateReviewedDietPlans,
   markDietPlanAssignmentReviewed,
 } from '../../utils/reviewedDietPlans';
 import { styles } from './DietPlanDetailScreen.styles';
+
+const formatPlanLabel = (value?: string | null) =>
+  String(value || '')
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const MACRO_COLORS = {
   Carbs: '#1FA77A',
@@ -749,6 +764,94 @@ const DietPlanDetailScreen = (props: any) => {
     [selectPlan],
   );
 
+  const purchasePlanId = String(
+    selectedPlanId ||
+    planDetail?.diet_plan_id ||
+    planDetail?.id ||
+    '',
+  ).trim();
+  const purchasePlan = selectedSummary || planDetail;
+  const dietPurchase = useDietPurchase({
+    plan: purchasePlan,
+    planId: purchasePlanId,
+    status: listStatus || 'not_started',
+    startPlan,
+    onStarted: () => {
+      setBrowseDetailMode(false);
+      setSwitchConflict(null);
+    },
+    onConflict: payload => {
+      openActiveConflict(
+        'start',
+        {
+          name: payload.activeName,
+          patient_diet_plan_id: payload.activeId,
+          id: payload.activePlanId,
+        },
+        payload.catalogId,
+      );
+    },
+  });
+
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
+  const dietDocumentAccess = useMemo(
+    () =>
+      resolveDocumentAccess(purchasePlan, {
+        kind: 'diet',
+        amount: Number(
+          purchasePlan?.price ??
+          purchasePlan?.paid_price ??
+          purchasePlan?.amount ??
+          0,
+        ),
+      }),
+    [purchasePlan],
+  );
+
+  const downloadDietInvoice = useCallback(async () => {
+    if (!purchasePlanId || invoiceLoading) return;
+    setInvoiceLoading(true);
+    try {
+      const [quoteRes, profileRes, patientRes]: any[] = await Promise.all([
+        getDietFeeQuote(purchasePlanId),
+        user_profile().catch(() => null),
+        getPatientList().catch(() => null),
+      ]);
+      if (quoteRes?.success === false) {
+        throw new Error(quoteRes?.message || 'Could not load the invoice.');
+      }
+      const patientsRaw =
+        patientRes?.data?.results ||
+        patientRes?.data ||
+        patientRes?.results ||
+        patientRes ||
+        [];
+      const patients = Array.isArray(patientsRaw) ? patientsRaw : [];
+      const pdfBytes = await createDocumentPdfBytes(
+        buildDietInvoiceDocument({
+          quote: quoteRes?.data ?? quoteRes,
+          plan: purchasePlan,
+          profile: profileRes?.data ?? profileRes,
+          patients,
+        }),
+      );
+      const stem = String(
+        purchasePlan?.title || purchasePlan?.name || purchasePlanId,
+      ).replace(/[^a-zA-Z0-9._-]/g, '_');
+      await downloadPdfToDevice({
+        fileName: `Diet_Invoice_${stem}.pdf`,
+        pdfBytes,
+      });
+    } catch (error: any) {
+      showSuccessToast(
+        error?.message || 'Could not download the invoice.',
+        'error',
+      );
+    } finally {
+      setInvoiceLoading(false);
+    }
+  }, [purchasePlanId, invoiceLoading, purchasePlan]);
+
   const onPlanCardPress = useCallback(
     (item: any) => {
       const planId = String(item?.id || '').trim();
@@ -823,50 +926,37 @@ const DietPlanDetailScreen = (props: any) => {
       const pending = pendingStartRef.current;
       pendingStartRef.current = null;
       setStartWaterModalVisible(false);
+      const options = { daily_water_intake_goal: goalMl };
 
       if (pending?.mode === 'switch' && pending.activeId && pending.catalogId) {
-        const ok = await pauseActiveAndStart(
-          pending.activeId,
-          pending.catalogId,
-          goalMl,
+        const activeId = pending.activeId;
+        const catalogId = pending.catalogId;
+        const result = await dietPurchase.begin(
+          options,
+          async (_id, opts) => {
+            const ok = await pauseActiveAndStart(
+              activeId,
+              catalogId,
+              opts?.daily_water_intake_goal ?? goalMl,
+            );
+            return ok;
+          },
         );
-        if (ok) {
-          setSwitchConflict(null);
-          setBrowseDetailMode(false);
+        if (result === true || result === 'payment') {
+          if (result === true) {
+            setSwitchConflict(null);
+            setBrowseDetailMode(false);
+          }
         }
         return;
       }
 
-      const catalogId = String(
-        pending?.catalogId ||
-        selectedPlanId ||
-        planDetail?.diet_plan_id ||
-        planDetail?.id ||
-        '',
-      );
-      const result = await startPlan(catalogId, {
-        daily_water_intake_goal: goalMl,
-      });
-      if (result && typeof result === 'object' && result.conflict === true) {
-        openActiveConflict(
-          'start',
-          result.activePlan || activePlan,
-          catalogId,
-        );
-        return;
-      }
+      const result = await dietPurchase.begin(options);
       if (result === true) {
         setBrowseDetailMode(false);
       }
     },
-    [
-      pauseActiveAndStart,
-      startPlan,
-      selectedPlanId,
-      planDetail,
-      activePlan,
-      openActiveConflict,
-    ],
+    [pauseActiveAndStart, dietPurchase],
   );
 
   const onConfirmSwitchPlan = useCallback(async () => {
@@ -1127,10 +1217,23 @@ const DietPlanDetailScreen = (props: any) => {
     return selectedSummary?.short_description || '—';
   }, [selectedSummary, planDetail]);
 
-  const priceLabel =
-    selectedSummary?.is_paid === false || Number(selectedSummary?.price) === 0
-      ? 'Free'
-      : formatRupee(selectedSummary?.price ?? 0);
+  const detailPriceValue = Number(
+    planDetail?.price ?? selectedSummary?.price ?? 0,
+  );
+  const isDetailFree =
+    planDetail?.is_paid === false ||
+    selectedSummary?.is_paid === false ||
+    !Number.isFinite(detailPriceValue) ||
+    detailPriceValue === 0;
+  const prakritiLabel = formatPlanLabel(
+    selectedSummary?.prakriti || planDetail?.prakriti,
+  );
+  const seasonLabel = formatPlanLabel(
+    selectedSummary?.season || planDetail?.season,
+  );
+  const focusLabel = formatPlanLabel(
+    diseaseText && diseaseText !== '—' ? diseaseText : '',
+  );
 
   const detailRatingLabel = useMemo(
     () => getDietPlanRatingLabel(planDetail || selectedSummary),
@@ -1579,28 +1682,6 @@ const DietPlanDetailScreen = (props: any) => {
             </View>
 
             <View style={styles.detailCard}>
-              <View style={styles.detailTagRow}>
-                {!!(selectedSummary?.prakriti || planDetail?.prakriti) && (
-                  <View style={styles.detailTag}>
-                    <Text style={styles.detailTagText}>
-                      {selectedSummary?.prakriti || planDetail?.prakriti}
-                    </Text>
-                  </View>
-                )}
-                {!!(selectedSummary?.season || planDetail?.season) && (
-                  <View style={styles.detailTag}>
-                    <Text style={styles.detailTagText}>
-                      {selectedSummary?.season || planDetail?.season}
-                    </Text>
-                  </View>
-                )}
-                <View style={[styles.detailTag, styles.detailPriceTag]}>
-                  <Text style={[styles.detailTagText, styles.detailPriceText]}>
-                    {priceLabel}
-                  </Text>
-                </View>
-              </View>
-
               <Text style={styles.detailTitle}>
                 {selectedSummary?.name || planDetail?.name}
               </Text>
@@ -1609,10 +1690,9 @@ const DietPlanDetailScreen = (props: any) => {
                 <View style={styles.detailRatingRow}>
                   <View style={styles.detailRatingBadge}>
                     <TablerIcon
-                      name="star"
+                      name="star-filled"
                       size={14}
-                      color="#F59E0B"
-                      strokeWidth={2}
+                      color="#E0A106"
                     />
                     <Text style={styles.detailRatingValue}>
                       {detailRatingLabel}
@@ -1621,25 +1701,44 @@ const DietPlanDetailScreen = (props: any) => {
                 </View>
               ) : null}
 
-              {!!diseaseText && diseaseText !== '—' && (
-                <Text style={styles.detailFocus}>Focus: {diseaseText}</Text>
-              )}
+              <View style={styles.detailPriceBlock}>
+                <View style={styles.detailPriceCopy}>
+                  <Text style={styles.detailPriceCaption}>
+                    {isDetailFree ? 'Included' : 'Plan price'}
+                  </Text>
+                  {isDetailFree ? (
+                    <Text style={styles.detailPriceAmount}>Free</Text>
+                  ) : (
+                    <RupeeAmount
+                      value={detailPriceValue}
+                      style={styles.detailPriceAmount}
+                    />
+                  )}
+                </View>
+                <Text style={styles.detailPriceNote}>
+                  {isDetailFree ? 'No payment needed' : 'One-time payment'}
+                </Text>
+              </View>
 
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Prakriti</Text>
-                <Text style={styles.detailValue}>
-                  {selectedSummary?.prakriti || planDetail?.prakriti || '—'}
-                </Text>
-              </View>
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Season</Text>
-                <Text style={styles.detailValue}>
-                  {selectedSummary?.season || planDetail?.season || '—'}
-                </Text>
-              </View>
-              <View style={[styles.detailRow, { borderBottomWidth: 0 }]}>
-                <Text style={styles.detailLabel}>Health focus</Text>
-                <Text style={styles.detailValue}>{diseaseText}</Text>
+              <View style={styles.detailFacts}>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Prakriti</Text>
+                  <Text style={styles.detailValue}>
+                    {prakritiLabel || '—'}
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Season</Text>
+                  <Text style={styles.detailValue}>
+                    {seasonLabel || '—'}
+                  </Text>
+                </View>
+                <View style={[styles.detailRow, styles.detailRowLast]}>
+                  <Text style={styles.detailLabel}>Health focus</Text>
+                  <Text style={styles.detailValue}>
+                    {focusLabel || '—'}
+                  </Text>
+                </View>
               </View>
             </View>
 
@@ -1715,6 +1814,12 @@ const DietPlanDetailScreen = (props: any) => {
                   loading={updatingStatus}
                   canComplete={false}
                   onRepeat={onRepeatPress}
+                  onInvoice={
+                    dietDocumentAccess.showInvoice
+                      ? downloadDietInvoice
+                      : undefined
+                  }
+                  invoiceLoading={invoiceLoading}
                 />
 
                 {activePlan &&
@@ -1752,6 +1857,12 @@ const DietPlanDetailScreen = (props: any) => {
                   loading={updatingStatus || starting}
                   canComplete={false}
                   onStartAgain={onStartPress}
+                  onInvoice={
+                    dietDocumentAccess.showInvoice
+                      ? downloadDietInvoice
+                      : undefined
+                  }
+                  invoiceLoading={invoiceLoading}
                 />
                 <Text style={styles.startHint}>
                   Stopped plans can’t use Repeat. Start again to begin a new
@@ -1770,24 +1881,57 @@ const DietPlanDetailScreen = (props: any) => {
                 <TouchableOpacity
                   style={styles.startBtn}
                   onPress={onStartPress}
-                  disabled={starting || updatingStatus}
+                  disabled={starting || updatingStatus || dietPurchase.busy}
                   activeOpacity={0.9}
                 >
-                  {starting || updatingStatus ? (
+                  {starting || updatingStatus || dietPurchase.busy ? (
                     <ActivityIndicator color="#fff" />
                   ) : (
                     <Text style={styles.startBtnText}>
                       {activePlan &&
                         String(activePlan.id) !== String(selectedPlanId)
                         ? 'Pause active & start'
-                        : 'Start plan'}
+                        : dietPurchase.requiresPayment
+                          ? 'Buy & start'
+                          : 'Start plan'}
                     </Text>
                   )}
                 </TouchableOpacity>
+                {dietDocumentAccess.showInvoice ? (
+                  <TouchableOpacity
+                    style={[
+                      styles.startBtn,
+                      {
+                        backgroundColor: '#F8FBFA',
+                        borderWidth: 1,
+                        borderColor: '#D7E8E1',
+                        marginTop: 10,
+                      },
+                    ]}
+                    onPress={downloadDietInvoice}
+                    disabled={invoiceLoading}
+                    activeOpacity={0.9}
+                  >
+                    {invoiceLoading ? (
+                      <ActivityIndicator color={Colors.primaryColor} />
+                    ) : (
+                      <Text
+                        style={[
+                          styles.startBtnText,
+                          { color: Colors.primaryColor },
+                        ]}
+                      >
+                        Download invoice
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                ) : null}
                 <Text style={styles.startHint}>
                   {activePlan && String(activePlan.id) !== String(selectedPlanId)
                     ? `"${activePlan.name}" is active now. Tap above to pause it and start this plan — only one diet can be active.`
-                    : 'After starting, you’ll track today’s meals and nutrition from this plan.'}
+                    : dietPurchase.requiresPayment
+                      ? 'Pay once with Cashfree, then this plan starts and you can track meals.'
+                      : 'After starting, you’ll track today’s meals and nutrition from this plan.'}
                 </Text>
               </>
             ) : (
@@ -1812,6 +1956,12 @@ const DietPlanDetailScreen = (props: any) => {
                   onResume={listStatus === 'paused' ? onResumePress : undefined}
                   onStop={listStatus === 'active' ? onStopPress : undefined}
                   onReset={listStatus === 'active' ? onResetPress : undefined}
+                  onInvoice={
+                    dietDocumentAccess.showInvoice
+                      ? downloadDietInvoice
+                      : undefined
+                  }
+                  invoiceLoading={invoiceLoading}
                 />
               </View>
             )}
@@ -1881,13 +2031,18 @@ const DietPlanDetailScreen = (props: any) => {
         <WaterGoalStartModal
           visible={startWaterModalVisible}
           planName={selectedSummary?.name || planDetail?.name}
-          loading={starting || updatingStatus}
+          loading={starting || updatingStatus || dietPurchase.busy}
           onClose={() => {
-            if (starting || updatingStatus) return;
+            if (starting || updatingStatus || dietPurchase.busy) return;
             pendingStartRef.current = null;
             setStartWaterModalVisible(false);
           }}
           onConfirm={executeStartWithWaterGoal}
+        />
+        <DietPaymentSheet
+          review={dietPurchase.review}
+          onPay={dietPurchase.pay}
+          onClose={dietPurchase.closeReview}
         />
       </SafeAreaView>
     );
@@ -2221,6 +2376,12 @@ const DietPlanDetailScreen = (props: any) => {
                 onComplete={
                   listStatus === 'active' ? onCompletePlan : undefined
                 }
+                onInvoice={
+                  dietDocumentAccess.showInvoice
+                    ? downloadDietInvoice
+                    : undefined
+                }
+                invoiceLoading={invoiceLoading}
               />
             </View>
           ) : null}

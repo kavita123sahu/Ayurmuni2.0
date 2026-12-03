@@ -161,7 +161,7 @@ const MentorProfile = (props: any) => {
 
             <Header
                 title="Mentor Profile"
-                subtitle="Find best doctor"
+                subtitle="Find the best doctor"
                 onBack={() => { props.navigation.goBack() }}
             />
 

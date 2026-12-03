@@ -80,6 +80,7 @@ import {
   getHomeHeaderTotalHeight,
   getScreenBottomPadding,
   HOME_CATEGORY_GAP,
+  HOME_HEADER_SEARCH_GAP,
   HOME_SECTION_GAP,
   getScreenPaddingH,
   getHorizontalScrollBleedStyle,
@@ -345,10 +346,10 @@ const HomePage: React.FC = (props: any) => {
 
     const profileKey = String(
       customerData?.active_patient_id ||
-        customerData?.patient_id ||
-        customerData?.id ||
-        customerData?.user_id ||
-        '',
+      customerData?.patient_id ||
+      customerData?.id ||
+      customerData?.user_id ||
+      '',
     ).trim();
     if (profileKey && profileKey !== lastAssessmentProfileKey) {
       lastAssessmentProfileKey = profileKey;
@@ -474,7 +475,7 @@ const HomePage: React.FC = (props: any) => {
       items.push({ title: 'Diet & Yoga', icon: '🥗' });
     } else {
       if (!dietProducts?.length) {
-        items.push({ title: 'Diet plans', icon: '🥗' });
+        items.push({ title: 'Diet Plans', icon: '🥗' });
       }
       if (!YogaSession?.length) {
         items.push({ title: 'Yoga', icon: '🧘' });
@@ -519,7 +520,7 @@ const HomePage: React.FC = (props: any) => {
 
         <Animated.View style={[styles.searchDock, searchBarAnimatedStyle]}>
           <SearchBar
-            placeholder="Search doctors, medicine and products..."
+            placeholder="Search doctors, medicines and products..."
             onPress={handleSearchPress}
             // showMicIcon
             // onMicPress={handleSearchPress}
@@ -585,7 +586,7 @@ const HomePage: React.FC = (props: any) => {
                   home
                   title="Health Concerns"
                   actionText={
-                    safeHealthConcerns.length > 1 ? 'View all' : ''
+                    safeHealthConcerns.length > 1 ? 'View All' : ''
                   }
                   onPress={() => {
                     const stackNav =
@@ -654,7 +655,7 @@ const HomePage: React.FC = (props: any) => {
                 <SectionHeader
                   home
                   title="Visited Doctors"
-                  actionText={visitedDoctors.length > 1 ? 'View all' : ''}
+                  actionText={visitedDoctors.length > 1 ? 'View All' : ''}
                   onPress={() => {
                     const stackNav =
                       props.navigation.getParent?.() || props.navigation;
@@ -702,7 +703,7 @@ const HomePage: React.FC = (props: any) => {
                 <SectionHeader
                   home
                   title={doctorSectionTitle}
-                  actionText={(SuggestDoctor?.length ?? 0) > 1 ? 'View all' : ''}
+                  actionText={(SuggestDoctor?.length ?? 0) > 1 ? 'View All' : ''}
                   onPress={() =>
                     props.navigation.navigate('AllDoctors', {
                       all: true,
@@ -738,7 +739,7 @@ const HomePage: React.FC = (props: any) => {
                 <SectionHeader
                   home
                   title={medicineSectionTitle}
-                  actionText={medicineProducts.length > 1 ? 'View all' : ''}
+                  actionText={medicineProducts.length > 1 ? 'View All' : ''}
                   onPress={handleViewAllMedicines}
                 />
                 <TopSellingList
@@ -763,7 +764,7 @@ const HomePage: React.FC = (props: any) => {
                 <SectionHeader
                   home
                   title={productSectionTitle}
-                  actionText={storeProducts.length > 1 ? 'View all' : ''}
+                  actionText={storeProducts.length > 1 ? 'View All' : ''}
                   onPress={handleViewAllProducts}
                 />
                 <TopSellingList
@@ -810,30 +811,12 @@ const HomePage: React.FC = (props: any) => {
               }
             />
 
-            {(YogaSession?.length ?? 0) > 0 && (
-              <View style={styles.homeSection}>
-                <SectionHeader
-                  home
-                  title={yogaSectionTitle}
-                  actionText={(YogaSession?.length ?? 0) > 1 ? 'View all' : ''}
-                  onPress={() =>
-                    props.navigation.navigate('YogaScreen', { viewAll: true })
-                  }
-                />
-                <SuggestedCard
-                  data={Array.isArray(YogaSession) ? YogaSession : []}
-                  navigation={props.navigation}
-                  home
-                />
-              </View>
-            )}
-
             {dietProducts?.length > 0 ? (
               <View style={styles.homeSection}>
                 <SectionHeader
                   home
                   title={dietSectionTitle}
-                  actionText={'View all'}
+                  actionText={'View All'}
                   onPress={() =>
                     props.navigation.navigate('DietScreen', {
                       listType: 'all',
@@ -849,11 +832,31 @@ const HomePage: React.FC = (props: any) => {
               </View>
             ) : null}
 
+            {(YogaSession?.length ?? 0) > 0 && (
+              <View style={styles.homeSection}>
+                <SectionHeader
+                  home
+                  title={yogaSectionTitle}
+                  actionText={(YogaSession?.length ?? 0) > 1 ? 'View All' : ''}
+                  onPress={() =>
+                    props.navigation.navigate('YogaScreen', { viewAll: true })
+                  }
+                />
+                <SuggestedCard
+                  data={Array.isArray(YogaSession) ? YogaSession : []}
+                  navigation={props.navigation}
+                  home
+                />
+              </View>
+            )}
+
+
+
             {/* <View style={styles.homeSection}>
               <SectionHeader
                 home
                 title="Lab"
-                actionText="View all"
+                actionText="View All"
                 onPress={() => {
                   const stackNav =
                     props.navigation.getParent?.() || props.navigation;
@@ -875,7 +878,7 @@ const HomePage: React.FC = (props: any) => {
             </View> */}
 
             <View style={styles.homeSection}>
-              {/* <SectionHeader home title="Panchakarma" actionText="View all" />
+              {/* <SectionHeader home title="Panchakarma" actionText="View All" />
               <PanchakarmaSection /> */}
               <AyurmuniBrandShade />
             </View>
@@ -983,7 +986,8 @@ const styles = StyleSheet.create({
   sections: {
     alignSelf: 'stretch',
     gap: HOME_SECTION_GAP,
-    paddingBottom: 4,
+    paddingTop: 4,
+    paddingBottom: 8,
   },
   bannerSection: {
     ...getHorizontalScrollBleedStyle(getScreenPaddingH()),
@@ -1001,11 +1005,11 @@ const styles = StyleSheet.create({
   },
   comingSoonStrip: {
     backgroundColor: '#F3F7F5',
-    borderRadius: 14,
+    borderRadius: 12,
     justifyContent: 'center',
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: '#D7E8E1',
-    paddingHorizontal: -0,
+    paddingHorizontal: 10,
     paddingVertical: 10,
     alignItems: 'center',
   },
@@ -1017,6 +1021,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     textAlign: 'center',
     width: '100%',
+    includeFontPadding: false,
   },
   comingSoonChips: {
     flexDirection: 'row',
@@ -1032,7 +1037,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: '#E2E8F0',
     borderRadius: 999,
     paddingVertical: 6,
@@ -1048,6 +1053,7 @@ const styles = StyleSheet.create({
     color: '#334155',
     fontFamily: Fonts.PoppinsMedium,
     maxWidth: 110,
+    includeFontPadding: false,
   },
   comingSoonChipBadge: {
     backgroundColor: '#ECFDF5',
@@ -1059,6 +1065,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   appointmentLoadMore: {
     justifyContent: 'center',
@@ -1077,25 +1084,21 @@ const styles = StyleSheet.create({
     borderBottomColor: '#E2E8F0',
     overflow: 'visible',
     justifyContent: 'flex-start',
-    marginBottom: 4,
   },
   categoryDock: {
     ...getHorizontalScrollBleedStyle(),
+    marginTop: HOME_HEADER_SEARCH_GAP,
   },
   searchDock: {
     width: '100%',
+    marginTop: HOME_CATEGORY_GAP,
   },
   homeSearchBar: {
     height: 44,
     backgroundColor: '#FFFFFF',
-    borderColor: '#CBD5E1',
-    borderWidth: 1.5,
+    borderColor: '#E2E8E6',
+    borderWidth: 1,
     borderRadius: 12,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
   },
   containerprakriti: {
     flexDirection: 'row',

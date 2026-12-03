@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
-  Image,
   Animated,
   Easing,
   BackHandler,
@@ -18,7 +17,7 @@ import { MaterialIcons } from '../../common/Vector';
 import { useVideoCall, VideoCallParams } from '../../context/VideoCallContext';
 import { popVideoCallAndGoToAppointments } from '../../navigation/navigationUtils';
 import CallTimeWarning from '../../components/CallTimeWarning';
-import BackIconButton from '../../components/BackIconButton';
+import DoctorAvatar from '../../components/DoctorAvatar';
 
 const PatientVideoCallScreen: React.FC = () => {
   const route = useRoute();
@@ -39,7 +38,6 @@ const PatientVideoCallScreen: React.FC = () => {
     isLocalViewBig,
     callSeconds,
     displayName,
-    initials,
     otherPartyImage,
     startCall,
     minimizeCall,
@@ -150,30 +148,12 @@ const PatientVideoCallScreen: React.FC = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <BackIconButton
-          style={styles.backBtn}
-          iconStyle={styles.backIcon}
-          onPress={() => {
-            if (viewMode === 'fullscreen' && isJoined) {
-              minimizeCall();
-              requestAnimationFrame(() => {
-                // @ts-ignore
-                if (navigation.canGoBack?.()) {
-                  navigation.goBack();
-                }
-              });
-              return;
-            }
-            leaveCallAndGoToAppointments();
-          }}
+        <DoctorAvatar
+          uri={otherPartyImage}
+          size={46}
+          shape="circle"
+          style={styles.headerAvatar}
         />
-        {otherPartyImage ? (
-          <Image source={{ uri: otherPartyImage }} style={styles.headerAvatar} />
-        ) : (
-          <View style={styles.headerAvatarFallback}>
-            <Text style={styles.headerAvatarInitials}>{initials || '?'}</Text>
-          </View>
-        )}
         <View style={styles.headerTextBlock}>
           <Text style={styles.headerName} numberOfLines={1}>
             {displayName}
@@ -236,13 +216,12 @@ const PatientVideoCallScreen: React.FC = () => {
                   { transform: [{ scale: pulseScale }], opacity: pulseOpacity },
                 ]}
               />
-              {otherPartyImage ? (
-                <Image source={{ uri: otherPartyImage }} style={styles.pulseAvatar} />
-              ) : (
-                <View style={styles.pulseAvatarFallback}>
-                  <Text style={styles.pulseAvatarInitials}>{initials || '?'}</Text>
-                </View>
-              )}
+              <DoctorAvatar
+                uri={otherPartyImage}
+                size={88}
+                shape="circle"
+                style={styles.pulseAvatar}
+              />
             </View>
             <Text style={styles.loadingText}>
               {!isJoined
@@ -368,22 +347,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#17171d',
     borderRadius: 16,
     padding: 10,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 6,
-    backgroundColor: '#2a2a33',
-    overflow: 'hidden',
-  },
-  backIcon: {
-    width: 28,
-    height: 28,
-    tintColor: '#FFFFFF',
-    resizeMode: 'contain',
   },
   headerAvatar: {
     width: 46,

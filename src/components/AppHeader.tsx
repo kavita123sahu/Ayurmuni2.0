@@ -12,6 +12,7 @@ import TablerIcon, { TablerIconName } from './TablerIcon';
 import BackIconButton from './BackIconButton';
 import CartBadge from './CartBadge';
 import { useCartCount } from '../hooks/Cart';
+import { navigateToMyCart } from '../navigation/productNavigation';
 
 type Props = {
   title: string;
@@ -50,7 +51,6 @@ const AppHeader: React.FC<Props> = ({
 }) => {
   const navigation = useNavigation<any>();
   const cartCount = useCartCount();
-  const stackNavigation = navigation.getParent?.() || navigation;
 
   const hasRightActions = Boolean(
     onSearchPress || rightIconName || secondaryRightIconName || showCart,
@@ -106,7 +106,7 @@ const AppHeader: React.FC<Props> = ({
             ) : null}
             {showCart ? (
               <TouchableOpacity
-                onPress={() => stackNavigation.navigate('MyCart')}
+                onPress={() => navigateToMyCart(navigation)}
                 style={styles.iconBox}
                 activeOpacity={0.75}
               >

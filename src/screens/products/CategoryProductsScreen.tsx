@@ -931,7 +931,7 @@ const CategoryProductsScreen = (props: any) => {
 
   const handleCartUpdate = useCallback(
     async (item: any, newQty: number) => {
-      if (!(await requireAuth('Please login to add items to cart'))) return;
+      if (!(await requireAuth('Please log in to add items to cart'))) return;
       const variantId = String(item?.variant_id);
       if (!variantId) return;
       const currentQty = Number(variantQuantities[variantId] ?? 0);

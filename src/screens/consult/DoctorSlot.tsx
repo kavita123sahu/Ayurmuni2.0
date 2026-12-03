@@ -5,7 +5,6 @@ import {
     StyleSheet,
     TouchableOpacity,
     ScrollView,
-    Image,
     TextInput,
     StatusBar,
     Dimensions,
@@ -38,7 +37,6 @@ import { requireAuth } from '../../services/guestAuth';
 import UploadRecordModal from '../../components/UploadRecordModal';
 import AppHeader from '../../components/AppHeader';
 import { showSuccessToast } from '../../config/Key';
-import { readGlobalConsultationFee, resolveConsultationFee } from '../../utils/doctorUtils';
 import { resolveDoctorProfileImageUri } from '../../utils/doctorUtils';
 import { RupeeAmount } from '../../utils/currencyUtils';
 import {
@@ -48,6 +46,7 @@ import {
     isDietitian,
 } from '../../utils/doctorUtils';
 import DietitianBadge from '../../components/DietitianBadge';
+import DoctorAvatar from '../../components/DoctorAvatar';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = Math.min(64, Math.max(54, Math.floor(SCREEN_WIDTH * 0.135)));
@@ -333,7 +332,7 @@ const DoctorSlot = (props: any) => {
     ]);
 
     const handleContinue = async () => {
-        if (!(await requireAuth('Please login to book a consultation'))) return;
+        if (!(await requireAuth('Please log in to book a consultation'))) return;
         if (!selectedSlot?.id) return;
 
         if (!isSlotBookable(selectedSlot)) {
@@ -392,23 +391,21 @@ const DoctorSlot = (props: any) => {
     const isFollowUpBooking =
         doctorDetails?.is_follow_up === true || followupRemaining > 0;
 
-    const consultFee = isFollowUpBooking
-        ? Number(
-              doctorDetails?.followup_fee ??
-                  doctorDetails?.follow_up_fee ??
-                  doctor?.followup_fee ??
-                  doctor?.follow_up_fee ??
-                  0,
-          ) || 0
-        : readGlobalConsultationFee(slotsData) ??
-          readGlobalConsultationFee(doctorDetailData) ??
-          readGlobalConsultationFee(doctor) ??
-          readGlobalConsultationFee(doctorDetails) ??
-          resolveConsultationFee(slotsData) ??
-          resolveConsultationFee(doctor) ??
-          resolveConsultationFee(doctorDetails) ??
-          selectedSlot?.amount ??
-          0;
+    const consultFee = useMemo(() => {
+        if (!selectedSlot) return 0;
+        const liveSlot = (slotsData?.slots || []).find(
+            (slot: any) => String(slot?.id) === String(selectedSlot?.id),
+        );
+        const source = liveSlot || selectedSlot;
+        const raw =
+            source?.amount ??
+            source?.price ??
+            source?.slot_fee ??
+            source?.fee ??
+            source?.consultation_fee;
+        const amount = Number(raw);
+        return Number.isFinite(amount) ? amount : 0;
+    }, [selectedSlot, slotsData]);
 
     const canContinue =
         !loadingSlots &&
@@ -455,21 +452,12 @@ const DoctorSlot = (props: any) => {
                     >
                         <View style={styles.heroRow}>
                             <View style={styles.avatarWrap}>
-                                {profileImageUri ? (
-                                    <Image
-                                        source={{ uri: profileImageUri }}
-                                        style={styles.avatar}
-                                    />
-                                ) : (
-                                    <View style={styles.avatarFallback}>
-                                        <Text style={styles.avatarLetter}>
-                                            {(doctorName || 'D')
-                                              .trim()
-                                              .charAt(0)
-                                              .toUpperCase() || 'D'}
-                                        </Text>
-                                    </View>
-                                )}
+                                <DoctorAvatar
+                                    uri={profileImageUri}
+                                    fill
+                                    shape="rounded"
+                                    borderRadius={14}
+                                />
                                 {isVerified ? (
                                     <View style={styles.verifiedDot}>
                                         <TablerIcon

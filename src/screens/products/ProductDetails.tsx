@@ -22,6 +22,7 @@ import { requireAuth } from '../../services/guestAuth';
 import { showSuccessToast } from '../../config/Key';
 import { Colors } from '../../common/Colors';
 import { handleShareAction } from '../../hooks/DownloadFuction';
+import { navigateToMyCart } from '../../navigation/productNavigation';
 import { getProductShareMessage } from '../../utils/shareMessage';
 import { ProductDetailShimmer } from '../../simmerScreen/ShimmerHook';
 import TablerIcon from '../../components/TablerIcon';
@@ -154,8 +155,19 @@ const DETAIL_SHEET_META: Record<
     info: { title: 'Product Information', icon: 'clipboard-list' },
     benefits: { title: 'Benefits', icon: 'circle-check' },
     composition: { title: 'Composition', icon: 'ingredient' },
-    howToUse: { title: 'How To Use', icon: 'list' },
+    howToUse: { title: 'How to Use', icon: 'list' },
     safety: { title: 'Safety Information', icon: 'shield' },
+};
+
+const formatExpireAt = (value?: string | null) => {
+    const raw = String(value ?? '').trim();
+    if (!raw) return '';
+    const date = new Date(raw.includes('T') ? raw : `${raw.slice(0, 10)}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return raw;
+    return date.toLocaleDateString('en-IN', {
+        month: 'short',
+        year: 'numeric',
+    });
 };
 
 const ProductDetails = (props: any) => {
@@ -378,10 +390,10 @@ const ProductDetails = (props: any) => {
     const handleAddToCart = useCallback(
         async (goToCart = false) => {
             if (inCart) {
-                if (goToCart) props.navigation.navigate('MyCart');
+                if (goToCart) navigateToMyCart(props.navigation);
                 return;
             }
-            if (!(await requireAuth('Please login to add items to cart'))) return;
+            if (!(await requireAuth('Please log in to add items to cart'))) return;
             if (!canAddProductWithoutPrescription(productForRx)) return;
 
             if (activeVariant?.id && coverImageUri) {
@@ -393,7 +405,7 @@ const ProductDetails = (props: any) => {
             setPendingCta(null);
 
             if (success && goToCart) {
-                props.navigation.navigate('MyCart');
+                navigateToMyCart(props.navigation);
             }
         },
         [
@@ -408,7 +420,7 @@ const ProductDetails = (props: any) => {
 
     const handleToggleWishlist = async () => {
         if (wishlistBusy) return;
-        if (!(await requireAuth('Please login to save wishlist items'))) return;
+        if (!(await requireAuth('Please log in to save wishlist items'))) return;
 
         const variantId = String(
             selectedVariant?.id ??
@@ -575,7 +587,7 @@ const ProductDetails = (props: any) => {
                 },
                 {
                     key: 'howToUse',
-                    label: 'How To Use',
+                    label: 'How to Use',
                     preview: ProductData?.how_to_use,
                     show: Boolean(ProductData?.how_to_use),
                 },
@@ -997,6 +1009,19 @@ const ProductDetails = (props: any) => {
                                 : selectedVariant?.is_returnable ? 'Easy returns' : 'Non-returnable'}
                         </Text>
                     </View>
+                    {!!formatExpireAt((selectedVariant || activeVariant)?.expire_at) ? (
+                        <>
+                            <View style={styles.trustDivider} />
+                            <View style={styles.trustItem}>
+                                <View style={[styles.trustIcon, { backgroundColor: '#FFF1F2' }]}>
+                                    <TablerIcon name="calendar" size={15} color="#BE123C" />
+                                </View>
+                                <Text style={styles.trustText} numberOfLines={2}>
+                                    {`Expire at\n${formatExpireAt((selectedVariant || activeVariant)?.expire_at)}`}
+                                </Text>
+                            </View>
+                        </>
+                    ) : null}
                 </View>
 
                 {(highlightLines.length > 0 || !!fullDescription) && (
@@ -1049,7 +1074,7 @@ const ProductDetails = (props: any) => {
                     <View style={styles.card}>
                         <View style={styles.detailsHead}>
                             <View style={{ flex: 1 }}>
-                                <Text style={styles.detailsTitle}>Product details</Text>
+                                <Text style={styles.detailsTitle}>Product Details</Text>
                                 <Text style={styles.detailsSub}>
                                     {specItems.length > 0
                                         ? `${specItems.length} specifications`
@@ -1142,7 +1167,7 @@ const ProductDetails = (props: any) => {
                             reviews={ReviewAll}
                             entityType="product"
                             variantId={String(varientID || '')}
-                            title="Ratings & reviews"
+                            title="Ratings & Reviews"
                         />
                     </View>
                 ) : null}

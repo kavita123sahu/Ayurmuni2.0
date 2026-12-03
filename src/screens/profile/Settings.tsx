@@ -86,7 +86,7 @@ const SettingsScreen = (props: any) => {
             screen: 'PatientDetails',
           },
           {
-            title: 'Saved Address',
+            title: 'Saved Addresses',
             subtitle: 'Delivery locations',
             iconName: 'map-pin',
             type: 'arrow',
@@ -355,7 +355,7 @@ const SettingsScreen = (props: any) => {
         <CommonModal
           visible={deleteAccountVisible}
           icon="🗑️"
-          title="Delete account"
+          title="Delete Account"
           subtitle={`This will permanently delete your account. Your appointments, orders, and patient records will remain retrievable for ${deleteRetentionDays} days.`}
           cancelText="Cancel"
           confirmText={deleteAccountLoading ? 'Deleting...' : 'Delete'}

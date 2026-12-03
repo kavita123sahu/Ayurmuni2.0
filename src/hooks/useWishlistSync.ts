@@ -141,7 +141,7 @@ export async function toggleWishlistItem(item: {
   is_wishlist_item?: boolean;
   [key: string]: any;
 }): Promise<ToggleWishlistResult> {
-  if (!(await requireAuth('Please login to save wishlist items'))) {
+  if (!(await requireAuth('Please log in to save wishlist items'))) {
     return 'auth';
   }
 

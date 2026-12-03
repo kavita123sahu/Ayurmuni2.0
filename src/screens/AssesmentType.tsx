@@ -308,9 +308,8 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsMedium,
   },
   heroTitle: {
-    alignSelf: 'stretch',
     fontSize: scale(26),
-    lineHeight: scale(32),
+    lineHeight: scale(34),
     color: '#FFFFFF',
     fontFamily: Fonts.PoppinsSemiBold,
   },

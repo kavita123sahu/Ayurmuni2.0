@@ -70,23 +70,41 @@ const WaterIntakeModal = ({
     return groups;
   }, [literCount, totalGlasses]);
 
-  const applyIntake = (nextMl: number) => {
-    const next = Math.max(0, Math.min(nextMl, waterGoalMl));
-    setDraftMl(next);
-    onSetIntake(next);
+  // Draft only — API submit happens on Done, not on each +/- / glass tap
+  const applyDraft = (nextMl: number) => {
+    setDraftMl(Math.max(0, Math.min(nextMl, waterGoalMl)));
   };
 
   const onGlassPress = (glassIndex: number) => {
     if (updating) return;
     const targetMl = (glassIndex + 1) * WATER_GLASS_ML;
-    applyIntake(
-      draftMl >= targetMl ? targetMl - WATER_GLASS_ML : targetMl,
-    );
+    // Empty glass → fill up to it
+    if (draftMl < targetMl) {
+      applyDraft(targetMl);
+      return;
+    }
+    // Top filled glass → remove one glass
+    const topFilledIndex = Math.floor(draftMl / WATER_GLASS_ML) - 1;
+    if (glassIndex === topFilledIndex) {
+      applyDraft(targetMl - WATER_GLASS_ML);
+      return;
+    }
+    // Lower filled glass while higher ones are full → set exactly to this glass
+    // (1 L → tap 0.75 L should become 0.75 L, not jump to 0.5 L)
+    applyDraft(targetMl);
   };
 
   const onStep = (direction: 1 | -1) => {
     if (updating) return;
-    applyIntake(draftMl + direction * WATER_GLASS_ML);
+    applyDraft(draftMl + direction * WATER_GLASS_ML);
+  };
+
+  const onDone = () => {
+    if (updating) return;
+    if (draftMl !== waterMl) {
+      onSetIntake(draftMl);
+    }
+    onClose();
   };
 
   return (
@@ -103,7 +121,7 @@ const WaterIntakeModal = ({
 
           <View style={styles.header}>
             <View style={styles.headerText}>
-              <Text style={styles.title}>Log water</Text>
+              <Text style={styles.title}>Log Water</Text>
               <Text style={styles.subtitle} numberOfLines={1}>
                 {dayLabel ? `${dayLabel}  ·  ` : ''}
                 1 glass = {WATER_GLASS_ML} ml
@@ -195,7 +213,8 @@ const WaterIntakeModal = ({
 
           <TouchableOpacity
             style={styles.doneBtn}
-            onPress={onClose}
+            onPress={onDone}
+            disabled={updating}
             activeOpacity={0.9}
           >
             {updating ? (

@@ -136,6 +136,11 @@ export const ExpandableSearch: React.FC<ExpandableSearchProps> = ({
     );
   }
 
+  // Always-open search (Order History): no outer X — SearchBar clear is enough.
+  // Expandable: outer X only when empty (collapse); when typing, only the field clear.
+  const showCollapseBtn =
+    showTrigger !== false && String(value || '').length === 0;
+
   return (
     <View style={[styles.searchSection, styles.searchSectionExpanded, containerStyle]}>
       <View style={styles.expandedWrap}>
@@ -143,20 +148,22 @@ export const ExpandableSearch: React.FC<ExpandableSearchProps> = ({
           placeholder={placeholder}
           value={value}
           onChangeText={onChangeText}
-          autoFocus
+          autoFocus={showTrigger !== false}
           compact
           showFilterIcon={showFilterIcon}
           onFilterPress={onFilterPress}
           filterActive={filterActive}
           containerStyle={styles.expandedField}
         />
-        <TouchableOpacity
-          style={styles.closeBtn}
-          onPress={closeSearch}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <TablerIcon name="x" size={18} color="#64748B" />
-        </TouchableOpacity>
+        {showCollapseBtn ? (
+          <TouchableOpacity
+            style={styles.closeBtn}
+            onPress={closeSearch}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <TablerIcon name="x" size={18} color="#64748B" />
+          </TouchableOpacity>
+        ) : null}
       </View>
     </View>
   );

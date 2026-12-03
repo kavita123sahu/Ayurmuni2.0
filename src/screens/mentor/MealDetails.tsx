@@ -295,7 +295,7 @@ const MealDetails = (props: any) => {
       showSuccessToast('Meal details unavailable', 'error');
       return;
     }
-    if (!(await requireAuth('Please login to log meals'))) return;
+    if (!(await requireAuth('Please log in to log meals'))) return;
 
     try {
       setLogging(true);

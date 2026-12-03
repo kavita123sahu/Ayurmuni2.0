@@ -29,7 +29,7 @@ export const AddupdateCart = async ({
         const query = new URLSearchParams();
         query.set('variant_id', safeVariantId);
         query.set('quantity', String(Math.floor(safeQty)));
-        // Same shape as my_cart: variant_id + quantity + cart_item_id (no source=)
+        // Only when line already exists in my_cart. New add: omit cart_item_id.
         if (safeCartItemId) {
             query.set('cart_item_id', safeCartItemId);
         }
