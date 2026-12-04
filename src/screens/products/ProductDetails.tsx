@@ -861,8 +861,8 @@ const ProductDetails = (props: any) => {
                                 cartQty >= maxQty ? (
                                 <Text style={styles.qtyLimitNote}>
                                     {maxQty === 1
-                                        ? 'Only 1 item available.'
-                                        : `Only ${maxQty} items available.`}
+                                        ? 'Hurry! Only 1 item left in stock.'
+                                        : `Selling fast! Only ${maxQty} items left.`}
                                 </Text>
                             ) : null}
                         </View> */}

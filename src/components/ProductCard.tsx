@@ -114,8 +114,8 @@ const ProductCard: React.FC<Props> = ({
     maxQuantity > 0 &&
     maxQuantity <= LOW_STOCK_THRESHOLD
       ? maxQuantity === 1
-        ? 'Only 1 item available.'
-        : `Only ${maxQuantity} items available.`
+        ? 'Hurry! Only 1 item left in stock.'
+        : `Selling fast! Only ${maxQuantity} items left.`
       : '';
 
   const handleAdd = () => {

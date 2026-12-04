@@ -64,12 +64,12 @@ const MyProductCard = ({
         !isOutOfStock && stockQty != null && qty >= stockQty;
     const lowStockNote =
         !isOutOfStock &&
-        stockQty != null &&
-        stockQty > 0 &&
-        stockQty <= LOW_STOCK_THRESHOLD
+            stockQty != null &&
+            stockQty > 0 &&
+            stockQty <= LOW_STOCK_THRESHOLD
             ? stockQty === 1
-                ? 'Only 1 item available.'
-                : `Only ${stockQty} items available.`
+                ? 'Hurry! Only 1 item left in stock.'
+                : `Selling fast! Only ${stockQty} items left.`
             : '';
 
     // prescription_required true → locked qty (no increase / remove)
@@ -108,8 +108,8 @@ const MyProductCard = ({
                     navigateToProductDetails(
                         navigation,
                         item?.variant_id ??
-                            item?.variant?.variant_id ??
-                            item?.variant?.id,
+                        item?.variant?.variant_id ??
+                        item?.variant?.id,
                     )
                 }
             >
@@ -479,4 +479,3 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.PoppinsSemiBold,
     },
 });
-    

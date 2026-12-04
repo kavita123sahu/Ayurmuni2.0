@@ -206,8 +206,8 @@ export const getAddQtyBlockMessage = (
     if (stock <= 0) return 'This product is not available';
     if (nextQty > stock) {
       return stock === 1
-        ? 'Only 1 item available.'
-        : `Only ${stock} items available.`;
+        ? 'Hurry! Only 1 item left in stock.'
+        : `Selling fast! Only ${stock} items left.`;
     }
     return null;
   }
@@ -221,8 +221,8 @@ export const getAddQtyBlockMessage = (
   }
   if (nextQty > stockQty) {
     return stockQty === 1
-      ? 'Only 1 item available.'
-      : `Only ${stockQty} items available.`;
+      ? 'Hurry! Only 1 item left in stock.'
+      : `Selling fast! Only ${stockQty} items left.`;
   }
   return null;
 };
