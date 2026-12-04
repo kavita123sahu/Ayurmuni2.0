@@ -9,6 +9,7 @@ import {
   ImageSourcePropType,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Platform,
 } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { Fonts } from '../common/Fonts';
@@ -21,7 +22,7 @@ const { width } = Dimensions.get('window');
 
 /** Wider tiles so long single words (e.g. Hypertension) fit on one line. */
 const CATEGORY_TILE_WIDTH = Math.min(75, Math.round(width / 3.15));
-const CONCERN_TILE_WIDTH = Math.min(96, Math.round(width / 3.55));
+const CONCERN_TILE_WIDTH = Math.min(96, Math.round(width / 5));
 const CIRCLE_RATIO = 0.78;
 const AUTO_STEP_PX = 0.7;
 const AUTO_TICK_MS = 20;
@@ -69,27 +70,27 @@ const TileCard = ({
           },
         ]}
       >
-        
-{source ? (
-  <Image
-    source={source}
-    style={[
-      styles.cardImage,
-      { width: circleSize, height: circleSize },
-    ]}
-    resizeMode="contain"
-  />
-) : (
-  <View
-    style={[
-      styles.cardImage,
-      {
-        width: circleSize,
-        height: circleSize,
-      },
-    ]}
-  />
-)}
+
+        {source ? (
+          <Image
+            source={source}
+            style={[
+              styles.cardImage,
+              { width: circleSize, height: circleSize },
+            ]}
+            resizeMode="contain"
+          />
+        ) : (
+          <View
+            style={[
+              styles.cardImage,
+              {
+                width: circleSize,
+                height: circleSize,
+              },
+            ]}
+          />
+        )}
 
       </View>
 
@@ -362,11 +363,11 @@ const styles = StyleSheet.create({
 
   item: {
     alignItems: 'center',
-    marginHorizontal: 2,
+    marginHorizontal: Platform.OS === 'ios' ? 0 : 2,
   },
 
   itemEdge: {
-    marginHorizontal: 2,
+    marginHorizontal: Platform.OS === 'ios' ? 0 : 2,
   },
 
   card: {

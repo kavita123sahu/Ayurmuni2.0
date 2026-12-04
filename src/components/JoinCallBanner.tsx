@@ -24,10 +24,10 @@ const FALLBACK_SLOT_MS = 30 * 60 * 1000;
 /** 1s tick so "X min left" and hide-at-end_time stay accurate. */
 const TICK_MS = 1_000;
 
-const formatMinutesLeft = (msRemaining: number) => {
-  if (msRemaining <= 0) return null;
-  const mins = Math.floor(msRemaining / 60000);
-  if (mins <= 0) return 'Less than 1 min left';
+const formatStartsInLabel = (msUntilStart: number) => {
+  if (msUntilStart <= 0) return 'Live';
+  const mins = Math.ceil(msUntilStart / 60000);
+  if (mins <= 1) return 'Call starts in 1 min';
   return `Call starts in ${mins} min`;
 };
 
@@ -50,7 +50,6 @@ const JoinCallBanner = ({ joinable, navigation }: Props) => {
   );
   const endMs = rawEndMs ?? (startMs != null ? startMs + FALLBACK_SLOT_MS : null);
   const msUntilStart = startMs != null ? startMs - now : 0;
-  const msUntilEnd = endMs != null ? endMs - now : null;
   const callStatus = String(item.call_status || '').toLowerCase().trim();
   const callClosed = [
     'ended',
@@ -66,10 +65,6 @@ const JoinCallBanner = ({ joinable, navigation }: Props) => {
   // Live only when the doctor has actually started the call
   const isLive = initialLive || callStatus === 'in_progress';
   const afterStart = msUntilStart <= 0;
-  // e.g. 3:45 with end 3:48 → "3 min left" (floor of remaining ms)
-  const minutesToStart = Math.max(0, Math.ceil(msUntilStart / 60000));
-  const endLeftLabel =
-    msUntilEnd != null ? formatMinutesLeft(msUntilEnd) : null;
 
   const progress = useMemo(() => {
     if (startMs == null) return isLive ? 100 : 0;
@@ -127,14 +122,9 @@ const JoinCallBanner = ({ joinable, navigation }: Props) => {
     return null;
   }
 
-  // Pre-start: countdown to start. In-slot / live: countdown to end_time.
-  const rightLabel = isLive
-    ? ""
-    // endLeftLabel || 'Live now' 
-    :
-     !afterStart
-    ? `Starts in ${minutesToStart} min`
-    : endLeftLabel || 'Ready to join';
+  // Pre-start: "Call starts in X min". After start time (or doctor live): "Live".
+  const rightLabel =
+    isLive || afterStart ? 'Live' : formatStartsInLabel(msUntilStart);
 
   return (
     <Pressable

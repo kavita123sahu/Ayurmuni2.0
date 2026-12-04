@@ -87,11 +87,12 @@ const styles = StyleSheet.create({
 
   separator: {
     width: 5,
+    marginRight: 5,
   },
 
   card: {
-    width: 100,
-    height: 100,
+    width: 90,
+    height: 90,
     borderRadius: CARD_RADIUS_LG,
     overflow: 'hidden',
     position: 'relative',
