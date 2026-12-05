@@ -9,8 +9,9 @@ import {
   ActivityIndicator,
   StatusBar,
   TouchableOpacity,
+  Platform,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import AppHeader from '../../components/AppHeader';
 import TablerIcon, { TablerIconName } from '../../components/TablerIcon';
@@ -21,6 +22,7 @@ import { formatRupee } from '../../utils/currencyUtils';
 import { formatOrderId } from '../../utils/formatDisplayId';
 import { formatOrderDateTime } from '../../utils/orderDetailUtils';
 import { resolveProductImageUri } from '../../utils/imageUtils';
+import { getDetailBottomPadding, getScreenPaddingH } from '../../constants/layout';
 import {
   RETURN_STEPS,
   ReturnRequest,
@@ -55,6 +57,9 @@ const getRefundStage = (returnStatus: string, refundStatus: string): RefundStage
 };
 
 const ReturnDetailsScreen = ({ route, navigation }: any) => {
+  const insets = useSafeAreaInsets();
+  const hPad = getScreenPaddingH();
+  const bottomPad = getDetailBottomPadding(insets);
   const returnId = String(route?.params?.returnId ?? route?.params?.returnRequest?.id ?? '');
   const [data, setData] = useState<ReturnRequest | null>(
     route?.params?.returnRequest ? normalizeReturnRequest(route.params.returnRequest) : null,
@@ -173,8 +178,14 @@ const ReturnDetailsScreen = ({ route, navigation }: any) => {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingHorizontal: hPad, paddingBottom: bottomPad },
+          ]}
           showsVerticalScrollIndicator={false}
+          automaticallyAdjustContentInsets={false}
+          automaticallyAdjustsScrollIndicatorInsets={false}
+          contentInsetAdjustmentBehavior="never"
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={() => load('refresh')} colors={[Colors.primaryColor]} />
           }
@@ -207,34 +218,66 @@ const ReturnDetailsScreen = ({ route, navigation }: any) => {
               <TablerIcon name="receipt" size={16} color={Colors.primaryColor} />
             </View>
             <View style={styles.flex1}>
-              <Text style={styles.orderCode}>Order #{formatOrderId(data.orderCode || data.orderId)}</Text>
-              <Text style={styles.orderDate}>Return requested {formatOrderDateTime(data.createdAt)}</Text>
+              <Text style={styles.orderCode} numberOfLines={2}>
+                Order #{formatOrderId(data.orderCode || data.orderId)}
+              </Text>
+              <Text style={styles.orderDate}>
+                Return requested {formatOrderDateTime(data.createdAt)}
+              </Text>
             </View>
             <TablerIcon name="chevron-right" size={16} color="#94A3B8" />
           </TouchableOpacity>
 
-          {/* ── Refund highlight ── */}
-          <LinearGradient
-            colors={terminalBad ? ['#64748B', '#475569'] : ['#0F766E', Colors.primaryColor]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.refundCard}
+          {/* ── Refund highlight (View sizes card — gradient absolute for iOS) ── */}
+          <View
+            style={[
+              styles.refundCard,
+              { backgroundColor: terminalBad ? '#475569' : Colors.primaryColor },
+            ]}
           >
+            <LinearGradient
+              colors={
+                terminalBad
+                  ? ['#64748B', '#475569']
+                  : ['#0F766E', Colors.primaryColor]
+              }
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFillObject}
+              pointerEvents="none"
+            />
             <View style={styles.refundTop}>
               <View style={styles.flex1}>
                 <Text style={styles.refundLabel}>REFUND AMOUNT</Text>
-                <Text style={[styles.refundAmount, terminalBad && styles.refundAmountStruck]}>
+                <Text
+                  style={[
+                    styles.refundAmount,
+                    terminalBad && styles.refundAmountStruck,
+                  ]}
+                >
                   {formatRupee(refundAmount, { decimals: 2 })}
                 </Text>
               </View>
               <View style={styles.refundBadge}>
                 <TablerIcon
-                  name={terminalBad ? 'x' : refundStage === 2 ? 'circle-check' : 'clock'}
+                  name={
+                    terminalBad
+                      ? 'x'
+                      : refundStage === 2
+                        ? 'circle-check'
+                        : 'clock'
+                  }
                   size={12}
                   color="#FFFFFF"
                 />
                 <Text style={styles.refundBadgeText}>
-                  {terminalBad ? 'Not applicable' : refundStage === 2 ? 'Credited' : refundStage === 1 ? 'Processing' : 'Pending'}
+                  {terminalBad
+                    ? 'Not applicable'
+                    : refundStage === 2
+                      ? 'Credited'
+                      : refundStage === 1
+                        ? 'Processing'
+                        : 'Pending'}
                 </Text>
               </View>
             </View>
@@ -245,19 +288,44 @@ const ReturnDetailsScreen = ({ route, navigation }: any) => {
             {!terminalBad ? (
               <View style={styles.refundProgress}>
                 {REFUND_STAGES.map((label, idx) => {
-                  const reached = idx === 0 ? stepIndex >= 1 || refundStage > 0 : refundStage >= idx;
+                  const reached =
+                    idx === 0
+                      ? stepIndex >= 1 || refundStage > 0
+                      : refundStage >= idx;
                   return (
                     <React.Fragment key={label}>
                       <View style={styles.refundStage}>
-                        <View style={[styles.refundDot, reached && styles.refundDotOn]}>
-                          {reached ? <TablerIcon name="check" size={9} color={Colors.primaryColor} /> : null}
+                        <View
+                          style={[
+                            styles.refundDot,
+                            reached && styles.refundDotOn,
+                          ]}
+                        >
+                          {reached ? (
+                            <TablerIcon
+                              name="check"
+                              size={9}
+                              color={Colors.primaryColor}
+                            />
+                          ) : null}
                         </View>
-                        <Text style={[styles.refundStageText, reached && styles.refundStageTextOn]} numberOfLines={1}>
+                        <Text
+                          style={[
+                            styles.refundStageText,
+                            reached && styles.refundStageTextOn,
+                          ]}
+                          numberOfLines={2}
+                        >
                           {label}
                         </Text>
                       </View>
                       {idx < REFUND_STAGES.length - 1 ? (
-                        <View style={[styles.refundBar, refundStage > idx && styles.refundBarOn]} />
+                        <View
+                          style={[
+                            styles.refundBar,
+                            refundStage > idx && styles.refundBarOn,
+                          ]}
+                        />
                       ) : null}
                     </React.Fragment>
                   );
@@ -268,13 +336,17 @@ const ReturnDetailsScreen = ({ route, navigation }: any) => {
             {/* Refund destination */}
             <View style={styles.refundTo}>
               <View style={styles.refundToIcon}>
-                <TablerIcon name={refundTo.icon} size={18} color={Colors.primaryColor} />
+                <TablerIcon
+                  name={refundTo.icon}
+                  size={18}
+                  color={Colors.primaryColor}
+                />
               </View>
               <View style={styles.flex1}>
                 <Text style={styles.refundToLabel}>Refund to</Text>
                 <Text style={styles.refundToTitle}>{refundTo.title}</Text>
                 {refundTo.lines.map(line => (
-                  <Text key={line} style={styles.refundToLine} numberOfLines={1}>
+                  <Text key={line} style={styles.refundToLine} numberOfLines={2}>
                     {line}
                   </Text>
                 ))}
@@ -289,17 +361,23 @@ const ReturnDetailsScreen = ({ route, navigation }: any) => {
                 </Text>
               </View>
             ) : null}
-          </LinearGradient>
+          </View>
 
           {/* ── Return progress ── */}
           <Text style={styles.sectionTitle}>Return progress</Text>
           <View style={styles.card}>
             {terminalBad ? (
               <View style={styles.badBox}>
-                <TablerIcon name="alert-circle" size={16} color="#B91C1C" />
+                <View style={styles.pickupIcon}>
+                  <TablerIcon name="alert-circle" size={16} color="#B91C1C" />
+                </View>
                 <View style={styles.flex1}>
-                  <Text style={styles.badTitle}>Request {meta.label.toLowerCase()}</Text>
-                  {data.reviewNote ? <Text style={styles.badNote}>{data.reviewNote}</Text> : null}
+                  <Text style={styles.badTitle}>
+                    Request {meta.label.toLowerCase()}
+                  </Text>
+                  {data.reviewNote ? (
+                    <Text style={styles.badNote}>{data.reviewNote}</Text>
+                  ) : null}
                 </View>
               </View>
             ) : (
@@ -335,7 +413,13 @@ const ReturnDetailsScreen = ({ route, navigation }: any) => {
 
             {data.reversePickupCode ? (
               <View style={styles.pickupBox}>
-                <TablerIcon name="truck" size={16} color={Colors.primaryColor} />
+                <View style={styles.pickupIcon}>
+                  <TablerIcon
+                    name="truck"
+                    size={16}
+                    color={Colors.primaryColor}
+                  />
+                </View>
                 <View style={styles.flex1}>
                   <Text style={styles.pickupLabel}>Reverse pickup ID</Text>
                   <Text style={styles.pickupValue} selectable>
@@ -409,30 +493,77 @@ export default ReturnDetailsScreen;
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   flex1: { flex: 1, minWidth: 0 },
-  scroll: { padding: 14, paddingBottom: 36 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
-  muted: { fontSize: 12.5, color: '#64748B', fontFamily: Fonts.PoppinsRegular, textAlign: 'center' },
-  retryBtn: { paddingHorizontal: 18, paddingVertical: 7, borderRadius: 8, borderWidth: 1, borderColor: Colors.primaryColor },
-  retryText: { fontSize: 12, color: Colors.primaryColor, fontFamily: Fonts.PoppinsSemiBold },
+  scroll: { paddingTop: 14 },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  muted: {
+    marginTop: 10,
+    fontSize: 12.5,
+    color: '#64748B',
+    fontFamily: Fonts.PoppinsRegular,
+    textAlign: 'center',
+  },
+  retryBtn: {
+    marginTop: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.primaryColor,
+  },
+  retryText: {
+    fontSize: 12,
+    color: Colors.primaryColor,
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
 
   // Status banner
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 14 },
-  bannerIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  bannerTitle: { fontSize: 15, fontFamily: Fonts.PoppinsSemiBold },
-  bannerHint: { marginTop: 1, fontSize: 12, fontFamily: Fonts.PoppinsMedium, opacity: 0.85 },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+    padding: 14,
+    minWidth: 0,
+  },
+  bannerIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    marginRight: 12,
+  },
+  bannerTitle: {
+    fontSize: 15,
+    fontFamily: Fonts.PoppinsSemiBold,
+    alignSelf: 'stretch',
+  },
+  bannerHint: {
+    marginTop: 1,
+    fontSize: 12,
+    lineHeight: 17,
+    fontFamily: Fonts.PoppinsMedium,
+    opacity: 0.85,
+    alignSelf: 'stretch',
+  },
 
   // Order strip
   orderStrip: {
     marginTop: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1,
     borderColor: '#E8EEF0',
     paddingHorizontal: 12,
     paddingVertical: 10,
+    minWidth: 0,
   },
   orderStripIcon: {
     width: 32,
@@ -441,40 +572,103 @@ const styles = StyleSheet.create({
     backgroundColor: '#ECF8F4',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+    marginRight: 10,
   },
-  orderCode: { fontSize: 13, color: '#0F172A', fontFamily: Fonts.PoppinsSemiBold },
-  orderDate: { marginTop: 1, fontSize: 11, color: '#64748B', fontFamily: Fonts.PoppinsRegular },
+  orderCode: {
+    fontSize: 13,
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsSemiBold,
+    alignSelf: 'stretch',
+  },
+  orderDate: {
+    marginTop: 1,
+    fontSize: 11,
+    color: '#64748B',
+    fontFamily: Fonts.PoppinsRegular,
+    alignSelf: 'stretch',
+  },
 
   // Refund highlight
   refundCard: {
     marginTop: 14,
     borderRadius: 20,
-    padding: 16,
+    padding: Platform.OS === 'ios' ? 14 : 16,
+    overflow: 'hidden',
+    alignSelf: 'stretch',
     shadowColor: '#0D614E',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.22,
     shadowRadius: 14,
     elevation: 6,
   },
-  refundTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  refundLabel: { fontSize: 10.5, letterSpacing: 1, color: 'rgba(255,255,255,0.75)', fontFamily: Fonts.PoppinsSemiBold },
-  refundAmount: { marginTop: 2, fontSize: 28, lineHeight: 36, color: '#FFFFFF', fontFamily: Fonts.PoppinsBold },
+  refundTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    minWidth: 0,
+    zIndex: 1,
+  },
+  refundLabel: {
+    fontSize: 10.5,
+    letterSpacing: 1,
+    color: 'rgba(255,255,255,0.75)',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  refundAmount: {
+    marginTop: 2,
+    fontSize: 28,
+    lineHeight: 36,
+    color: '#FFFFFF',
+    fontFamily: Fonts.PoppinsBold,
+  },
   refundAmountStruck: { textDecorationLine: 'line-through', opacity: 0.8 },
   refundBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    flexShrink: 0,
+    marginLeft: 10,
     backgroundColor: 'rgba(255,255,255,0.18)',
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  refundBadgeText: { fontSize: 11, color: '#FFFFFF', fontFamily: Fonts.PoppinsSemiBold },
-  refundHeadline: { marginTop: 6, fontSize: 14, color: '#FFFFFF', fontFamily: Fonts.PoppinsSemiBold },
-  refundHint: { marginTop: 2, fontSize: 12, color: 'rgba(255,255,255,0.82)', fontFamily: Fonts.PoppinsRegular, lineHeight: 17 },
+  refundBadgeText: {
+    marginLeft: 4,
+    fontSize: 11,
+    color: '#FFFFFF',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  refundHeadline: {
+    marginTop: 6,
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#FFFFFF',
+    fontFamily: Fonts.PoppinsSemiBold,
+    alignSelf: 'stretch',
+    zIndex: 1,
+  },
+  refundHint: {
+    marginTop: 2,
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.82)',
+    fontFamily: Fonts.PoppinsRegular,
+    lineHeight: 17,
+    alignSelf: 'stretch',
+    zIndex: 1,
+  },
 
-  refundProgress: { marginTop: 14, flexDirection: 'row', alignItems: 'flex-start' },
-  refundStage: { alignItems: 'center', width: 72 },
+  refundProgress: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    minWidth: 0,
+    zIndex: 1,
+  },
+  refundStage: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'center',
+  },
   refundDot: {
     width: 18,
     height: 18,
@@ -485,19 +679,39 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   refundDotOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-  refundStageText: { marginTop: 4, fontSize: 9.5, color: 'rgba(255,255,255,0.7)', fontFamily: Fonts.PoppinsMedium, textAlign: 'center' },
-  refundStageTextOn: { color: '#FFFFFF', fontFamily: Fonts.PoppinsSemiBold },
-  refundBar: { flex: 1, height: 2, marginTop: 8, backgroundColor: 'rgba(255,255,255,0.3)', borderRadius: 1 },
+  refundStageText: {
+    marginTop: 4,
+    fontSize: 10,
+    lineHeight: 13,
+    color: 'rgba(255,255,255,0.7)',
+    fontFamily: Fonts.PoppinsMedium,
+    textAlign: 'center',
+    alignSelf: 'stretch',
+  },
+  refundStageTextOn: {
+    color: '#FFFFFF',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  refundBar: {
+    width: 18,
+    flexGrow: 0,
+    flexShrink: 0,
+    height: 2,
+    marginTop: 8,
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    borderRadius: 1,
+  },
   refundBarOn: { backgroundColor: '#FFFFFF' },
 
   refundTo: {
     marginTop: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     padding: 12,
+    minWidth: 0,
+    zIndex: 1,
   },
   refundToIcon: {
     width: 40,
@@ -506,27 +720,70 @@ const styles = StyleSheet.create({
     backgroundColor: '#ECF8F4',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+    marginRight: 12,
   },
-  refundToLabel: { fontSize: 10.5, color: '#94A3B8', fontFamily: Fonts.PoppinsMedium },
-  refundToTitle: { fontSize: 13.5, color: '#0F172A', fontFamily: Fonts.PoppinsSemiBold },
-  refundToLine: { marginTop: 1, fontSize: 11.5, color: '#475569', fontFamily: Fonts.PoppinsRegular },
+  refundToLabel: {
+    fontSize: 10.5,
+    color: '#94A3B8',
+    fontFamily: Fonts.PoppinsMedium,
+  },
+  refundToTitle: {
+    fontSize: 13.5,
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  refundToLine: {
+    marginTop: 1,
+    fontSize: 11.5,
+    color: '#475569',
+    fontFamily: Fonts.PoppinsRegular,
+    alignSelf: 'stretch',
+  },
   refundRef: {
     marginTop: 10,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 10,
+    alignItems: 'flex-start',
+    minWidth: 0,
+    zIndex: 1,
   },
-  refundRefLabel: { fontSize: 11, color: 'rgba(255,255,255,0.75)', fontFamily: Fonts.PoppinsMedium },
-  refundRefValue: { flexShrink: 1, fontSize: 12, color: '#FFFFFF', fontFamily: Fonts.PoppinsSemiBold },
+  refundRefLabel: {
+    flexShrink: 0,
+    marginRight: 10,
+    fontSize: 11,
+    color: 'rgba(255,255,255,0.75)',
+    fontFamily: Fonts.PoppinsMedium,
+  },
+  refundRefValue: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 12,
+    color: '#FFFFFF',
+    fontFamily: Fonts.PoppinsSemiBold,
+    textAlign: 'right',
+  },
 
   // Sections
-  sectionTitle: { marginTop: 20, marginBottom: 8, fontSize: 14, color: '#0F172A', fontFamily: Fonts.PoppinsSemiBold },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E8EEF0', padding: 14 },
+  sectionTitle: {
+    marginTop: 20,
+    marginBottom: 8,
+    fontSize: 14,
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E8EEF0',
+    padding: 14,
+    alignSelf: 'stretch',
+  },
 
   // Timeline
-  stepRow: { flexDirection: 'row' },
-  stepLeft: { width: 22, alignItems: 'center' },
+  stepRow: { flexDirection: 'row', minWidth: 0 },
+  stepLeft: { width: 22, alignItems: 'center', flexShrink: 0 },
   dot: {
     width: 18,
     height: 18,
@@ -537,35 +794,108 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dotDone: { backgroundColor: Colors.primaryColor, borderColor: Colors.primaryColor },
-  dotCurrent: { shadowColor: Colors.primaryColor, shadowOpacity: 0.4, shadowRadius: 6, elevation: 3 },
-  line: { flex: 1, width: 2, minHeight: 18, backgroundColor: '#E2E8F0', marginVertical: 2 },
+  dotDone: {
+    backgroundColor: Colors.primaryColor,
+    borderColor: Colors.primaryColor,
+  },
+  dotCurrent: {
+    shadowColor: Colors.primaryColor,
+    shadowOpacity: 0.4,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  line: {
+    flex: 1,
+    width: 2,
+    minHeight: 18,
+    backgroundColor: '#E2E8F0',
+    marginVertical: 2,
+  },
   lineDone: { backgroundColor: Colors.primaryColor },
-  stepBody: { flex: 1, paddingLeft: 12, paddingBottom: 14 },
+  stepBody: { flex: 1, minWidth: 0, paddingLeft: 12, paddingBottom: 14 },
   stepBodyLast: { paddingBottom: 0 },
-  stepLabel: { fontSize: 13, color: '#94A3B8', fontFamily: Fonts.PoppinsMedium },
-  stepLabelDone: { color: '#0F172A', fontFamily: Fonts.PoppinsSemiBold },
-  stepSub: { marginTop: 1, fontSize: 11, color: '#64748B', fontFamily: Fonts.PoppinsRegular },
-  stepNote: { marginTop: 3, fontSize: 11.5, color: '#475569', fontFamily: Fonts.PoppinsMedium },
+  stepLabel: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#94A3B8',
+    fontFamily: Fonts.PoppinsMedium,
+    alignSelf: 'stretch',
+  },
+  stepLabelDone: {
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  stepSub: {
+    marginTop: 1,
+    fontSize: 11,
+    color: '#64748B',
+    fontFamily: Fonts.PoppinsRegular,
+    alignSelf: 'stretch',
+  },
+  stepNote: {
+    marginTop: 3,
+    fontSize: 11.5,
+    color: '#475569',
+    fontFamily: Fonts.PoppinsMedium,
+    alignSelf: 'stretch',
+  },
 
-  badBox: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: '#FEF2F2', borderRadius: 12, padding: 12 },
-  badTitle: { fontSize: 13, color: '#B91C1C', fontFamily: Fonts.PoppinsSemiBold },
-  badNote: { marginTop: 2, fontSize: 12, color: '#7F1D1D', fontFamily: Fonts.PoppinsRegular },
+  badBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: '#FEF2F2',
+    borderRadius: 12,
+    padding: 12,
+    minWidth: 0,
+  },
+  badTitle: {
+    fontSize: 13,
+    color: '#B91C1C',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  badNote: {
+    marginTop: 2,
+    fontSize: 12,
+    color: '#7F1D1D',
+    fontFamily: Fonts.PoppinsRegular,
+    alignSelf: 'stretch',
+  },
 
   pickupBox: {
     marginTop: 12,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    alignItems: 'flex-start',
     backgroundColor: '#F3FAF8',
     borderRadius: 12,
     padding: 10,
+    minWidth: 0,
   },
-  pickupLabel: { fontSize: 10.5, color: '#64748B', fontFamily: Fonts.PoppinsMedium },
-  pickupValue: { fontSize: 12.5, color: '#0F172A', fontFamily: Fonts.PoppinsSemiBold },
+  pickupIcon: {
+    marginRight: 10,
+    marginTop: 2,
+    flexShrink: 0,
+  },
+  pickupLabel: {
+    fontSize: 10.5,
+    color: '#64748B',
+    fontFamily: Fonts.PoppinsMedium,
+  },
+  pickupValue: {
+    marginTop: 2,
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsSemiBold,
+    alignSelf: 'stretch',
+  },
 
   // Items
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  itemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    minWidth: 0,
+  },
   itemRowBorder: { borderTopWidth: 1, borderTopColor: '#F1F5F9' },
   thumb: {
     width: 48,
@@ -575,18 +905,36 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+    marginRight: 12,
   },
   thumbImg: { width: '100%', height: '100%' },
-  itemName: { fontSize: 13, color: '#0F172A', fontFamily: Fonts.PoppinsSemiBold, lineHeight: 17 },
-  itemMeta: { marginTop: 2, fontSize: 11, color: '#64748B', fontFamily: Fonts.PoppinsRegular },
-  itemPrice: { fontSize: 13, color: '#0F172A', fontFamily: Fonts.PoppinsSemiBold },
+  itemName: {
+    fontSize: 13,
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsSemiBold,
+    lineHeight: 17,
+    alignSelf: 'stretch',
+  },
+  itemMeta: {
+    marginTop: 2,
+    fontSize: 11,
+    color: '#64748B',
+    fontFamily: Fonts.PoppinsRegular,
+  },
+  itemPrice: {
+    marginLeft: 8,
+    flexShrink: 0,
+    fontSize: 13,
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
 
   // Reason
   reasonTag: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
     backgroundColor: '#FFFBEB',
     borderWidth: 1,
     borderColor: '#FDE68A',
@@ -594,9 +942,33 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     marginBottom: 8,
+    maxWidth: '100%',
   },
-  reasonTagText: { fontSize: 11, color: '#92400E', fontFamily: Fonts.PoppinsSemiBold },
-  reasonText: { fontSize: 12.5, color: '#334155', fontFamily: Fonts.PoppinsRegular, lineHeight: 18 },
-  mediaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  mediaImg: { width: 68, height: 68, borderRadius: 12, backgroundColor: '#F1F5F9' },
+  reasonTagText: {
+    marginLeft: 5,
+    flexShrink: 1,
+    fontSize: 11,
+    color: '#92400E',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  reasonText: {
+    fontSize: 12.5,
+    color: '#334155',
+    fontFamily: Fonts.PoppinsRegular,
+    lineHeight: 18,
+    alignSelf: 'stretch',
+  },
+  mediaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 12,
+  },
+  mediaImg: {
+    width: 68,
+    height: 68,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    marginRight: 8,
+    marginBottom: 8,
+  },
 });

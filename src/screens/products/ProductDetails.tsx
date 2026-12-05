@@ -63,6 +63,39 @@ const SectionHeader = ({ title }: { title: string }) => (
     <Text style={styles.sectionHeader}>{title}</Text>
 );
 
+/** Build pack subtitle without repeating size / unit (e.g. "200 ml ml"). */
+const formatPackLine = (variant: any): string => {
+    const title = String(variant?.title || '').trim();
+    const size = String(variant?.size || '').trim();
+    const weightage = String(variant?.weightage || '').trim();
+    const state = String(variant?.physical_state || '').trim();
+    const titleLower = title.toLowerCase();
+
+    const extras: string[] = [];
+    if (size && !titleLower.includes(size.toLowerCase())) {
+        extras.push(size);
+    }
+    if (weightage) {
+        const wLower = weightage.toLowerCase();
+        const alreadyInSize = size.toLowerCase().includes(wLower);
+        const alreadyInTitle = titleLower.includes(wLower);
+        const redundantUnit =
+            !!size &&
+            /^(ml|g|gm|kg|l|ltr|litre|liter|mg|mcg|iu)$/i.test(weightage) &&
+            size.toLowerCase().includes(wLower);
+        if (!alreadyInSize && !alreadyInTitle && !redundantUnit) {
+            extras.push(weightage);
+        }
+    }
+    if (state && !titleLower.includes(state.toLowerCase())) {
+        extras.push(state);
+    }
+
+    if (title && extras.length) return `${title} · ${extras.join(' · ')}`;
+    if (title) return title;
+    return extras.join(' · ');
+};
+
 /** Cart quantity stepper. With `minQuantity` 0, minus at qty 1 becomes "remove". */
 const CompactQtyStepper = ({
     quantity,
@@ -603,7 +636,7 @@ const ProductDetails = (props: any) => {
 
     if (loading || !ProductData || !activeVariant) {
         return (
-            <SafeAreaView style={styles.safeArea}>
+            <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
                 <AppHeader
                     title="Product Details"
                     showCart
@@ -626,9 +659,11 @@ const ProductDetails = (props: any) => {
     const ctaBusy = isAdding || pendingCta != null;
     const addBusy = pendingCta === 'add' || (isAdding && pendingCta !== 'buy');
     const buyBusy = pendingCta === 'buy';
+    const footerBottomPad = Math.max(insets.bottom, 8);
+    const packLine = formatPackLine(selectedVariant);
 
     return (
-        <SafeAreaView style={styles.safeArea}>
+        <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
             <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
             <AppHeader
@@ -658,7 +693,11 @@ const ProductDetails = (props: any) => {
                 key={variantKey}
                 ref={scrollRef}
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.scrollContent}
+                contentInsetAdjustmentBehavior="never"
+                contentContainerStyle={[
+                    styles.scrollContent,
+                    { paddingBottom: 72 + footerBottomPad },
+                ]}
             >
                 <View style={styles.galleryWrap}>
                     <Detailimages
@@ -680,18 +719,20 @@ const ProductDetails = (props: any) => {
                             color={isWishlisted ? '#0D614E' : '#0F172A'}
                         />
                     </TouchableOpacity>
-                    {roundDiscountPercent(selectedVariant?.discount) > 0 && (
-                        <LinearGradient
-                            colors={['#15803D', '#22C55E']}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 1 }}
-                            style={styles.discountOverlay}
-                        >
+                    {roundDiscountPercent(selectedVariant?.discount) > 0 ? (
+                        <View style={[styles.discountOverlay, { backgroundColor: '#15803D' }]}>
+                            <LinearGradient
+                                colors={['#15803D', '#22C55E']}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                                style={StyleSheet.absoluteFillObject}
+                                pointerEvents="none"
+                            />
                             <Text style={styles.discountOverlayText}>
                                 {formatDiscountOff(selectedVariant.discount)}
                             </Text>
-                        </LinearGradient>
-                    )}
+                        </View>
+                    ) : null}
                 </View>
 
                 <View style={styles.heroCard}>
@@ -724,29 +765,11 @@ const ProductDetails = (props: any) => {
 
                     <Text style={styles.productName}>{ProductData?.name}</Text>
 
-                    {!!(selectedVariant?.size || selectedVariant?.title) && (
-                        // <Text style={styles.packLine} numberOfLines={1}>
-                        //     {[selectedVariant?.title, selectedVariant?.size]
-                        //         .filter(Boolean)
-                        //         .join(' · ')}
-                        //     {" "}
-                        //     {selectedVariant?.weightage + " " + selectedVariant?.physical_state}
-                        // </Text>
-
-                        <Text style={styles.packLine} numberOfLines={1}>
-                            <Text style={styles.variantName}>
-                                {[selectedVariant?.title,]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                            </Text>
-                            {" "}
-                            <Text style={styles.variantName}>
-                                {["-", selectedVariant?.size, selectedVariant?.weightage, "-", selectedVariant?.physical_state]
-                                    .filter(Boolean)
-                                    .join(' ')}
-                            </Text>
+                    {!!packLine ? (
+                        <Text style={styles.packLine} numberOfLines={2}>
+                            {packLine}
                         </Text>
-                    )}
+                    ) : null}
 
                     {!!shortDescription && (
                         <Text style={styles.shortDescription} numberOfLines={3}>
@@ -869,19 +892,21 @@ const ProductDetails = (props: any) => {
                     </View>
 
                     {saveAmount > 0 ? (
-                        <LinearGradient
-                            colors={['#ECFDF5', '#D1FAE5']}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 0 }}
-                            style={styles.offerStrip}
-                        >
-                            <View style={styles.offerIcon}>
+                        <View style={[styles.offerStrip, { backgroundColor: '#ECFDF5' }]}>
+                            <LinearGradient
+                                colors={['#ECFDF5', '#D1FAE5']}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 0 }}
+                                style={StyleSheet.absoluteFillObject}
+                                pointerEvents="none"
+                            />
+                            <View style={[styles.offerIcon, { zIndex: 1 }]}>
                                 <TablerIcon name="bolt" size={13} color="#15803D" />
                             </View>
-                            <Text style={styles.offerText}>
+                            <Text style={[styles.offerText, { zIndex: 1 }]}>
                                 You save {formatRupee(saveAmount)} on this pack
                             </Text>
-                        </LinearGradient>
+                        </View>
                     ) : null}
 
                     <View style={styles.deliveryRow}>
@@ -1182,13 +1207,12 @@ const ProductDetails = (props: any) => {
                     </View>
                 )}
 
-                <View style={{ height: 108 }} />
             </ScrollView>
 
             <View
                 style={[
                     styles.stickyBar,
-                    { paddingBottom: Math.max(insets.bottom, 8) },
+                    { paddingBottom: footerBottomPad },
                 ]}
             >
                 <View style={styles.stickyRow}>
@@ -1238,7 +1262,7 @@ const ProductDetails = (props: any) => {
                                         size={15}
                                         color={isOutOfStock ? '#94A3B8' : Colors.primaryColor}
                                     />
-                                    <Text style={styles.secondaryBtnText}>
+                                    <Text style={styles.secondaryBtnText} numberOfLines={1}>
                                         {isOutOfStock ? 'Sold out' : 'Add to cart'}
                                     </Text>
                                 </View>
@@ -1249,7 +1273,15 @@ const ProductDetails = (props: any) => {
                         onPress={() => handleAddToCart(true)}
                         activeOpacity={0.85}
                         disabled={(!inCart && isOutOfStock) || ctaBusy}
-                        style={styles.primaryBtnWrap}
+                        style={[
+                            styles.primaryBtnWrap,
+                            {
+                                backgroundColor:
+                                    (!inCart && isOutOfStock) || ctaBusy
+                                        ? '#6c9180'
+                                        : '#0D614E',
+                            },
+                        ]}
                     >
                         <LinearGradient
                             colors={
@@ -1259,16 +1291,18 @@ const ProductDetails = (props: any) => {
                             }
                             start={{ x: 0, y: 0 }}
                             end={{ x: 1, y: 1 }}
-                            style={styles.primaryBtn}
-                        >
+                            style={StyleSheet.absoluteFillObject}
+                            pointerEvents="none"
+                        />
+                        <View style={styles.primaryBtn}>
                             {buyBusy ? (
                                 <ActivityIndicator size="small" color="#FFFFFF" />
                             ) : (
-                                <Text style={styles.primaryBtnText}>
+                                <Text style={styles.primaryBtnText} numberOfLines={1}>
                                     {inCart ? 'Go to cart' : 'Buy now'}
                                 </Text>
                             )}
-                        </LinearGradient>
+                        </View>
                     </TouchableOpacity>
                 </View>
             </View>
@@ -1308,12 +1342,16 @@ const styles = StyleSheet.create({
         borderTopRightRadius: 8,
         borderBottomRightRadius: 8,
         zIndex: 4,
+        overflow: 'hidden',
     },
     discountOverlayText: {
         color: '#FFFFFF',
         fontSize: 11,
+        lineHeight: 14,
         fontFamily: Fonts.PoppinsSemiBold,
         letterSpacing: 0.3,
+        includeFontPadding: false,
+        zIndex: 1,
     },
     wishFab: {
         position: 'absolute',
@@ -1508,12 +1546,15 @@ const styles = StyleSheet.create({
         color: '#0F172A',
         lineHeight: 22,
         marginBottom: 2,
+        includeFontPadding: false,
     },
     packLine: {
         fontSize: 12,
+        lineHeight: 16,
         fontFamily: Fonts.PoppinsMedium,
         color: '#64748B',
         marginBottom: 4,
+        includeFontPadding: false,
     },
     shortDescription: {
         fontSize: 12,
@@ -1521,6 +1562,7 @@ const styles = StyleSheet.create({
         color: '#64748B',
         lineHeight: 17,
         marginBottom: 8,
+        includeFontPadding: false,
     },
     description: {
         fontSize: 12,
@@ -1646,6 +1688,8 @@ const styles = StyleSheet.create({
         borderRadius: 10,
         borderWidth: 1,
         borderColor: '#BBF7D0',
+        overflow: 'hidden',
+        position: 'relative',
     },
     offerIcon: {
         width: 22,
@@ -1654,10 +1698,13 @@ const styles = StyleSheet.create({
         backgroundColor: '#FFFFFF',
         alignItems: 'center',
         justifyContent: 'center',
+        flexShrink: 0,
     },
     offerText: {
         flex: 1,
+        minWidth: 0,
         fontSize: 12,
+        lineHeight: 16,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#15803D',
         includeFontPadding: false,
@@ -1674,9 +1721,12 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         borderWidth: 1,
         borderColor: '#FED7AA',
+        maxWidth: '100%',
     },
     hurryText: {
+        flexShrink: 1,
         fontSize: 11,
+        lineHeight: 15,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#C2410C',
         includeFontPadding: false,
@@ -1988,7 +2038,9 @@ const styles = StyleSheet.create({
     },
     stickyPriceBox: {
         minWidth: 72,
+        maxWidth: '28%',
         marginRight: 2,
+        flexShrink: 1,
     },
     stickyPrice: {
         fontSize: 16,
@@ -2010,18 +2062,23 @@ const styles = StyleSheet.create({
     },
     secondaryBtn: {
         flex: 1,
-        height: 46,
+        minWidth: 0,
+        minHeight: 46,
         borderRadius: 12,
         borderWidth: 1.4,
         borderColor: Colors.primaryColor,
         backgroundColor: '#FFFFFF',
         justifyContent: 'center',
         alignItems: 'center',
+        paddingHorizontal: 8,
     },
     secondaryBtnText: {
         fontSize: 13,
+        lineHeight: 17,
         fontFamily: Fonts.PoppinsSemiBold,
         color: Colors.primaryColor,
+        includeFontPadding: false,
+        flexShrink: 1,
     },
     ctaInner: {
         flexDirection: 'row',
@@ -2030,20 +2087,26 @@ const styles = StyleSheet.create({
     },
     primaryBtnWrap: {
         flex: 1.15,
+        minWidth: 0,
         borderRadius: 12,
         overflow: 'hidden',
+        position: 'relative',
     },
     primaryBtn: {
-        height: 46,
+        minHeight: 46,
         borderRadius: 12,
         justifyContent: 'center',
         alignItems: 'center',
+        paddingHorizontal: 10,
+        zIndex: 1,
     },
     primaryBtnDisabled: { backgroundColor: '#6c9180' },
     primaryBtnText: {
         fontSize: 14,
+        lineHeight: 18,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#FFFFFF',
+        includeFontPadding: false,
     },
     btnDisabled: { opacity: 0.55 },
 });

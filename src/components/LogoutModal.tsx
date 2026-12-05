@@ -11,6 +11,7 @@ import {
   StyleSheet,
   useWindowDimensions,
   ScrollView,
+  Platform,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { Fonts } from '../common/Fonts';
@@ -113,6 +114,7 @@ const CommonModal = ({
               activeOpacity={0.8}
               style={[
                 styles.cancelBtn,
+                Platform.OS === 'ios' && styles.cancelBtnIOS,
                 useStack ? styles.btnFull : styles.btnHalfLeft,
               ]}
               onPress={e => {
@@ -149,6 +151,18 @@ const CommonModal = ({
               >
                 {loading ? (
                   <ActivityIndicator color="#fff" />
+                ) : Platform.OS === 'ios' ? (
+                  <View style={styles.confirmLabelIOS}>
+                    <Text
+                      style={[
+                        styles.confirmText,
+                        { fontSize: btnFont, lineHeight: btnFont + 8 },
+                      ]}
+                      numberOfLines={2}
+                    >
+                      {confirmText}
+                    </Text>
+                  </View>
                 ) : (
                   <Text
                     style={[styles.confirmText, { fontSize: btnFont }]}
@@ -258,6 +272,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
 
+  cancelBtnIOS: {
+    minHeight: 52,
+    paddingVertical: 12,
+  },
+
   cancelText: {
     fontFamily: Fonts.PoppinsMedium,
     color: '#374151',
@@ -276,6 +295,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 10,
     paddingVertical: 10,
+    ...(Platform.OS === 'ios'
+      ? { minHeight: 52, paddingHorizontal: 0, paddingVertical: 0 }
+      : null),
+  },
+
+  // Poppins draws below its layout box on iOS, and the gradient clips to
+  // its rounded corners. Keep the label in an inner view so the letters
+  // stay inside the clip.
+  confirmLabelIOS: {
+    width: '100%',
+    minHeight: 52,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   confirmText: {

@@ -124,7 +124,10 @@ function BenefitRow({ benefit, isLast }: { benefit: MyPlanBenefit; isLast: boole
       </View>
       <View style={styles.benefitBody}>
         <View style={styles.benefitTop}>
-          <Text style={[styles.benefitLabel, exhausted && styles.benefitLabelMuted]} numberOfLines={2}>
+          <Text
+            style={[styles.benefitLabel, exhausted && styles.benefitLabelMuted]}
+            numberOfLines={2}
+          >
             {benefit.label}
           </Text>
           <View
@@ -140,6 +143,7 @@ function BenefitRow({ benefit, isLast }: { benefit: MyPlanBenefit; isLast: boole
                 styles.benefitPillText,
                 { color: exhausted ? '#6B7280' : Colors.primaryColor },
               ]}
+              numberOfLines={1}
             >
               {hasQuantity
                 ? exhausted
@@ -294,31 +298,40 @@ function MyPlanCard({
 
   return (
     <View style={[styles.card, highlighted && styles.cardHighlighted]}>
-      <LinearGradient
-        colors={status.gradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.hero}
-      >
-        <View style={[styles.orb, styles.orbLarge]} />
-        <View style={[styles.orb, styles.orbSmall]} />
+      {/* View sizes hero — absolute gradient avoids iOS clip/overlap */}
+      <View style={[styles.hero, { backgroundColor: status.gradient[0] }]}>
+        <LinearGradient
+          colors={status.gradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFillObject}
+          pointerEvents="none"
+        />
+        <View style={[styles.orb, styles.orbLarge]} pointerEvents="none" />
+        <View style={[styles.orb, styles.orbSmall]} pointerEvents="none" />
 
         <View style={styles.heroTop}>
           <View style={styles.brandRow}>
             <TablerIcon name="certificate" size={14} color={GOLD} />
-            <Text style={styles.brand}>AYURMUNI CARE PLAN</Text>
+            <Text style={styles.brand} numberOfLines={1}>
+              AYURMUNI CARE PLAN
+            </Text>
           </View>
           <View style={styles.statusPill}>
             <View style={[styles.statusDot, { backgroundColor: status.dot }]} />
-            <Text style={styles.statusText}>{status.label}</Text>
+            <Text style={styles.statusText} numberOfLines={1}>
+              {status.label}
+            </Text>
           </View>
         </View>
 
         <Text style={styles.planName}>{plan.name}</Text>
 
         <View style={styles.heroBottom}>
-          <View>
-            <Text style={styles.heroLabel}>{pending ? 'Plan amount' : 'Amount paid'}</Text>
+          <View style={styles.heroPriceBlock}>
+            <Text style={styles.heroLabel}>
+              {pending ? 'Plan amount' : 'Amount paid'}
+            </Text>
             <View style={styles.priceRow}>
               <RupeeAmount
                 value={amount}
@@ -326,7 +339,9 @@ function MyPlanCard({
                 iconColor="#FFFFFF"
                 decimals={false}
               />
-              {plan.currency ? <Text style={styles.currency}>{plan.currency}</Text> : null}
+              {plan.currency ? (
+                <Text style={styles.currency}>{plan.currency}</Text>
+              ) : null}
             </View>
             {saved > 0 ? (
               <Text style={styles.saved}>
@@ -349,12 +364,10 @@ function MyPlanCard({
                       (consultBenefit.quantity_total ?? 0) -
                         (consultBenefit.quantity_remaining ?? 0),
                     )}
-                    /{consultBenefit.quantity_total} consults used
+                    /{consultBenefit.quantity_total} used
                   </Text>
                 ) : (
-                  <Text style={styles.validitySub}>
-                    of {creditsTotal} total
-                  </Text>
+                  <Text style={styles.validitySub}>of {creditsTotal} total</Text>
                 )}
               </View>
             ) : null}
@@ -368,8 +381,8 @@ function MyPlanCard({
             ) : null}
           </View>
         </View>
-        <View style={styles.goldLine} />
-      </LinearGradient>
+        <View style={styles.goldLine} pointerEvents="none" />
+      </View>
 
       <View style={styles.body}>
         {pending ? (
@@ -600,7 +613,11 @@ export default function MyPlansScreen(props: any) {
       <FlatList
         data={loading ? [] : purchases}
         keyExtractor={item => item.id}
-        contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 24 }]}
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: insets.bottom + 24 },
+        ]}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => (
           <MyPlanCard
@@ -693,6 +710,7 @@ const styles = StyleSheet.create({
   },
   tabs: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   tab: {
@@ -739,8 +757,9 @@ const styles = StyleSheet.create({
   },
   hero: {
     padding: 16,
-    paddingBottom: 18,
+    paddingBottom: 20,
     overflow: 'hidden',
+    position: 'relative',
   },
   orb: {
     position: 'absolute',
@@ -763,19 +782,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
+    zIndex: 1,
   },
   brandRow: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
   brand: {
+    flexShrink: 1,
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 10,
     letterSpacing: 1.4,
     color: GOLD,
   },
   statusPill: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -800,12 +825,21 @@ const styles = StyleSheet.create({
     lineHeight: 26,
     color: '#FFFFFF',
     marginTop: 12,
+    zIndex: 1,
   },
   heroBottom: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    marginTop: 12,
+    gap: 10,
+    marginTop: 14,
+    zIndex: 1,
+  },
+  heroPriceBlock: {
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 120,
   },
   heroLabel: {
     fontFamily: Fonts.PoppinsRegular,
@@ -815,6 +849,7 @@ const styles = StyleSheet.create({
   priceRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
+    flexWrap: 'wrap',
     gap: 6,
   },
   heroPrice: {
@@ -858,6 +893,7 @@ const styles = StyleSheet.create({
   validitySub: {
     fontFamily: Fonts.PoppinsRegular,
     fontSize: 9,
+    lineHeight: 12,
     color: 'rgba(255,255,255,0.7)',
     marginTop: 2,
     textAlign: 'center',
@@ -865,6 +901,7 @@ const styles = StyleSheet.create({
   heroStats: {
     flexDirection: 'row',
     alignItems: 'stretch',
+    flexShrink: 0,
     gap: 8,
   },
   benefitIconExhausted: {
@@ -1016,24 +1053,29 @@ const styles = StyleSheet.create({
   },
   benefitBody: {
     flex: 1,
+    minWidth: 0,
   },
   benefitTop: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: 8,
+    alignSelf: 'stretch',
   },
   benefitLabel: {
     flex: 1,
+    minWidth: 0,
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 13,
     lineHeight: 18,
     color: '#1F2A27',
   },
   benefitPill: {
+    flexShrink: 0,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 10,
+    maxWidth: '46%',
   },
   benefitPillText: {
     fontFamily: Fonts.PoppinsSemiBold,
@@ -1086,6 +1128,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#EFEAFE',
   },
   shiftedPill: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,

@@ -74,7 +74,9 @@ const PackagePlanCard = ({
           {carePlan ? (
             <View style={[styles.ribbon, { backgroundColor: theme.accent }]}>
               <TablerIcon name="star-filled" size={10} color="#FFFFFF" />
-              <Text style={styles.ribbonText}>CARE PLAN</Text>
+              <Text style={styles.ribbonText} numberOfLines={1}>
+                CARE PLAN
+              </Text>
             </View>
           ) : null}
         </View>
@@ -180,7 +182,10 @@ const PackagePlanCard = ({
             <ActivityIndicator size="small" color={carePlan ? '#FFFFFF' : theme.accent} />
           ) : (
             <>
-              <Text style={[styles.ctaText, { color: carePlan ? '#FFFFFF' : theme.accent }]}>
+              <Text
+                style={[styles.ctaText, { color: carePlan ? '#FFFFFF' : theme.accent }]}
+                numberOfLines={1}
+              >
                 {getPlanCtaLabel(plan, owned)}
               </Text>
               <TablerIcon
@@ -223,35 +228,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
   categoryChip: {
+    flexShrink: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 20,
-    maxWidth: '60%',
+    maxWidth: '62%',
   },
   categoryText: {
     flexShrink: 1,
     minWidth: 0,
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 10.5,
+    lineHeight: 14,
+    includeFontPadding: false,
   },
   ribbon: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 20,
   },
   ribbonText: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 9.5,
+    lineHeight: 12,
     color: '#FFFFFF',
-    letterSpacing: 0.6,
+    letterSpacing: 0.4,
+    includeFontPadding: false,
   },
   titleRow: {
     flexDirection: 'row',
@@ -268,24 +281,31 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
     color: '#1F2A27',
+    includeFontPadding: false,
   },
   durationRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     marginTop: 4,
+    minWidth: 0,
   },
   duration: {
+    flexShrink: 1,
+    minWidth: 0,
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 11,
+    includeFontPadding: false,
   },
   creditRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     marginTop: 3,
+    minWidth: 0,
   },
   creditChip: {
+    flexShrink: 0,
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 8,
@@ -293,11 +313,13 @@ const styles = StyleSheet.create({
   creditChipText: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 9.5,
+    includeFontPadding: false,
   },
   image: {
     width: 46,
     height: 46,
     borderRadius: 12,
+    flexShrink: 0,
   },
   iconBubble: {
     width: 46,
@@ -305,6 +327,7 @@ const styles = StyleSheet.create({
     borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   body: {
     flex: 1,
@@ -333,6 +356,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   benefitText: {
     flex: 1,
@@ -341,6 +365,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsRegular,
     fontSize: 11.5,
     color: '#34403C',
+    includeFontPadding: false,
   },
   moreText: {
     fontFamily: Fonts.PoppinsMedium,
@@ -363,6 +388,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsBold,
     fontSize: 18,
     color: '#1F2A27',
+    includeFontPadding: false,
   },
   original: {
     fontFamily: Fonts.PoppinsRegular,
@@ -371,6 +397,7 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   discount: {
+    flexShrink: 0,
     backgroundColor: '#E7F7EE',
     borderRadius: 6,
     paddingHorizontal: 6,
@@ -380,17 +407,20 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 10,
     color: '#15803D',
+    includeFontPadding: false,
   },
   cta: {
-    height: 40,
+    minHeight: 40,
     borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    paddingHorizontal: 12,
   },
   ctaText: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 13,
+    includeFontPadding: false,
   },
 });

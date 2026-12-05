@@ -2,12 +2,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
-  FlatList,
+  Platform,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
 import SectionHeader from '../SectionHeader';
 import PackagePlanRailCard, { RAIL_CARD_HEIGHT } from './PackagePlanRailCard';
 import PackagePlanDetailSheet from './PackagePlanDetailSheet';
@@ -18,7 +19,6 @@ import { useActivePlans } from '../../hooks/useActivePlans';
 import PlanTransferConfirmModal from './PlanTransferConfirmModal';
 import PackagePaymentGatewaySheet from './PackagePaymentGatewaySheet';
 import type { PackagePlan } from '../../services/PackageServices';
-import { HORIZONTAL_SCROLL_CONTENT } from '../../constants/layout';
 import { PLAN_GOLD, isCarePlan } from './packageUi';
 
 const PREVIEW_LIMIT = 8;
@@ -26,6 +26,8 @@ const GAP = 10;
 const SWEEP_MS = 1400;
 const PAUSE_MS = 2600;
 const GLIDE_W = 70;
+const BAND_PAD = 10;
+const ZERO_INSETS = { top: 0, left: 0, bottom: 0, right: 0 };
 
 type Props = {
   /** Stack navigator (Home passes `getParent()`) */
@@ -37,7 +39,6 @@ type Props = {
 const PackagePlansSection = ({ navigation, home = false, title = 'Care Plans' }: Props) => {
   const { width: screenWidth } = useWindowDimensions();
   const { plans, loading } = usePackagePlans();
-  console.log('PackagePlansSection => plans.length', plans);
   const {
     startPlan,
     processingId,
@@ -51,7 +52,6 @@ const PackagePlansSection = ({ navigation, home = false, title = 'Care Plans' }:
   const { ownsPackage } = useActivePlans();
   const [selected, setSelected] = useState<PackagePlan | null>(null);
 
-  // One native-driver value drives card shine, top glide line and tagline pulse.
   const sweep = useRef(new Animated.Value(0)).current;
   const hasPlans = plans.length > 0;
 
@@ -73,10 +73,13 @@ const PackagePlansSection = ({ navigation, home = false, title = 'Care Plans' }:
     return () => loop.stop();
   }, [loading, hasPlans, sweep]);
 
-  // Size from the rail itself so a card never grows wider than the visible row.
   const [railWidth, setRailWidth] = useState(0);
   const available = railWidth > 0 ? railWidth : Math.max(screenWidth - 48, 240);
-  const cardWidth = Math.round(Math.min(Math.max(available * 0.82, 168), 280));
+  // iOS: slightly narrower for a cleaner peek of the next card.
+  const widthRatio = Platform.OS === 'ios' ? 0.76 : 0.82;
+  const cardWidth = Math.round(
+    Math.min(Math.max(available * widthRatio, Platform.OS === 'ios' ? 168 : 176), 280),
+  );
 
   const openList = useCallback(() => navigation.navigate('PackagesScreen'), [navigation]);
   const onCta = useCallback(
@@ -112,7 +115,7 @@ const PackagePlansSection = ({ navigation, home = false, title = 'Care Plans' }:
       <View
         style={styles.band}
         onLayout={event => {
-          const next = Math.round(event.nativeEvent.layout.width - 10);
+          const next = Math.round(event.nativeEvent.layout.width - BAND_PAD * 2);
           if (next > 0 && next !== railWidth) setRailWidth(next);
         }}
       >
@@ -130,36 +133,53 @@ const PackagePlansSection = ({ navigation, home = false, title = 'Care Plans' }:
             />
             <View style={styles.pulseDot} />
           </View>
-          <Text style={styles.taglineText} numberOfLines={1}>
+          <Text style={styles.taglineText} numberOfLines={1} allowFontScaling={false}>
             Save more with guided Ayurvedic care plans
           </Text>
         </View>
+
         {loading ? (
-          <View style={styles.row}>
+          <View style={[styles.rail, styles.row]}>
             {[0, 1].map(key => (
               <View key={key} style={[styles.skeleton, { width: cardWidth }]} />
             ))}
           </View>
         ) : (
-          <FlatList
+          /*
+            Use GH ScrollView (not nested FlatList). On iOS/Fabric, nested
+            FlatList inherits the home list bottom inset and clips Buy now.
+          */
+          <ScrollView
             horizontal
-            data={preview}
-            keyExtractor={item => item.id}
             showsHorizontalScrollIndicator={false}
-            snapToInterval={cardWidth + GAP}
             decelerationRate="fast"
-            contentContainerStyle={[HORIZONTAL_SCROLL_CONTENT, styles.listContent]}
-            ItemSeparatorComponent={() => <View style={styles.gap} />}
-            renderItem={({ item }) => (
-              <PackagePlanRailCard
-                plan={item}
-                width={cardWidth}
-                onPress={setSelected}
-                shine={sweep}
-                owned={ownsPackage(item.id)}
-              />
-            )}
-          />
+            snapToInterval={cardWidth + GAP}
+            disableIntervalMomentum
+            bounces={false}
+            alwaysBounceHorizontal={false}
+            nestedScrollEnabled
+            automaticallyAdjustContentInsets={false}
+            contentInsetAdjustmentBehavior="never"
+            contentInset={ZERO_INSETS}
+            scrollIndicatorInsets={ZERO_INSETS}
+            style={styles.rail}
+            contentContainerStyle={styles.railContent}
+          >
+            {preview.map((item, index) => (
+              <View
+                key={item.id}
+                style={index < preview.length - 1 ? styles.cardSlot : undefined}
+              >
+                <PackagePlanRailCard
+                  plan={item}
+                  width={cardWidth}
+                  onPress={setSelected}
+                  shine={sweep}
+                  owned={ownsPackage(item.id)}
+                />
+              </View>
+            ))}
+          </ScrollView>
         )}
       </View>
 
@@ -194,8 +214,9 @@ const styles = StyleSheet.create({
   band: {
     backgroundColor: '#F2F8F5',
     borderRadius: 18,
-    paddingVertical: 10,
-    paddingLeft: 10,
+    paddingTop: BAND_PAD,
+    paddingBottom: Platform.OS === 'ios' ? 12 : BAND_PAD,
+    paddingHorizontal: BAND_PAD,
     borderWidth: 1,
     borderColor: '#E1EEE8',
     overflow: 'hidden',
@@ -214,7 +235,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     marginBottom: 8,
-    paddingRight: 10,
   },
   pulseWrap: {
     width: 12,
@@ -239,17 +259,25 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 12,
+    lineHeight: 16,
     color: '#0D614E',
   },
-  listContent: {
-    paddingRight: 10,
+  /** Explicit height stops iOS nested-scroll under-measure / CTA clip. */
+  rail: {
+    height: RAIL_CARD_HEIGHT,
+    width: '100%',
+    flexGrow: 0,
+  },
+  railContent: {
+    alignItems: 'center',
+    height: RAIL_CARD_HEIGHT,
+  },
+  cardSlot: {
+    marginRight: GAP,
   },
   row: {
     flexDirection: 'row',
     gap: GAP,
-  },
-  gap: {
-    width: GAP,
   },
   skeleton: {
     height: RAIL_CARD_HEIGHT,

@@ -11,11 +11,11 @@ import {
 // };
 
 export const BaseUrl = {
-    base_url: "https://ayurmuniproduction.aimantra.info/"
+    // base_url: "https://ayurmuniproduction.aimantra.info/"
     // https://aghast-cognition-earflap.ngrok-free.dev/
     // https://6057-203-110-81-106.ngrok-free.app/ 
     // https://6057-203-110-81-106.ngrok-free.app/
-    // 'https://ayurmuni.aimantra.info/' 
+       base_url:'https://ayurmuni.aimantra.info/' 
 
     //"https://ayurmuni-backend.onrender.com/"
     //"https://ayurmunistaging.aimantra.info"

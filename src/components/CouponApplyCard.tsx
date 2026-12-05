@@ -10,6 +10,7 @@ import {
   Keyboard,
 } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fonts } from '../common/Fonts';
 import { Colors } from '../common/Colors';
 import TablerIcon from './TablerIcon';
@@ -63,6 +64,7 @@ const CouponApplyCard = ({
   onApply,
   onRemove,
 }: Props) => {
+  const insets = useSafeAreaInsets();
   const [code, setCode] = useState('');
   const [sheetOpen, setSheetOpen] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -194,6 +196,7 @@ const CouponApplyCard = ({
         <TouchableOpacity
           onPress={() => setSheetOpen(true)}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          style={styles.viewAllBtn}
         >
           <Text style={[styles.viewAll, embedded && styles.viewAllSm]}>
             View All
@@ -247,6 +250,7 @@ const CouponApplyCard = ({
               ) : (
                 <Text
                   style={[styles.applyText, embedded && styles.applyTextSm]}
+                  numberOfLines={1}
                 >
                   Apply
                 </Text>
@@ -293,10 +297,15 @@ const CouponApplyCard = ({
             activeOpacity={1}
             onPress={() => setSheetOpen(false)}
           />
-          <View style={styles.sheet}>
+          <View
+            style={[
+              styles.sheet,
+              { paddingBottom: Math.max(insets.bottom, 12) },
+            ]}
+          >
             <View style={styles.sheetHandle} />
             <View style={styles.sheetHead}>
-              <View>
+              <View style={styles.sheetHeadCopy}>
                 <Text style={styles.sheetTitle}>
                   {checkoutScope === 'consultation'
                     ? 'Consultation coupons'
@@ -304,7 +313,7 @@ const CouponApplyCard = ({
                       ? 'Order coupons'
                       : 'Coupons'}
                 </Text>
-                <Text style={styles.sheetSub}>
+                <Text style={styles.sheetSub} numberOfLines={2}>
                   {checkoutScope === 'consultation'
                     ? 'Admin offers for consultations (and both)'
                     : checkoutScope === 'product'
@@ -312,7 +321,11 @@ const CouponApplyCard = ({
                       : 'Available offers'}
                 </Text>
               </View>
-              <TouchableOpacity onPress={() => setSheetOpen(false)}>
+              <TouchableOpacity
+                onPress={() => setSheetOpen(false)}
+                hitSlop={8}
+                style={styles.sheetClose}
+              >
                 <TablerIcon name="x" size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
@@ -326,7 +339,9 @@ const CouponApplyCard = ({
               checkoutScope={checkoutScope}
               onApply={submit}
               notchColor="#F1F5F3"
-              contentContainerStyle={{ paddingBottom: 40 }}
+              contentContainerStyle={{
+                paddingBottom: Math.max(insets.bottom, 12) + 24,
+              }}
             />
           </View>
         </View>
@@ -353,7 +368,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#EEF2F6',
     padding: 14,
-    marginBottom: 14,
+    marginBottom: 0,
   },
   embedded: {
     backgroundColor: 'transparent',
@@ -365,6 +380,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 12,
+    gap: 8,
   },
   headRowTight: {
     marginBottom: 8,
@@ -374,7 +390,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     flex: 1,
-    paddingRight: 8,
+    minWidth: 0,
   },
   headIcon: {
     width: 34,
@@ -383,29 +399,39 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8F3EF',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   headTitle: {
     fontSize: 14,
+    lineHeight: 20,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   headTitleSm: {
-    fontSize: 12,
-    includeFontPadding: false,
+    fontSize: 13,
+    lineHeight: 18,
   },
   headSub: {
     marginTop: 1,
     fontSize: 11,
+    lineHeight: 15,
     color: '#64748B',
     fontFamily: Fonts.PoppinsRegular,
+    includeFontPadding: false,
+  },
+  viewAllBtn: {
+    flexShrink: 0,
   },
   viewAll: {
     fontSize: 13,
+    lineHeight: 18,
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   viewAllSm: {
-    fontSize: 11,
+    fontSize: 12,
   },
   inputRow: {
     flexDirection: 'row',
@@ -414,21 +440,23 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    // height: 44,
-    justifyContent: 'center',
+    minWidth: 0,
+    minHeight: 44,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     borderRadius: 10,
     paddingHorizontal: 12,
+    paddingVertical: 10,
     fontSize: 13,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsSemiBold,
     backgroundColor: '#F8FAFC',
   },
   inputSm: {
-    // height: 36,
+    minHeight: 40,
     borderRadius: 8,
     paddingHorizontal: 10,
+    paddingVertical: 8,
     fontSize: 12,
   },
   pasteBtn: {
@@ -446,6 +474,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
   },
   applyBtn: {
+    flexShrink: 0,
     height: 44,
     minWidth: 64,
     paddingHorizontal: 14,
@@ -455,7 +484,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   applyBtnSm: {
-    height: 36,
+    height: 40,
     minWidth: 56,
     paddingHorizontal: 12,
     borderRadius: 8,
@@ -463,7 +492,9 @@ const styles = StyleSheet.create({
   applyText: {
     color: '#FFFFFF',
     fontSize: 13,
+    lineHeight: 18,
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   applyTextSm: {
     fontSize: 12,
@@ -492,6 +523,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#EAF8F4',
     borderRadius: 10,
     padding: 12,
+    gap: 8,
   },
   appliedRowSm: {
     paddingVertical: 8,
@@ -500,27 +532,31 @@ const styles = StyleSheet.create({
   },
   appliedCode: {
     fontSize: 14,
+    lineHeight: 19,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   appliedCodeSm: {
     fontSize: 12,
-    includeFontPadding: false,
   },
   appliedSave: {
     marginTop: 2,
     fontSize: 12,
+    lineHeight: 16,
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsMedium,
+    includeFontPadding: false,
   },
   appliedSaveSm: {
     fontSize: 10,
-    includeFontPadding: false,
   },
   remove: {
+    flexShrink: 0,
     fontSize: 12,
     color: '#B91C1C',
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   removeSm: {
     fontSize: 11,
@@ -540,7 +576,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 22,
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 12,
   },
   sheetHandle: {
     alignSelf: 'center',
@@ -554,17 +589,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: 10,
     marginBottom: 12,
+  },
+  sheetHeadCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  sheetClose: {
+    flexShrink: 0,
+    paddingTop: 2,
   },
   sheetTitle: {
     fontSize: 18,
+    lineHeight: 24,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   sheetSub: {
     marginTop: 2,
     fontSize: 12,
+    lineHeight: 16,
     color: '#64748B',
     fontFamily: Fonts.PoppinsRegular,
+    includeFontPadding: false,
   },
 });

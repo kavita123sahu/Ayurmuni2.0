@@ -37,13 +37,14 @@ import { requireAuth } from '../../services/guestAuth';
 import UploadRecordModal from '../../components/UploadRecordModal';
 import AppHeader from '../../components/AppHeader';
 import { showSuccessToast } from '../../config/Key';
-import { resolveDoctorProfileImageUri } from '../../utils/doctorUtils';
 import { RupeeAmount } from '../../utils/currencyUtils';
 import {
     getDoctorDisplayName,
     getDoctorRating,
     formatDoctorExperience,
     isDietitian,
+    resolveConsultationFee,
+    resolveDoctorProfileImageUri,
 } from '../../utils/doctorUtils';
 import DietitianBadge from '../../components/DietitianBadge';
 import DoctorAvatar from '../../components/DoctorAvatar';
@@ -391,8 +392,13 @@ const DoctorSlot = (props: any) => {
     const isFollowUpBooking =
         doctorDetails?.is_follow_up === true || followupRemaining > 0;
 
+    const doctorFee = useMemo(
+        () => resolveConsultationFee(doctorDetails) ?? resolveConsultationFee(doctor),
+        [doctor, doctorDetails],
+    );
+
     const consultFee = useMemo(() => {
-        if (!selectedSlot) return 0;
+        if (!selectedSlot) return doctorFee ?? 0;
         const liveSlot = (slotsData?.slots || []).find(
             (slot: any) => String(slot?.id) === String(selectedSlot?.id),
         );
@@ -404,8 +410,9 @@ const DoctorSlot = (props: any) => {
             source?.fee ??
             source?.consultation_fee;
         const amount = Number(raw);
-        return Number.isFinite(amount) ? amount : 0;
-    }, [selectedSlot, slotsData]);
+        if (Number.isFinite(amount) && amount >= 0) return amount;
+        return doctorFee ?? 0;
+    }, [selectedSlot, slotsData, doctorFee]);
 
     const canContinue =
         !loadingSlots &&
@@ -433,6 +440,7 @@ const DoctorSlot = (props: any) => {
                     ref={mainScrollRef}
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
+                    contentInsetAdjustmentBehavior="never"
                     contentContainerStyle={styles.scrollContent}
                     refreshControl={
                         <RefreshControl
@@ -443,21 +451,25 @@ const DoctorSlot = (props: any) => {
                         />
                     }
                 >
-                    {/* Compact doctor hero */}
-                    <LinearGradient
-                        colors={['#E8F8F2', '#FFFFFF']}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 0, y: 1 }}
-                        style={styles.heroCard}
-                    >
+                    {/* View sizes hero — absolute gradient avoids iOS clip */}
+                    <View style={[styles.heroCard, { backgroundColor: '#E8F8F2' }]}>
+                        <LinearGradient
+                            colors={['#E8F8F2', '#FFFFFF']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 0, y: 1 }}
+                            style={StyleSheet.absoluteFillObject}
+                            pointerEvents="none"
+                        />
                         <View style={styles.heroRow}>
-                            <View style={styles.avatarWrap}>
-                                <DoctorAvatar
-                                    uri={profileImageUri}
-                                    fill
-                                    shape="rounded"
-                                    borderRadius={14}
-                                />
+                            <View style={styles.avatarShell}>
+                                <View style={styles.avatarWrap}>
+                                    <DoctorAvatar
+                                        uri={profileImageUri}
+                                        fill
+                                        shape="rounded"
+                                        borderRadius={14}
+                                    />
+                                </View>
                                 {isVerified ? (
                                     <View style={styles.verifiedDot}>
                                         <TablerIcon
@@ -512,7 +524,7 @@ const DoctorSlot = (props: any) => {
                             </View>
                         </View>
 
-                        {(consultationModes.length > 0 || !!consultFee) && (
+                        {(consultationModes.length > 0 || consultFee > 0) && (
                             <View style={styles.heroFooter}>
                                 {consultationModes.length > 0 ? (
                                     <View style={styles.modeRow}>
@@ -542,6 +554,7 @@ const DoctorSlot = (props: any) => {
                                                             styles.modeChipText,
                                                             { color: meta.color },
                                                         ]}
+                                                        numberOfLines={1}
                                                     >
                                                         {meta.label}
                                                     </Text>
@@ -552,18 +565,20 @@ const DoctorSlot = (props: any) => {
                                 ) : (
                                     <View />
                                 )}
-                                <View style={styles.feeMini}>
-                                    <Text style={styles.feeMiniLabel}>Fee</Text>
-                                    <RupeeAmount
-                                        value={consultFee ?? 0}
-                                        style={styles.feeMiniValue}
-                                        iconSize={13}
-                                        iconColor={Colors.primaryColor}
-                                    />
-                                </View>
+                                {consultFee > 0 || isFollowUpBooking ? (
+                                    <View style={styles.feeMini}>
+                                        <Text style={styles.feeMiniLabel}>Fee</Text>
+                                        <RupeeAmount
+                                            value={consultFee}
+                                            style={styles.feeMiniValue}
+                                            iconSize={13}
+                                            iconColor={Colors.primaryColor}
+                                        />
+                                    </View>
+                                ) : null}
                             </View>
                         )}
-                    </LinearGradient>
+                    </View>
 
                     {/* Date + slots */}
                     <View style={styles.card}>
@@ -948,7 +963,14 @@ const DoctorSlot = (props: any) => {
                             activeOpacity={0.85}
                             disabled={!canContinue}
                             onPress={handleContinue}
-                            style={styles.primaryBtnWrap}
+                            style={[
+                                styles.primaryBtnWrap,
+                                {
+                                    backgroundColor: canContinue
+                                        ? '#0D614E'
+                                        : '#6c9180',
+                                },
+                            ]}
                         >
                             <LinearGradient
                                 colors={
@@ -958,8 +980,10 @@ const DoctorSlot = (props: any) => {
                                 }
                                 start={{ x: 0, y: 0 }}
                                 end={{ x: 1, y: 1 }}
-                                style={styles.primaryBtn}
-                            >
+                                style={StyleSheet.absoluteFillObject}
+                                pointerEvents="none"
+                            />
+                            <View style={styles.primaryBtn}>
                                 {loadingSlots ? (
                                     <ActivityIndicator
                                         size="small"
@@ -972,12 +996,15 @@ const DoctorSlot = (props: any) => {
                                             size={16}
                                             color="#FFFFFF"
                                         />
-                                        <Text style={styles.primaryBtnText}>
+                                        <Text
+                                            style={styles.primaryBtnText}
+                                            numberOfLines={1}
+                                        >
                                             Continue
                                         </Text>
                                     </>
                                 )}
-                            </LinearGradient>
+                            </View>
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -1002,11 +1029,20 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingTop: 12,
         paddingBottom: 12,
+        position: 'relative',
+        overflow: 'hidden',
     },
     heroRow: {
         flexDirection: 'row',
         alignItems: 'flex-start',
         gap: 12,
+        zIndex: 1,
+    },
+    avatarShell: {
+        width: 72,
+        height: 72,
+        position: 'relative',
+        flexShrink: 0,
     },
     avatarWrap: {
         width: 72,
@@ -1036,8 +1072,8 @@ const styles = StyleSheet.create({
     },
     verifiedDot: {
         position: 'absolute',
-        right: 4,
-        bottom: 4,
+        right: -2,
+        bottom: -2,
         width: 18,
         height: 18,
         borderRadius: 9,
@@ -1046,6 +1082,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         borderWidth: 1.5,
         borderColor: '#FFFFFF',
+        zIndex: 2,
     },
     heroInfo: {
         flex: 1,
@@ -1064,12 +1101,14 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         backgroundColor: '#15803D',
         paddingHorizontal: 6,
-        paddingVertical: 2,
+        paddingVertical: 3,
         borderRadius: 4,
         gap: 3,
+        flexShrink: 0,
     },
     ratingText: {
         fontSize: 11,
+        lineHeight: 14,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#FFFFFF',
         includeFontPadding: false,
@@ -1078,15 +1117,18 @@ const styles = StyleSheet.create({
         fontSize: 11,
         fontFamily: Fonts.PoppinsMedium,
         color: '#64748B',
+        includeFontPadding: false,
     },
     expChip: {
         backgroundColor: '#F1F5F9',
         paddingHorizontal: 7,
-        paddingVertical: 2,
+        paddingVertical: 3,
         borderRadius: 4,
+        flexShrink: 0,
     },
     expChipText: {
         fontSize: 10,
+        lineHeight: 13,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#475569',
         includeFontPadding: false,
@@ -1096,12 +1138,15 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#0F172A',
         lineHeight: 21,
+        includeFontPadding: false,
     },
     qualification: {
         marginTop: 1,
         fontSize: 12,
+        lineHeight: 16,
         fontFamily: Fonts.PoppinsMedium,
         color: '#64748B',
+        includeFontPadding: false,
     },
     locRow: {
         marginTop: 4,
@@ -1111,6 +1156,7 @@ const styles = StyleSheet.create({
     },
     locText: {
         flex: 1,
+        minWidth: 0,
         fontSize: 11,
         fontFamily: Fonts.PoppinsMedium,
         color: '#B45309',
@@ -1121,12 +1167,14 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 8,
+        zIndex: 1,
     },
     modeRow: {
         flexDirection: 'row',
         flexWrap: 'wrap',
         gap: 6,
         flex: 1,
+        minWidth: 0,
     },
     modeChip: {
         flexDirection: 'row',
@@ -1135,6 +1183,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
         paddingVertical: 5,
         borderRadius: 8,
+        flexShrink: 0,
     },
     modeChipText: {
         fontSize: 11,
@@ -1143,11 +1192,13 @@ const styles = StyleSheet.create({
     },
     feeMini: {
         alignItems: 'flex-end',
+        flexShrink: 0,
     },
     feeMiniLabel: {
         fontSize: 10,
         fontFamily: Fonts.PoppinsMedium,
         color: '#94A3B8',
+        includeFontPadding: false,
     },
     feeMiniValue: {
         fontSize: 15,
@@ -1438,6 +1489,8 @@ const styles = StyleSheet.create({
     },
     stickyPriceBox: {
         minWidth: 88,
+        maxWidth: '34%',
+        flexShrink: 1,
     },
     stickyPrice: {
         fontSize: 18,
@@ -1453,8 +1506,10 @@ const styles = StyleSheet.create({
     },
     primaryBtnWrap: {
         flex: 1,
+        minWidth: 0,
         borderRadius: 12,
         overflow: 'hidden',
+        position: 'relative',
     },
     primaryBtn: {
         minHeight: 50,
@@ -1464,10 +1519,14 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         gap: 8,
         paddingHorizontal: 14,
+        zIndex: 1,
     },
     primaryBtnText: {
         fontSize: 15,
+        lineHeight: 20,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#FFFFFF',
+        includeFontPadding: false,
+        flexShrink: 1,
     },
 });

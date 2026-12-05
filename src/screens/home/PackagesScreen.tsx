@@ -161,6 +161,7 @@ export default function PackagesScreen(props: any) {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          contentInsetAdjustmentBehavior="never"
           contentContainerStyle={styles.chips}
         >
           {categories.map(name => {
@@ -172,7 +173,10 @@ export default function PackagesScreen(props: any) {
                 onPress={() => setCategory(name)}
                 style={[styles.chip, active && styles.chipActive]}
               >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                <Text
+                  style={[styles.chipText, active && styles.chipTextActive]}
+                  numberOfLines={1}
+                >
                   {name}
                 </Text>
               </TouchableOpacity>
@@ -190,13 +194,14 @@ export default function PackagesScreen(props: any) {
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <AppHeader title="Care Plans" onLeftPress={() => navigation.goBack()} />
 
       <FlatList
         data={visiblePlans}
         keyExtractor={item => item.id}
+        contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.listContent,
           { paddingBottom: insets.bottom + 24 },
@@ -325,8 +330,12 @@ const styles = StyleSheet.create({
   chips: {
     gap: 8,
     paddingBottom: 12,
+    paddingRight: 8,
+    alignItems: 'center',
   },
   chip: {
+    flexShrink: 0,
+    maxWidth: 220,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
@@ -341,7 +350,9 @@ const styles = StyleSheet.create({
   chipText: {
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 12,
+    lineHeight: 16,
     color: '#44524D',
+    includeFontPadding: false,
   },
   chipTextActive: {
     color: '#FFFFFF',
@@ -351,6 +362,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#6B7874',
     marginBottom: 10,
+    includeFontPadding: false,
   },
   separator: {
     height: 14,

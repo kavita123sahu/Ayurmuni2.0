@@ -72,7 +72,7 @@ const DoctorListCard = ({
   // Prefer patient-safe availabilityLabel from parent; fall back to Available/Unavailable.
   const statusLabel = available
     ? 'Available'
-    : String(availabilityLabel || '').trim() || '';
+    : String(availabilityLabel || '').trim() || 'Unavailable';
 
   const handleConsult = () => {
     if (onConsultPress) {
@@ -86,7 +86,7 @@ const DoctorListCard = ({
     <View
       style={[
         styles.statusBadge,
-        available ? styles.statusBadgeAvailable : null,
+        available ? styles.statusBadgeAvailable : styles.statusBadgeUnavailable,
       ]}
     >
       <Text style={styles.statusBadgeText} numberOfLines={1}>
@@ -99,7 +99,7 @@ const DoctorListCard = ({
     <View
       style={[
         styles.availabilityStrip,
-        available ? styles.availabilityStripOn : null,
+        available ? styles.availabilityStripOn : styles.availabilityStripOff,
       ]}
     >
       <Text
@@ -107,7 +107,7 @@ const DoctorListCard = ({
           styles.availabilityStripText,
           available
             ? styles.availabilityStripTextOn
-            : null,
+            : styles.availabilityStripTextOff,
         ]}
         numberOfLines={1}
       >
@@ -126,7 +126,7 @@ const DoctorListCard = ({
           compact ? styles.gridSpeciality : styles.listSpeciality,
           styles.specialityText,
         ]}
-        numberOfLines={compact ? 2 : 1}
+        numberOfLines={1}
       >
         {speciality || (isDietitian ? 'Diet & Nutrition' : '')}
       </Text>
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   },
   gridSpecialityRow: {
     marginTop: 0,
-    minHeight: 0,
+    minHeight: DOCTOR_GRID.specialtyHeight,
   },
   specialityText: {
     flex: 1,
@@ -296,11 +296,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderBottomRightRadius: 10,
     zIndex: 5,
-    maxWidth: '78%',
+    maxWidth: '82%',
   },
   statusBadgeAvailable: {
     backgroundColor: '#059669',
@@ -311,6 +311,7 @@ const styles = StyleSheet.create({
   statusBadgeText: {
     color: '#FFFFFF',
     fontSize: 9,
+    lineHeight: 12,
     fontFamily: Fonts.PoppinsSemiBold,
     includeFontPadding: false,
   },
@@ -421,6 +422,7 @@ const styles = StyleSheet.create({
     paddingBottom: DOCTOR_GRID.cardPaddingBottom,
   },
   gridName: {
+    minHeight: DOCTOR_GRID.nameHeight,
     fontSize: 13,
     lineHeight: DOCTOR_GRID.nameLineHeight,
     color: '#0F172A',
@@ -430,18 +432,22 @@ const styles = StyleSheet.create({
   },
   gridStatsFeeRow: {
     marginTop: DOCTOR_GRID.statsGap,
+    minHeight: DOCTOR_GRID.statsHeight,
     gap: 4,
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
+    alignItems: 'center',
   },
   gridStatsLeft: {
     gap: 8,
+    flexShrink: 1,
+    minWidth: 0,
   },
   gridSpeciality: {
-    // marginTop: 2,
     fontSize: 11,
-    lineHeight: DOCTOR_GRID.specialtyHeight,
+    lineHeight: 14,
     color: '#64748B',
     fontFamily: Fonts.PoppinsRegular,
+    includeFontPadding: false,
   },
   gridRatingText: {
     fontSize: 11,
@@ -457,14 +463,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsSemiBold,
-    flexShrink: 1,
+    flexShrink: 0,
     textAlign: 'right',
   },
   feePlaceholder: {
     width: 28,
   },
   gridCta: {
-    minHeight: DOCTOR_GRID.ctaHeight,
+    height: DOCTOR_GRID.ctaHeight,
     marginTop: DOCTOR_GRID.ctaGap,
     borderRadius: DOCTOR_GRID.ctaRadius,
     backgroundColor: Colors.primaryColor,

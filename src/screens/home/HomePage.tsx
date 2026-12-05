@@ -82,7 +82,7 @@ import {
   HOME_CATEGORY_GAP,
   HOME_HEADER_SEARCH_GAP,
   HOME_SECTION_GAP,
-  getScreenPaddingH,
+  SCREEN_PADDING_H,
   getHorizontalScrollBleedStyle,
   HORIZONTAL_SCROLL_CONTENT,
 } from '../../constants/layout';
@@ -486,7 +486,7 @@ const HomePage: React.FC = (props: any) => {
   }, [YogaSession?.length, dietProducts?.length]);
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <StatusBar
         backgroundColor={SCREEN_THEME.statusBarBackground}
         barStyle={SCREEN_THEME.statusBarStyle}
@@ -497,7 +497,7 @@ const HomePage: React.FC = (props: any) => {
           styles.headerShell,
           {
             paddingTop: insets.top || 0,
-            paddingHorizontal: getScreenPaddingH(),
+            paddingHorizontal: SCREEN_PADDING_H,
           },
           headerShellAnimatedStyle,
         ]}
@@ -548,6 +548,7 @@ const HomePage: React.FC = (props: any) => {
         onScroll={onScroll}
         scrollEventThrottle={16}
         style={styles.list}
+        contentInsetAdjustmentBehavior="never"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -672,6 +673,7 @@ const HomePage: React.FC = (props: any) => {
                       String(item.doctor_id || item.id || index)
                     }
                     showsHorizontalScrollIndicator={false}
+                    contentInsetAdjustmentBehavior="never"
                     contentContainerStyle={styles.horizontalList}
                     renderItem={({ item }) => (
                       <VisitedDoctorHomeCard
@@ -981,7 +983,7 @@ const styles = StyleSheet.create({
   },
   list: {
     flex: 1,
-    paddingHorizontal: getScreenPaddingH(),
+    paddingHorizontal: SCREEN_PADDING_H,
   },
   sections: {
     alignSelf: 'stretch',
@@ -990,7 +992,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   bannerSection: {
-    ...getHorizontalScrollBleedStyle(getScreenPaddingH()),
+    ...getHorizontalScrollBleedStyle(SCREEN_PADDING_H),
     overflow: 'hidden',
     borderRadius: 0,
     marginBottom: 0,

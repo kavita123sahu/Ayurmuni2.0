@@ -306,6 +306,13 @@ const ShareExperienceScreen = ({ route, navigation }: any) => {
   };
 
   const isBusy = loading || uploading;
+  // Same 16px gutters as other detail pages (not the wider getScreenPaddingH).
+  const hPad = 16;
+  // iOS home indicator needs clear space under Submit; Android stays compact.
+  const footerBottom =
+    Platform.OS === 'ios'
+      ? Math.max(insets.bottom, 16) + 8
+      : Math.max(insets.bottom, 10);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -313,15 +320,24 @@ const ShareExperienceScreen = ({ route, navigation }: any) => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: hPad },
+        ]}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustContentInsets={false}
+        automaticallyAdjustsScrollIndicatorInsets={false}
+        contentInsetAdjustmentBehavior="never"
       >
-        <LinearGradient
-          colors={['#0D614E', '#15906F', '#1FA37D']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.hero}
-        >
+        {/* View sizes hero — absolute gradient avoids iOS title clipping */}
+        <View style={styles.hero}>
+          <LinearGradient
+            colors={['#0D614E', '#15906F', '#1FA37D']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFillObject}
+            pointerEvents="none"
+          />
           <View style={styles.heroIconWrap}>
             <TablerIcon
               name={heroIconName as any}
@@ -330,21 +346,22 @@ const ShareExperienceScreen = ({ route, navigation }: any) => {
             />
           </View>
           <Text style={styles.heroTitle}>Share Your Experience</Text>
-          <Text style={styles.heroName} numberOfLines={2}>
-            {entityName}
-          </Text>
+          <Text style={styles.heroName}>{entityName}</Text>
           {!!entitySubtitle && (
-            <Text style={styles.heroSubtitle} numberOfLines={2}>
-              {entitySubtitle}
-            </Text>
+            <Text style={styles.heroSubtitle}>{entitySubtitle}</Text>
           )}
-        </LinearGradient>
+        </View>
 
         <View style={styles.card}>
           <Text style={styles.sectionLabel}>Your rating</Text>
           <View style={styles.starsRow}>
             {[1, 2, 3, 4, 5].map(star => (
-              <TouchableOpacity key={star} onPress={() => setRating(star)} activeOpacity={0.85}>
+              <TouchableOpacity
+                key={star}
+                onPress={() => setRating(star)}
+                activeOpacity={0.85}
+                style={styles.starHit}
+              >
                 <TablerIcon
                   name={star <= rating ? 'star-filled' : 'star'}
                   size={34}
@@ -374,7 +391,9 @@ const ShareExperienceScreen = ({ route, navigation }: any) => {
 
         <View style={styles.card}>
           <View style={styles.mediaHeader}>
-            <Text style={styles.sectionLabel}>Photos & videos</Text>
+            <Text style={[styles.sectionLabel, styles.mediaTitle]}>
+              Photos & videos
+            </Text>
             <Text style={styles.mediaHint}>Optional • up to {MAX_MEDIA}</Text>
           </View>
 
@@ -389,14 +408,21 @@ const ShareExperienceScreen = ({ route, navigation }: any) => {
                 ) : (
                   <Image source={{ uri: item.uri }} style={styles.mediaImage} />
                 )}
-                <TouchableOpacity style={styles.removeBtn} onPress={() => removeMedia(item.id)}>
+                <TouchableOpacity
+                  style={styles.removeBtn}
+                  onPress={() => removeMedia(item.id)}
+                >
                   <TablerIcon name="x" size={14} color="#FFFFFF" />
                 </TouchableOpacity>
               </View>
             ))}
 
             {mediaItems.length < MAX_MEDIA && (
-              <TouchableOpacity style={styles.addTile} onPress={showMediaOptions} activeOpacity={0.85}>
+              <TouchableOpacity
+                style={styles.addTile}
+                onPress={showMediaOptions}
+                activeOpacity={0.85}
+              >
                 <TablerIcon name="plus" size={20} color={Colors.primaryColor} />
                 <Text style={styles.addTileText}>Add</Text>
               </TouchableOpacity>
@@ -405,7 +431,12 @@ const ShareExperienceScreen = ({ route, navigation }: any) => {
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+      <View
+        style={[
+          styles.footer,
+          { paddingHorizontal: hPad, paddingBottom: footerBottom },
+        ]}
+      >
         <TouchableOpacity
           style={[styles.submitBtn, isBusy && styles.submitBtnDisabled]}
           onPress={handleSubmit}
@@ -415,9 +446,7 @@ const ShareExperienceScreen = ({ route, navigation }: any) => {
           {isBusy ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (
-            <Text style={styles.submitText}>
-              Submit Review
-            </Text>
+            <Text style={styles.submitText}>Submit Review</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -434,14 +463,17 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 24,
+    paddingTop: 8,
   },
   hero: {
-    marginHorizontal: 16,
-    marginTop: 8,
+    marginTop: 0,
     borderRadius: 24,
-    paddingHorizontal: 20,
-    paddingVertical: 24,
+    paddingHorizontal: 16,
+    paddingTop: 22,
+    paddingBottom: 22,
     overflow: 'hidden',
+    backgroundColor: '#0D614E',
+    alignSelf: 'stretch',
   },
   heroIconWrap: {
     width: 52,
@@ -451,6 +483,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
+    zIndex: 1,
   },
   heroTitle: {
     color: '#E7FFF8',
@@ -458,6 +491,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsMedium,
     letterSpacing: 0.4,
     textTransform: 'uppercase',
+    zIndex: 1,
   },
   heroName: {
     color: '#FFFFFF',
@@ -465,6 +499,8 @@ const styles = StyleSheet.create({
     lineHeight: 30,
     fontFamily: Fonts.PoppinsSemiBold,
     marginTop: 4,
+    alignSelf: 'stretch',
+    zIndex: 1,
   },
   heroSubtitle: {
     color: 'rgba(255,255,255,0.88)',
@@ -472,15 +508,17 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontFamily: Fonts.PoppinsMedium,
     marginTop: 6,
+    alignSelf: 'stretch',
+    zIndex: 1,
   },
   card: {
     backgroundColor: '#FFFFFF',
-    marginHorizontal: 16,
     marginTop: 14,
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
     borderColor: '#E8EFEC',
+    alignSelf: 'stretch',
     ...Platform.select({
       ios: {
         shadowColor: '#0D614E',
@@ -497,10 +535,18 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
     marginBottom: 12,
   },
+  mediaTitle: {
+    marginBottom: 0,
+    flexShrink: 1,
+    marginRight: 8,
+  },
   starsRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 8,
+    alignItems: 'center',
+  },
+  starHit: {
+    paddingHorizontal: 4,
   },
   ratingHint: {
     marginTop: 10,
@@ -520,7 +566,9 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 14,
+    lineHeight: 20,
     textAlignVertical: 'top',
+    alignSelf: 'stretch',
   },
   charCount: {
     marginTop: 8,
@@ -534,16 +582,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 12,
+    minWidth: 0,
   },
   mediaHint: {
     color: '#94A3B8',
     fontSize: 12,
     fontFamily: Fonts.PoppinsMedium,
+    flexShrink: 0,
   },
   mediaGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
   },
   mediaTile: {
     width: 72,
@@ -554,6 +603,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
+    marginRight: 8,
+    marginBottom: 8,
   },
   mediaImage: {
     width: '100%',
@@ -593,20 +644,29 @@ const styles = StyleSheet.create({
     backgroundColor: '#F0FAF7',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    marginRight: 8,
+    marginBottom: 8,
   },
   addTileText: {
+    marginTop: 2,
     fontSize: 10,
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsSemiBold,
   },
   footer: {
-    paddingHorizontal: 16,
     paddingTop: 10,
-    // paddingBottom: Platform.OS === 'ios' ? 18 : 14,
     backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: '#E8EFEC',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.06,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: -2 },
+      },
+      android: {},
+    }),
   },
   submitBtn: {
     backgroundColor: Colors.primaryColor,

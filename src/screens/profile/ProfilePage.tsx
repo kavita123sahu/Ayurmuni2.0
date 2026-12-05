@@ -9,6 +9,8 @@ import {
     StatusBar,
     Image,
     ActivityIndicator,
+    Platform,
+    useWindowDimensions,
 } from 'react-native';
 
 import ProfileHeader from '../../components/ProfileHeader';
@@ -143,8 +145,11 @@ const MenuSection = memo(function MenuSection({
 
 const ProfilePage = ({ navigation }: any) => {
     const insets = useSafeAreaInsets();
+    const { width: windowWidth } = useWindowDimensions();
     const tabClearance = getScreenBottomPadding(insets);
     const { clearLocationSession } = useLocation();
+    // Pin 2-col chip width (iOS % + gap overflows the row).
+    const lockedChipWidth = Math.floor((windowWidth - 40 - 10) / 2);
 
     const [logoutVisible, setLogoutVisible] = useState(false);
     const [user, setUser] = useState<any>(null);
@@ -382,64 +387,85 @@ const ProfilePage = ({ navigation }: any) => {
             { icon: 'map-pin' as TablerIconName, label: 'Addresses' },
         ];
 
+        const topPad = Math.max(insets.top, Platform.OS === 'ios' ? 44 : 0) + 12;
+
         return (
             <>
-                <StatusBar barStyle="light-content" backgroundColor="#0B3D32" />
+                <StatusBar
+                    barStyle="light-content"
+                    backgroundColor="#0B3D32"
+                    translucent={Platform.OS === 'android'}
+                />
                 <View style={styles.guestRoot}>
                     <ScrollView
+                        style={styles.guestScrollView}
                         showsVerticalScrollIndicator={false}
                         keyboardShouldPersistTaps="handled"
                         removeClippedSubviews={false}
+                        bounces={false}
+                        alwaysBounceHorizontal={false}
+                        contentInsetAdjustmentBehavior="never"
+                        automaticallyAdjustContentInsets={false}
+                        contentInset={{ top: 0, left: 0, right: 0, bottom: 0 }}
                         contentContainerStyle={[
                             styles.guestScroll,
-                            { paddingBottom: tabClearance + 16 },
+                            { paddingBottom: tabClearance + 28 },
                         ]}
                     >
-                        <LinearGradient
-                            colors={['#0B3D32', '#0D614E', '#1A7A62']}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 1 }}
-                            style={[styles.guestHeroBand, { paddingTop: insets.top + 12 }]}
-                        >
-                            <View style={styles.guestHeroOrnament} />
-                            <View style={styles.guestHeroOrnamentSoft} />
+                        {/*
+                          iOS clips children when LinearGradient has overflow+radius.
+                          Clip on a plain View; keep gradient full-bleed under status bar.
+                        */}
+                        <View style={styles.guestHeroClip}>
+                            <LinearGradient
+                                colors={['#0B3D32', '#0D614E', '#1A7A62']}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                                style={styles.guestHeroBand}
+                            >
+                                <View style={styles.guestHeroOrnament} pointerEvents="none" />
+                                <View style={styles.guestHeroOrnamentSoft} pointerEvents="none" />
 
-                            <View style={styles.guestTopRow}>
-                                <View>
-                                    <Text style={styles.guestBrand}>AYURMUNI</Text>
-                                    <Text style={styles.guestTopLabel}>Guest session</Text>
-                                </View>
-                                <View style={styles.guestLivePill}>
-                                    <View style={styles.guestLiveDot} />
-                                    <Text style={styles.guestLiveText}>Browsing</Text>
-                                </View>
-                            </View>
-
-                            <View style={styles.guestMonogramWrap}>
-                                <LinearGradient
-                                    colors={['#E8C77B', '#C9A227', '#A8841A']}
-                                    start={{ x: 0, y: 0 }}
-                                    end={{ x: 1, y: 1 }}
-                                    style={styles.guestMonogramRing}
-                                >
-                                    <View style={styles.guestMonogramInner}>
-                                        <Image
-                                            source={Images.FinalLogo}
-                                            style={styles.guestLogo}
-                                            resizeMode="contain"
-                                        />
+                                <View style={[styles.guestHeroInner, { paddingTop: topPad }]}>
+                                    <View style={styles.guestTopRow}>
+                                        <View style={styles.guestBrandCol}>
+                                            <Text style={styles.guestBrand} numberOfLines={1}>
+                                                AYURMUNI
+                                            </Text>
+                                            <Text style={styles.guestTopLabel} numberOfLines={1}>
+                                                Guest session
+                                            </Text>
+                                        </View>
+                                        <View style={styles.guestLivePill}>
+                                            <View style={styles.guestLiveDot} />
+                                            <Text style={styles.guestLiveText} numberOfLines={1}>
+                                                Browsing
+                                            </Text>
+                                        </View>
                                     </View>
-                                </LinearGradient>
-                            </View>
 
-                            <Text style={styles.guestHeroHeadline}>
-                                Your wellness{'\n'}space awaits
-                            </Text>
-                            <Text style={styles.guestHeroCopy}>
-                                Explore the app freely. Unlock your private account —
-                                appointments, orders, and preferences — with a short setup.
-                            </Text>
-                        </LinearGradient>
+                                    <View style={styles.guestMonogramWrap}>
+                                        <View style={styles.guestMonogramRing}>
+                                            <View style={styles.guestMonogramInner}>
+                                                <Image
+                                                    source={Images.FinalLogo}
+                                                    style={styles.guestLogo}
+                                                    resizeMode="contain"
+                                                />
+                                            </View>
+                                        </View>
+                                    </View>
+
+                                    <Text style={styles.guestHeroHeadline}>
+                                        Your wellness{'\n'}space awaits
+                                    </Text>
+                                    <Text style={styles.guestHeroCopy}>
+                                        Explore the app freely. Unlock your private account —
+                                        appointments, orders, and preferences — with a short setup.
+                                    </Text>
+                                </View>
+                            </LinearGradient>
+                        </View>
 
                         <View style={styles.guestBody}>
                             <View style={styles.guestUnlockCard}>
@@ -453,7 +479,8 @@ const ProfilePage = ({ navigation }: any) => {
                                         key={step.id}
                                         style={[
                                             styles.guestStepRow,
-                                            index < unlockSteps.length - 1 && styles.guestStepDivider,
+                                            index < unlockSteps.length - 1 &&
+                                                styles.guestStepDivider,
                                         ]}
                                     >
                                         <View style={styles.guestStepIcon}>
@@ -494,22 +521,36 @@ const ProfilePage = ({ navigation }: any) => {
                             <Text style={styles.guestLockedLabel}>Waiting behind the lock</Text>
                             <View style={styles.guestLockedRow}>
                                 {lockedPreviews.map(item => (
-                                    <View key={item.label} style={styles.guestLockedChip}>
+                                    <View
+                                        key={item.label}
+                                        style={[
+                                            styles.guestLockedChip,
+                                            { width: lockedChipWidth },
+                                        ]}
+                                    >
                                         <View style={styles.guestLockedIcon}>
-                                            <TablerIcon name={item.icon} size={16} color="#8AA399" />
+                                            <TablerIcon
+                                                name={item.icon}
+                                                size={16}
+                                                color="#8AA399"
+                                            />
                                         </View>
-                                        <Text style={styles.guestLockedChipText}>{item.label}</Text>
+                                        <Text
+                                            style={styles.guestLockedChipText}
+                                            numberOfLines={1}
+                                        >
+                                            {item.label}
+                                        </Text>
                                         <TablerIcon name="lock" size={12} color="#B7C4BE" />
                                     </View>
                                 ))}
                             </View>
 
-                            <Pressable
-                                style={styles.guestExitBtn}
-                                onPress={openLogout}
-                            >
+                            <Pressable style={styles.guestExitBtn} onPress={openLogout}>
                                 <TablerIcon name="logout" size={16} color="#8B6B6B" />
-                                <Text style={styles.guestExitText}>Sign out of guest session</Text>
+                                <Text style={styles.guestExitText}>
+                                    Sign out of guest session
+                                </Text>
                             </Pressable>
                         </View>
                     </ScrollView>
@@ -622,16 +663,31 @@ const styles = StyleSheet.create({
     guestRoot: {
         flex: 1,
         backgroundColor: '#F4F1EA',
+        overflow: 'hidden',
+    },
+    guestScrollView: {
+        flex: 1,
+        width: '100%',
     },
     guestScroll: {
         flexGrow: 1,
+        width: '100%',
     },
-    guestHeroBand: {
-        paddingHorizontal: 24,
-        paddingBottom: 36,
+    guestHeroClip: {
+        width: '100%',
+        alignSelf: 'stretch',
         overflow: 'hidden',
         borderBottomLeftRadius: 32,
         borderBottomRightRadius: 32,
+    },
+    guestHeroBand: {
+        width: '100%',
+        alignSelf: 'stretch',
+    },
+    guestHeroInner: {
+        width: '100%',
+        paddingHorizontal: 24,
+        paddingBottom: 36,
     },
     guestHeroOrnament: {
         position: 'absolute',
@@ -656,12 +712,21 @@ const styles = StyleSheet.create({
         alignItems: 'flex-start',
         justifyContent: 'space-between',
         marginBottom: 28,
+        gap: 12,
+        width: '100%',
+    },
+    guestBrandCol: {
+        flex: 1,
+        minWidth: 0,
+        flexShrink: 1,
+        paddingRight: 4,
     },
     guestBrand: {
         fontSize: 11,
-        letterSpacing: 3,
+        letterSpacing: 2.5,
         color: 'rgba(232,199,123,0.95)',
         fontFamily: Fonts.PoppinsSemiBold,
+        paddingRight: 4,
     },
     guestTopLabel: {
         marginTop: 4,
@@ -670,6 +735,8 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.PoppinsRegular,
     },
     guestLivePill: {
+        flexGrow: 0,
+        flexShrink: 0,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
@@ -692,7 +759,9 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.PoppinsMedium,
     },
     guestMonogramWrap: {
+        width: '100%',
         alignItems: 'center',
+        justifyContent: 'center',
         marginBottom: 20,
     },
     guestMonogramRing: {
@@ -702,11 +771,14 @@ const styles = StyleSheet.create({
         padding: 2,
         alignItems: 'center',
         justifyContent: 'center',
+        alignSelf: 'center',
+        backgroundColor: '#C9A227',
+        overflow: 'hidden',
     },
     guestMonogramInner: {
-        width: '100%',
-        height: '100%',
-        borderRadius: 42,
+        width: 80,
+        height: 80,
+        borderRadius: 40,
         backgroundColor: '#0B3D32',
         alignItems: 'center',
         justifyContent: 'center',
@@ -735,6 +807,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
     },
     guestBody: {
+        width: '100%',
         paddingHorizontal: 20,
         marginTop: -18,
     },
@@ -784,6 +857,7 @@ const styles = StyleSheet.create({
     },
     guestStepCopy: {
         flex: 1,
+        minWidth: 0,
     },
     guestStepTitle: {
         fontSize: 14,
@@ -833,11 +907,10 @@ const styles = StyleSheet.create({
     guestLockedRow: {
         flexDirection: 'row',
         flexWrap: 'wrap',
-        gap: 10,
         justifyContent: 'space-between',
+        rowGap: 10,
     },
     guestLockedChip: {
-        width: '48%',
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
@@ -858,12 +931,14 @@ const styles = StyleSheet.create({
     },
     guestLockedChipText: {
         flex: 1,
+        minWidth: 0,
         fontSize: 12,
         color: '#6B7C76',
         fontFamily: Fonts.PoppinsMedium,
     },
     guestExitBtn: {
         marginTop: 28,
+        marginBottom: 12,
         alignSelf: 'center',
         flexDirection: 'row',
         alignItems: 'center',

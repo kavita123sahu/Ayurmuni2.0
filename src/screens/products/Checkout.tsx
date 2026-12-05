@@ -552,7 +552,11 @@ const Checkout: React.FC = (props: any) => {
             />
 
             <ScrollView
-                contentContainerStyle={styles.content}
+                contentContainerStyle={[
+                    styles.content,
+                    { paddingBottom: 72 + footerBottomPad },
+                ]}
+                contentInsetAdjustmentBehavior="never"
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
@@ -947,15 +951,19 @@ const Checkout: React.FC = (props: any) => {
                         </>
                     ) : null}
 
-                    <LinearGradient
-                        colors={['#ECFDF5', '#D1FAE5']}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 0 }}
+                    <View
                         style={[
                             styles.totalStrip,
                             !feesReady && styles.totalStripMuted,
                         ]}
                     >
+                        <LinearGradient
+                            colors={['#ECFDF5', '#D1FAE5']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                            style={StyleSheet.absoluteFillObject}
+                            pointerEvents="none"
+                        />
                         <Text style={styles.totalStripLabel}>Grand total</Text>
                         <View style={styles.amountCol}>
                             {feesReady ? (
@@ -970,7 +978,7 @@ const Checkout: React.FC = (props: any) => {
                                 <Text style={styles.totalStripPending}>—</Text>
                             )}
                         </View>
-                    </LinearGradient>
+                    </View>
                 </View>
 
                 <View style={styles.trustLine}>
@@ -994,8 +1002,6 @@ const Checkout: React.FC = (props: any) => {
                         <Text style={styles.errorText}>{orderError}</Text>
                     </View>
                 ) : null}
-
-                <View style={{ height: 100 }} />
             </ScrollView>
 
             {/* Sticky CTA */}
@@ -1017,7 +1023,7 @@ const Checkout: React.FC = (props: any) => {
                                 —
                             </Text>
                         )}
-                        <Text style={styles.stickyHint}>
+                        <Text style={styles.stickyHint} numberOfLines={1}>
                             {payDisabled
                                 ? feeQuoteLoading
                                     ? 'Calculating fees…'
@@ -1040,6 +1046,11 @@ const Checkout: React.FC = (props: any) => {
                         onPress={handlePlaceOrder}
                         style={[
                             styles.primaryBtnWrap,
+                            {
+                                backgroundColor: payDisabled
+                                    ? '#94A3B8'
+                                    : '#0D614E',
+                            },
                             payDisabled && styles.primaryBtnWrapDisabled,
                         ]}
                     >
@@ -1051,8 +1062,10 @@ const Checkout: React.FC = (props: any) => {
                             }
                             start={{ x: 0, y: 0 }}
                             end={{ x: 1, y: 1 }}
-                            style={styles.primaryBtn}
-                        >
+                            style={StyleSheet.absoluteFillObject}
+                            pointerEvents="none"
+                        />
+                        <View style={styles.primaryBtn}>
                             {isLoading ? (
                                 <ActivityIndicator
                                     color="#FFFFFF"
@@ -1072,7 +1085,7 @@ const Checkout: React.FC = (props: any) => {
                                     />
                                 </>
                             )}
-                        </LinearGradient>
+                        </View>
                     </TouchableOpacity>
                 </View>
             </View>
@@ -1434,22 +1447,28 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 12,
+        overflow: 'hidden',
+        position: 'relative',
+        backgroundColor: '#ECFDF5',
     },
     totalStripMuted: {
         opacity: 0.55,
     },
     totalStripLabel: {
         flex: 1,
+        minWidth: 0,
         fontSize: 13,
         lineHeight: 18,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#14532D',
         includeFontPadding: false,
+        zIndex: 1,
     },
     amountCol: {
-        width: 92,
+        flexShrink: 0,
         alignItems: 'flex-end',
         justifyContent: 'center',
+        zIndex: 1,
     },
     totalStripValue: {
         fontSize: 15,
@@ -1523,7 +1542,9 @@ const styles = StyleSheet.create({
         gap: 10,
     },
     stickyPriceBox: {
-        minWidth: 100,
+        flexShrink: 1,
+        minWidth: 0,
+        maxWidth: '42%',
     },
     stickyPrice: {
         fontSize: TYPO.xl,
@@ -1542,8 +1563,10 @@ const styles = StyleSheet.create({
     },
     primaryBtnWrap: {
         flex: 1,
+        minWidth: 0,
         borderRadius: RADIUS.md,
         overflow: 'hidden',
+        position: 'relative',
     },
     primaryBtnWrapDisabled: {
         opacity: 0.72,
@@ -1556,6 +1579,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         gap: SPACING.sm,
         paddingHorizontal: SPACING.md,
+        zIndex: 1,
     },
     primaryBtnText: {
         fontSize: TYPO.button,

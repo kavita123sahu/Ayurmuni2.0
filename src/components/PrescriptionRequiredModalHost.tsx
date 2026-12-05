@@ -97,34 +97,38 @@ const PrescriptionRequiredModalHost = () => {
           onPress={e => e?.stopPropagation?.()}
         >
           <View style={styles.headerRow}>
-            <LinearGradient
-              colors={['#ECFDF5', '#F0FDFA']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.iconWrap}
-            >
+            <View style={[styles.iconWrap, { backgroundColor: '#ECFDF5' }]}>
+              <LinearGradient
+                colors={['#ECFDF5', '#F0FDFA']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFillObject}
+                pointerEvents="none"
+              />
               <TablerIcon
                 name="prescription"
                 size={20}
                 color={Colors.primaryColor}
               />
-            </LinearGradient>
+            </View>
             <View style={styles.headerCopy}>
-              <Text style={styles.title}>Prescription required</Text>
-              {!!state.productName && (
-                <Text style={styles.productName} numberOfLines={1}>
+              <Text style={styles.title} numberOfLines={1}>
+                Prescription required
+              </Text>
+              {!!state.productName ? (
+                <Text style={styles.productName} numberOfLines={2}>
                   {state.productName}
                 </Text>
-              )}
+              ) : null}
             </View>
           </View>
 
-          <Text style={styles.message} numberOfLines={3}>
+          <Text style={styles.message} numberOfLines={4}>
             {state.message}
           </Text>
 
           <TouchableOpacity
-            style={styles.primaryWrap}
+            style={[styles.primaryWrap, { backgroundColor: '#0D614E' }]}
             activeOpacity={0.9}
             onPress={openConsult}
           >
@@ -132,11 +136,15 @@ const PrescriptionRequiredModalHost = () => {
               colors={['#0D614E', '#14937A']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
-              style={styles.primaryBtn}
-            >
+              style={StyleSheet.absoluteFillObject}
+              pointerEvents="none"
+            />
+            <View style={styles.primaryBtn}>
               <TablerIcon name="stethoscope" size={16} color="#FFFFFF" />
-              <Text style={styles.primaryText}>Consult a doctor</Text>
-            </LinearGradient>
+              <Text style={styles.primaryText} numberOfLines={1}>
+                Consult a doctor
+              </Text>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -145,7 +153,9 @@ const PrescriptionRequiredModalHost = () => {
             onPress={openUploadFlow}
           >
             <TablerIcon name="upload" size={15} color={Colors.primaryColor} />
-            <Text style={styles.secondaryText}>Upload prescription</Text>
+            <Text style={styles.secondaryText} numberOfLines={1}>
+              Upload prescription
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -182,9 +192,9 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 10,
-    marginBottom: 8,
+    marginBottom: 10,
   },
   iconWrap: {
     width: 42,
@@ -194,33 +204,43 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#CDEADF',
+    overflow: 'hidden',
+    flexShrink: 0,
   },
   headerCopy: {
     flex: 1,
     minWidth: 0,
+    paddingTop: 1,
   },
   title: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 15,
+    lineHeight: 20,
     color: '#0F172A',
+    includeFontPadding: false,
   },
   productName: {
-    marginTop: 1,
+    marginTop: 2,
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 12,
+    lineHeight: 16,
     color: Colors.primaryColor,
-    maxWidth: '100%',
+    includeFontPadding: false,
   },
   message: {
     fontFamily: Fonts.PoppinsRegular,
     fontSize: 12,
-    lineHeight: 17,
+    lineHeight: 18,
     color: '#64748B',
-    marginBottom: 12,
+    marginBottom: 14,
+    includeFontPadding: false,
   },
   primaryWrap: {
     width: '100%',
     marginBottom: 8,
+    borderRadius: 12,
+    overflow: 'hidden',
+    position: 'relative',
   },
   primaryBtn: {
     minHeight: 44,
@@ -230,15 +250,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
+    zIndex: 1,
   },
   primaryText: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 13,
+    lineHeight: 18,
     color: '#FFFFFF',
+    includeFontPadding: false,
+    flexShrink: 1,
   },
   secondaryBtn: {
     width: '100%',
-    minHeight: 40,
+    minHeight: 42,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#CDEADF',
@@ -247,21 +271,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 6,
+    paddingHorizontal: 12,
     marginBottom: 2,
   },
   secondaryText: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 12,
+    lineHeight: 16,
     color: Colors.primaryColor,
+    includeFontPadding: false,
+    flexShrink: 1,
   },
   cancelBtn: {
-    paddingVertical: 8,
+    paddingVertical: 10,
     alignItems: 'center',
   },
   cancelText: {
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 12,
+    lineHeight: 16,
     color: '#64748B',
+    includeFontPadding: false,
   },
 });
-

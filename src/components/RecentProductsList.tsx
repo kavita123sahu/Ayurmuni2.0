@@ -44,6 +44,7 @@ const RecentProductsList: React.FC<Props> = ({ data = [], navigation }) => {
       horizontal
       showsHorizontalScrollIndicator={false}
       nestedScrollEnabled
+      contentInsetAdjustmentBehavior="never"
       keyExtractor={(item, index) => String(item?.id ?? index)}
       contentContainerStyle={[HORIZONTAL_SCROLL_CONTENT, styles.listContent]}
       ItemSeparatorComponent={() => <View style={styles.separator} />}

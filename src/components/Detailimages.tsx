@@ -321,8 +321,16 @@ const Detailimages: React.FC<Props> = ({
         ref={flatListRef}
         data={resolvedImages}
         horizontal
-        style={isProductFullBleed ? { width: '100%', height: finalHeight } : undefined}
+        style={
+          isBanner || isProductFullBleed
+            ? {
+                width: '100%',
+                ...(isProductFullBleed ? { height: finalHeight } : {}),
+              }
+            : undefined
+        }
         showsHorizontalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
         keyExtractor={(entry, index) => `${entry.uri ?? 'slide'}-${index}`}
         getItemLayout={getItemLayout}
         snapToInterval={slideSize}

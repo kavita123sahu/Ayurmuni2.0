@@ -61,20 +61,30 @@ const SettingItem = ({ item, navigation, enabled = false, onToggle }: Props) => 
       </View>
 
       <View style={styles.textContainer}>
-        <Text style={styles.title}>{item.title}</Text>
-        {!!item.subtitle && <Text style={styles.subtitle}>{item.subtitle}</Text>}
+        <Text style={styles.title} numberOfLines={1}>
+          {item.title}
+        </Text>
+        {!!item.subtitle ? (
+          <Text style={styles.subtitle} numberOfLines={2}>
+            {item.subtitle}
+          </Text>
+        ) : null}
       </View>
 
-      {item.type === 'arrow' && (
-        <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
-      )}
+      {item.type === 'arrow' ? (
+        <View style={styles.trailing}>
+          <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+        </View>
+      ) : null}
 
-      {item.type === 'toggle' && (
-        <CustomToggle
-          value={enabled}
-          onToggle={() => onToggle?.(!enabled)}
-        />
-      )}
+      {item.type === 'toggle' ? (
+        <View style={styles.trailing}>
+          <CustomToggle
+            value={enabled}
+            onToggle={() => onToggle?.(!enabled)}
+          />
+        </View>
+      ) : null}
     </TouchableOpacity>
   );
 };
@@ -86,6 +96,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 14,
+    gap: 10,
   },
   iconBox: {
     width: 40,
@@ -94,20 +105,29 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8F3F1',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    flexShrink: 0,
   },
   textContainer: {
     flex: 1,
+    minWidth: 0,
   },
   title: {
     fontSize: 14,
+    lineHeight: 20,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#111827',
-    marginBottom: -5,
+    includeFontPadding: false,
   },
   subtitle: {
     fontSize: 12,
+    lineHeight: 16,
     color: '#6B7280',
     fontFamily: Fonts.PoppinsRegular,
+    marginTop: 2,
+    includeFontPadding: false,
+  },
+  trailing: {
+    flexShrink: 0,
+    marginLeft: 4,
   },
 });

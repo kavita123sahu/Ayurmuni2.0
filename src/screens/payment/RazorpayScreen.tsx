@@ -1506,17 +1506,23 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                     />
 
                     <ScrollView
-                        contentContainerStyle={styles.scrollContent}
+                        contentContainerStyle={[
+                            styles.scrollContent,
+                            { paddingBottom: 72 + footerBottomPad },
+                        ]}
                         showsVerticalScrollIndicator={false}
+                        contentInsetAdjustmentBehavior="never"
                         keyboardShouldPersistTaps="handled"
                     >
-                        {/* Doctor hero */}
-                        <LinearGradient
-                            colors={['#E8F8F2', '#FFFFFF']}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 0, y: 1 }}
-                            style={styles.heroCard}
-                        >
+                        {/* View sizes hero — absolute gradient avoids iOS clip */}
+                        <View style={[styles.heroCard, { backgroundColor: '#E8F8F2' }]}>
+                            <LinearGradient
+                                colors={['#E8F8F2', '#FFFFFF']}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 0, y: 1 }}
+                                style={StyleSheet.absoluteFillObject}
+                                pointerEvents="none"
+                            />
                             <View style={styles.heroRow}>
                                 <View style={styles.avatarWrap}>
                                     <DoctorAvatar
@@ -1535,7 +1541,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                     {!!specialization && (
                                         <Text
                                             style={styles.qualification}
-                                            numberOfLines={1}
+                                            numberOfLines={2}
                                         >
                                             {specialization}
                                         </Text>
@@ -1553,7 +1559,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                     </Text>
                                 </View>
                             </View>
-                        </LinearGradient>
+                        </View>
 
                         {/* Patient + concern + docs */}
                         <View style={styles.card}>
@@ -1681,24 +1687,26 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                         {/* Active plan */}
                         {activePlans.length > 0 ? (
                             selectedPlan ? (
-                                <LinearGradient
-                                    colors={['#0A4A3C', '#0D614E', '#178A6E']}
-                                    start={{ x: 0, y: 0 }}
-                                    end={{ x: 1, y: 1 }}
-                                    style={styles.planCard}
-                                >
+                                <View style={[styles.planCard, { backgroundColor: '#0A4A3C' }]}>
+                                    <LinearGradient
+                                        colors={['#0A4A3C', '#0D614E', '#178A6E']}
+                                        start={{ x: 0, y: 0 }}
+                                        end={{ x: 1, y: 1 }}
+                                        style={StyleSheet.absoluteFillObject}
+                                        pointerEvents="none"
+                                    />
                                     <View style={styles.planIcon}>
                                         <TablerIcon name="star-filled" size={16} color="#E8C27A" />
                                     </View>
-                                    <View style={{ flex: 1, minWidth: 0 }}>
+                                    <View style={{ flex: 1, minWidth: 0, zIndex: 1 }}>
                                         <Text style={styles.planEyebrow}>Booking with your plan</Text>
-                                        <Text style={styles.planName} numberOfLines={1}>
+                                        <Text style={styles.planName} numberOfLines={2}>
                                             {selectedPlan.name}
                                         </Text>
                                         {planQuoteLoading ? (
                                             <Text style={styles.planMeta}>Checking plan benefit…</Text>
                                         ) : (
-                                            <Text style={styles.planMeta} numberOfLines={1}>
+                                            <Text style={styles.planMeta} numberOfLines={2}>
                                                 {[
                                                     planIsFree ? 'No payment needed' : null,
                                                     selectedPlanRemaining,
@@ -1708,7 +1716,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                             </Text>
                                         )}
                                     </View>
-                                    <View style={styles.planActions}>
+                                    <View style={[styles.planActions, { zIndex: 1 }]}>
                                         <TouchableOpacity
                                             disabled={loading}
                                             onPress={() => setPlanSheetVisible(true)}
@@ -1724,7 +1732,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                             <Text style={styles.planRemoveText}>Remove</Text>
                                         </TouchableOpacity>
                                     </View>
-                                </LinearGradient>
+                                </View>
                             ) : (
                                 <TouchableOpacity
                                     activeOpacity={0.85}
@@ -1739,7 +1747,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                             You have {activePlans.length} active plan
                                             {activePlans.length > 1 ? 's' : ''}
                                         </Text>
-                                        <Text style={styles.planPromptSub}>
+                                        <Text style={styles.planPromptSub} numberOfLines={2}>
                                             {usablePlans.length > 0
                                                 ? 'Book this visit with your plan'
                                                 : planEligibilityLoading
@@ -1757,7 +1765,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
 
                         {/* Coupons */}
                         {usingPlan ? null : (
-                            <View style={styles.card}>
+                            <View style={styles.couponWrap}>
                                 <CouponApplyCard
                                     coupons={coupons}
                                     eligibleCoupons={eligibleCoupons}
@@ -1838,13 +1846,15 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                             </View>
                                         </View>
                                     ) : null}
-                                    <LinearGradient
-                                        colors={['#ECFDF5', '#D1FAE5']}
-                                        start={{ x: 0, y: 0 }}
-                                        end={{ x: 1, y: 0 }}
-                                        style={styles.totalStrip}
-                                    >
-                                        <View>
+                                    <View style={[styles.totalStrip, { backgroundColor: '#ECFDF5' }]}>
+                                        <LinearGradient
+                                            colors={['#ECFDF5', '#D1FAE5']}
+                                            start={{ x: 0, y: 0 }}
+                                            end={{ x: 1, y: 0 }}
+                                            style={StyleSheet.absoluteFillObject}
+                                            pointerEvents="none"
+                                        />
+                                        <View style={{ zIndex: 1, flex: 1, minWidth: 0 }}>
                                             <Text style={styles.totalLabel}>
                                                 Total payable
                                             </Text>
@@ -1854,19 +1864,21 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                                     size={12}
                                                     color={Colors.primaryColor}
                                                 />
-                                                <Text style={styles.secureText}>
+                                                <Text style={styles.secureText} numberOfLines={1}>
                                                     Paid via {selectedPlan?.name || 'plan'}
                                                 </Text>
                                             </View>
                                         </View>
-                                        <RupeeAmount
-                                            value={totalAmount}
-                                            style={styles.totalAmount}
-                                            decimals={2}
-                                            iconSize={16}
-                                            iconColor={Colors.primaryColor}
-                                        />
-                                    </LinearGradient>
+                                        <View style={{ zIndex: 1, flexShrink: 0 }}>
+                                            <RupeeAmount
+                                                value={totalAmount}
+                                                style={styles.totalAmount}
+                                                decimals={2}
+                                                iconSize={16}
+                                                iconColor={Colors.primaryColor}
+                                            />
+                                        </View>
+                                    </View>
                                 </>
                             ) : (
                                 <>
@@ -1953,40 +1965,33 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                         </View>
                                     ) : null}
 
-                                    <LinearGradient
-                                        colors={['#ECFDF5', '#D1FAE5']}
-                                        start={{ x: 0, y: 0 }}
-                                        end={{ x: 1, y: 0 }}
-                                        style={styles.totalStrip}
-                                    >
-                                        <View>
+                                    <View style={[styles.totalStrip, { backgroundColor: '#ECFDF5' }]}>
+                                        <LinearGradient
+                                            colors={['#ECFDF5', '#D1FAE5']}
+                                            start={{ x: 0, y: 0 }}
+                                            end={{ x: 1, y: 0 }}
+                                            style={StyleSheet.absoluteFillObject}
+                                            pointerEvents="none"
+                                        />
+                                        <View style={{ zIndex: 1, flex: 1, minWidth: 0 }}>
                                             <Text style={styles.totalLabel}>
                                                 Total payable
                                             </Text>
-                                            {/* <View style={styles.secureRow}>
-                                                <TablerIcon
-                                                    name="shield"
-                                                    size={12}
-                                                    color={Colors.primaryColor}
-                                                />
-                                                <Text style={styles.secureText}>
-                                                    Razorpay secure
-                                                </Text>
-                                            </View> */}
                                         </View>
-                                        <RupeeAmount
-                                            value={totalAmount}
-                                            style={styles.totalAmount}
-                                            decimals={2}
-                                            iconSize={16}
-                                            iconColor={Colors.primaryColor}
-                                        />
-                                    </LinearGradient>
+                                        <View style={{ zIndex: 1, flexShrink: 0 }}>
+                                            <RupeeAmount
+                                                value={totalAmount}
+                                                style={styles.totalAmount}
+                                                decimals={2}
+                                                iconSize={16}
+                                                iconColor={Colors.primaryColor}
+                                            />
+                                        </View>
+                                    </View>
                                 </>
                             )}
                         </View>
 
-                        <View style={{ height: 108 }} />
                     </ScrollView>
 
                     {/* Sticky pay bar */}
@@ -2021,7 +2026,14 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                 activeOpacity={0.85}
                                 disabled={payDisabled}
                                 onPress={handlePayment}
-                                style={styles.primaryBtnWrap}
+                                style={[
+                                    styles.primaryBtnWrap,
+                                    {
+                                        backgroundColor: payDisabled
+                                            ? '#6c9180'
+                                            : '#0D614E',
+                                    },
+                                ]}
                             >
                                 <LinearGradient
                                     colors={
@@ -2031,8 +2043,10 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                     }
                                     start={{ x: 0, y: 0 }}
                                     end={{ x: 1, y: 1 }}
-                                    style={styles.primaryBtn}
-                                >
+                                    style={StyleSheet.absoluteFillObject}
+                                    pointerEvents="none"
+                                />
+                                <View style={styles.primaryBtn}>
                                     {loading ? (
                                         <ActivityIndicator
                                             size="small"
@@ -2045,12 +2059,15 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                                 size={16}
                                                 color="#FFFFFF"
                                             />
-                                            <Text style={styles.primaryBtnText}>
+                                            <Text
+                                                style={styles.primaryBtnText}
+                                                numberOfLines={1}
+                                            >
                                                 {planIsFree ? 'Confirm booking' : 'Pay now'}
                                             </Text>
                                         </>
                                     )}
-                                </LinearGradient>
+                                </View>
                             </TouchableOpacity>
                         </View>
                     </View>

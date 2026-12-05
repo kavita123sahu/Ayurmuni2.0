@@ -7,7 +7,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '../../common/Colors';
 import AppHeader from '../../components/AppHeader';
@@ -17,12 +17,13 @@ import EmptyState from '../../components/EmptyState';
 import { useConsultData } from '../../hooks/useConsultData';
 import { useDebounce } from '../../hooks/useDebaunce';
 import { doctorListKey } from '../../utils/listKeys';
+import { FLUID_HALF, SCREEN_PADDING_H } from '../../constants/layout';
 
-const H_PAD = 12;
 const COL_GAP = 10;
 const NUM_COLUMNS = 2;
 
 const AllFavDoctors = (props: any) => {
+  const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
   const [searchExpanded, setSearchExpanded] = useState(false);
   const debouncedSearch = useDebounce(search, 400);
@@ -63,7 +64,7 @@ const AllFavDoctors = (props: any) => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor={Colors.white} />
 
       <AppHeader
@@ -85,7 +86,11 @@ const AllFavDoctors = (props: any) => {
           columnWrapperStyle={styles.row}
           renderItem={renderDoctorItem}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
+          contentInsetAdjustmentBehavior="never"
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: insets.bottom + 24 },
+          ]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -119,19 +124,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#F4F7F6',
   },
   listContent: {
-    paddingHorizontal: H_PAD,
+    paddingHorizontal: SCREEN_PADDING_H,
     paddingTop: 8,
-    paddingBottom: 40,
     flexGrow: 1,
   },
   row: {
-    gap: COL_GAP,
+    justifyContent: 'space-between',
     marginBottom: COL_GAP,
   },
   cardWrap: {
-    flex: 1,
+    ...FLUID_HALF,
     flexShrink: 1,
-    minWidth: 0,
     overflow: 'hidden',
   },
   loaderContainer: {

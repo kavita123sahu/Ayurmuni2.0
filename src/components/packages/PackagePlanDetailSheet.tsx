@@ -104,13 +104,22 @@ export default function PackagePlanDetailSheet({
       <Pressable style={styles.backdrop} onPress={onClose} />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }]}>
         <View style={styles.handle} />
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-          <LinearGradient
-            colors={theme.gradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.head}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentInsetAdjustmentBehavior="never"
+          contentContainerStyle={styles.scroll}
+        >
+          {/* View sizes head — absolute gradient avoids iOS badge/text clip */}
+          <View
+            style={[styles.head, { backgroundColor: theme.gradient[0] }]}
           >
+            <LinearGradient
+              colors={theme.gradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFillObject}
+              pointerEvents="none"
+            />
             <View style={styles.headRow}>
               {plan.image_url ? (
                 <Image source={{ uri: plan.image_url }} style={styles.headIcon} />
@@ -125,14 +134,16 @@ export default function PackagePlanDetailSheet({
               {carePlan ? (
                 <View style={styles.ribbon}>
                   <TablerIcon name="star-filled" size={10} color="#3B2A06" />
-                  <Text style={styles.ribbonText}>CARE PLAN</Text>
+                  <Text style={styles.ribbonText} numberOfLines={1}>
+                    CARE PLAN
+                  </Text>
                 </View>
               ) : null}
             </View>
             <Text style={styles.title}>{plan.name}</Text>
             <Text style={styles.headDuration}>{getPlanDurationLabel(plan)}</Text>
-            <View style={styles.goldLine} />
-          </LinearGradient>
+            <View style={styles.goldLine} pointerEvents="none" />
+          </View>
 
           {plan.description ? <Text style={styles.desc}>{plan.description}</Text> : null}
 
@@ -226,7 +237,9 @@ export default function PackagePlanDetailSheet({
             {processing ? (
               <ActivityIndicator color="#FFFFFF" size="small" />
             ) : (
-              <Text style={styles.ctaText}>{getPlanCtaLabel(plan, owned)}</Text>
+              <Text style={styles.ctaText} numberOfLines={1}>
+                {getPlanCtaLabel(plan, owned)}
+              </Text>
             )}
           </TouchableOpacity>
         </View>
@@ -264,11 +277,13 @@ const styles = StyleSheet.create({
     padding: 14,
     paddingBottom: 16,
     overflow: 'hidden',
+    position: 'relative',
   },
   headRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    zIndex: 1,
   },
   headIcon: {
     width: 34,
@@ -277,27 +292,33 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   category: {
     flex: 1,
+    minWidth: 0,
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 12,
     color: 'rgba(255,255,255,0.85)',
+    includeFontPadding: false,
   },
   ribbon: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 20,
     backgroundColor: PLAN_GOLD,
   },
   ribbonText: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 9.5,
+    lineHeight: 12,
     color: '#3B2A06',
     letterSpacing: 0.6,
+    includeFontPadding: false,
   },
   title: {
     fontFamily: Fonts.PoppinsBold,
@@ -305,12 +326,17 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     color: '#FFFFFF',
     marginTop: 10,
+    includeFontPadding: false,
+    zIndex: 1,
   },
   headDuration: {
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 12,
+    lineHeight: 16,
     color: PLAN_GOLD,
     marginTop: 2,
+    includeFontPadding: false,
+    zIndex: 1,
   },
   goldLine: {
     position: 'absolute',
@@ -347,16 +373,20 @@ const styles = StyleSheet.create({
   },
   factText: {
     flex: 1,
+    minWidth: 0,
   },
   factLabel: {
     fontFamily: Fonts.PoppinsRegular,
     fontSize: 11,
     color: '#7A8683',
+    includeFontPadding: false,
   },
   factValue: {
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 12.5,
+    lineHeight: 17,
     color: '#1F2A27',
+    includeFontPadding: false,
   },
   section: {
     fontFamily: Fonts.PoppinsSemiBold,
@@ -364,6 +394,7 @@ const styles = StyleSheet.create({
     color: '#1F2A27',
     marginTop: 18,
     marginBottom: 8,
+    includeFontPadding: false,
   },
   benefit: {
     flexDirection: 'row',
@@ -378,9 +409,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
+    flexShrink: 0,
   },
   benefitText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: Fonts.PoppinsRegular,
     fontSize: 13,
     lineHeight: 19,
@@ -446,16 +479,19 @@ const styles = StyleSheet.create({
   },
   footerPrice: {
     flex: 1,
+    minWidth: 0,
   },
   footerPriceRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
   },
   footerAmount: {
     fontFamily: Fonts.PoppinsBold,
     fontSize: 20,
     color: '#1F2A27',
+    includeFontPadding: false,
   },
   footerOriginal: {
     fontFamily: Fonts.PoppinsRegular,
@@ -467,9 +503,11 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 11.5,
     color: '#15803D',
+    includeFontPadding: false,
   },
   cta: {
-    minWidth: 150,
+    flexShrink: 0,
+    minWidth: 120,
     height: 46,
     borderRadius: 14,
     alignItems: 'center',
@@ -480,5 +518,6 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 14,
     color: '#FFFFFF',
+    includeFontPadding: false,
   },
 });

@@ -580,6 +580,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
             <ScrollView
                 style={styles.scrollView}
                 showsVerticalScrollIndicator={false}
+                contentInsetAdjustmentBehavior="never"
                 contentContainerStyle={styles.scrollContent}
                 refreshControl={
                     <RefreshControl
@@ -590,13 +591,15 @@ const DoctorProfile = ({ navigation, route }: any) => {
                     />
                 }
             >
-                {/* Eye-catching hero */}
-                <LinearGradient
-                    colors={['#E8F8F2', '#FFFFFF']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 0, y: 1 }}
-                    style={styles.heroCard}
-                >
+                {/* View sizes hero — absolute gradient avoids iOS clip */}
+                <View style={[styles.heroCard, { backgroundColor: '#E8F8F2' }]}>
+                    <LinearGradient
+                        colors={['#E8F8F2', '#FFFFFF']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 0, y: 1 }}
+                        style={StyleSheet.absoluteFillObject}
+                        pointerEvents="none"
+                    />
                     <View style={styles.heroRow}>
                         <View style={styles.avatarCol}>
                             <View style={styles.avatarRing}>
@@ -742,20 +745,31 @@ const DoctorProfile = ({ navigation, route }: any) => {
                         </Text>
                         <TablerIcon name="chevron-right" size={14} color="#fff" />
                     </TouchableOpacity>
-                </LinearGradient>
+                </View>
 
                 {/* Availability banner */}
                 {(hasAvailability || slotsCount > 0 || earliestDate) && (
-                    <LinearGradient
-                        colors={
-                            hasAvailability
-                                ? ['#ECFDF5', '#D1FAE5']
-                                : ['#FEF3C7', '#FDE68A']
-                        }
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 0 }}
-                        style={styles.availBanner}
+                    <View
+                        style={[
+                            styles.availBanner,
+                            {
+                                backgroundColor: hasAvailability
+                                    ? '#ECFDF5'
+                                    : '#FEF3C7',
+                            },
+                        ]}
                     >
+                        <LinearGradient
+                            colors={
+                                hasAvailability
+                                    ? ['#ECFDF5', '#D1FAE5']
+                                    : ['#FEF3C7', '#FDE68A']
+                            }
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                            style={StyleSheet.absoluteFillObject}
+                            pointerEvents="none"
+                        />
                         <View style={styles.availLeft}>
                             <View
                                 style={[
@@ -767,7 +781,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                     },
                                 ]}
                             />
-                            <View style={{ flex: 1 }}>
+                            <View style={styles.availCopy}>
                                 <Text style={styles.availTitle}>
                                     {hasAvailability
                                         ? 'Available for booking'
@@ -792,7 +806,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
                             size={18}
                             color={hasAvailability ? '#15803D' : '#B45309'}
                         />
-                    </LinearGradient>
+                    </View>
                 )}
 
                 {/* Modes + languages */}
@@ -976,7 +990,14 @@ const DoctorProfile = ({ navigation, route }: any) => {
                         activeOpacity={0.85}
                         onPress={handleBookAppointment}
                         disabled={!doctorDetails}
-                        style={styles.primaryBtnWrap}
+                        style={[
+                            styles.primaryBtnWrap,
+                            {
+                                backgroundColor: doctorDetails
+                                    ? '#0D614E'
+                                    : '#6c9180',
+                            },
+                        ]}
                     >
                         <LinearGradient
                             colors={
@@ -986,11 +1007,15 @@ const DoctorProfile = ({ navigation, route }: any) => {
                             }
                             start={{ x: 0, y: 0 }}
                             end={{ x: 1, y: 1 }}
-                            style={styles.primaryBtn}
-                        >
+                            style={StyleSheet.absoluteFillObject}
+                            pointerEvents="none"
+                        />
+                        <View style={styles.primaryBtn}>
                             <TablerIcon name="calendar" size={16} color="#FFFFFF" />
-                            <Text style={styles.primaryBtnText}>Book appointment</Text>
-                        </LinearGradient>
+                            <Text style={styles.primaryBtnText} numberOfLines={1}>
+                                Book appointment
+                            </Text>
+                        </View>
                     </TouchableOpacity>
                 </View>
             </View>
@@ -1012,15 +1037,19 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingTop: 14,
         paddingBottom: 12,
+        position: 'relative',
+        overflow: 'hidden',
     },
     heroRow: {
         flexDirection: 'row',
         alignItems: 'flex-start',
         gap: 14,
+        zIndex: 1,
     },
     avatarCol: {
         alignItems: 'center',
         gap: 8,
+        flexShrink: 0,
     },
     avatarRing: {
         width: 96,
@@ -1056,11 +1085,13 @@ const styles = StyleSheet.create({
         gap: 4,
         backgroundColor: Colors.primaryColor,
         paddingHorizontal: 8,
-        paddingVertical: 3,
+        paddingVertical: 4,
         borderRadius: 999,
+        flexShrink: 0,
     },
     verifiedText: {
         fontSize: 10,
+        lineHeight: 13,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#FFFFFF',
         includeFontPadding: false,
@@ -1087,6 +1118,7 @@ const styles = StyleSheet.create({
         borderRadius: 6,
         gap: 4,
         minHeight: 22,
+        flexShrink: 0,
     },
     ratingText: {
         fontSize: 12,
@@ -1100,6 +1132,7 @@ const styles = StyleSheet.create({
         fontSize: 11,
         fontFamily: Fonts.PoppinsMedium,
         color: '#64748B',
+        includeFontPadding: false,
     },
     doctorName: {
         fontSize: 18,
@@ -1107,6 +1140,7 @@ const styles = StyleSheet.create({
         color: '#0F172A',
         lineHeight: 24,
         marginBottom: 2,
+        includeFontPadding: false,
     },
     qualification: {
         fontSize: 12,
@@ -1114,6 +1148,7 @@ const styles = StyleSheet.create({
         color: '#475569',
         lineHeight: 17,
         marginBottom: 8,
+        includeFontPadding: false,
     },
     heroChipRow: {
         flexDirection: 'row',
@@ -1128,12 +1163,15 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
         paddingVertical: 4,
         borderRadius: 6,
+        maxWidth: '100%',
+        flexShrink: 1,
     },
     expChipText: {
         fontSize: 11,
         fontFamily: Fonts.PoppinsSemiBold,
         color: Colors.primaryColor,
         includeFontPadding: false,
+        flexShrink: 1,
     },
     locChip: {
         flexDirection: 'row',
@@ -1163,21 +1201,25 @@ const styles = StyleSheet.create({
         borderColor: '#D7EBE3',
         paddingVertical: 10,
         paddingHorizontal: 14,
+        zIndex: 1,
     },
     feeBlock: {
         flex: 1,
+        minWidth: 0,
     },
     feeDivider: {
         width: 1,
         height: 32,
         backgroundColor: '#E2E8F0',
         marginHorizontal: 12,
+        flexShrink: 0,
     },
     feeLabel: {
         fontSize: 11,
         fontFamily: Fonts.PoppinsMedium,
         color: '#64748B',
         marginBottom: 2,
+        includeFontPadding: false,
     },
     feeValue: {
         fontSize: 20,
@@ -1201,9 +1243,11 @@ const styles = StyleSheet.create({
         borderRadius: 10,
         paddingHorizontal: 12,
         paddingVertical: 8,
+        zIndex: 1,
     },
     packageLinkText: {
         flex: 1,
+        minWidth: 0,
         fontSize: 12,
         fontFamily: Fonts.PoppinsMedium,
         color: '#fff',
@@ -1220,20 +1264,30 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 10,
+        overflow: 'hidden',
+        position: 'relative',
     },
     availLeft: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
         flex: 1,
+        minWidth: 0,
+        zIndex: 1,
+    },
+    availCopy: {
+        flex: 1,
+        minWidth: 0,
     },
     availDot: {
         width: 8,
         height: 8,
         borderRadius: 4,
+        flexShrink: 0,
     },
     availTitle: {
         fontSize: 13,
+        lineHeight: 18,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#14532D',
         includeFontPadding: false,
@@ -1241,6 +1295,7 @@ const styles = StyleSheet.create({
     availSub: {
         marginTop: 1,
         fontSize: 11,
+        lineHeight: 15,
         fontFamily: Fonts.PoppinsMedium,
         color: '#3F6212',
         includeFontPadding: false,
@@ -1541,7 +1596,11 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 10,
     },
-    stickyPriceBox: { minWidth: 88 },
+    stickyPriceBox: {
+        minWidth: 88,
+        maxWidth: '34%',
+        flexShrink: 1,
+    },
     stickyPrice: {
         fontSize: 18,
         fontFamily: Fonts.PoppinsBold,
@@ -1556,8 +1615,10 @@ const styles = StyleSheet.create({
     },
     primaryBtnWrap: {
         flex: 1,
+        minWidth: 0,
         borderRadius: 12,
         overflow: 'hidden',
+        position: 'relative',
     },
     primaryBtn: {
         minHeight: 50,
@@ -1567,10 +1628,14 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         gap: 8,
         paddingHorizontal: 14,
+        zIndex: 1,
     },
     primaryBtnText: {
         fontSize: 14,
+        lineHeight: 18,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#FFFFFF',
+        includeFontPadding: false,
+        flexShrink: 1,
     },
 });

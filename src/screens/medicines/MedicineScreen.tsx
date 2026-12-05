@@ -6,15 +6,12 @@ import {
   View,
   Text,
   RefreshControl,
-  Dimensions,
-  Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Header from '../../components/Header';
 import RecentProductsList from '../../components/RecentProductsList';
 import CategoryList from '../../components/CategoryList';
 import SectionHeader from '../../components/SectionHeader';
-import ActionCards from '../../components/ActionCards';
 import BrandList from '../../components/BrandList';
 import ProductCard from '../../components/ProductCard';
 import { useNavigation } from '@react-navigation/native';
@@ -22,7 +19,11 @@ import { Colors } from '../../common/Colors';
 import { SCREEN_THEME } from '../../constants/screenTheme';
 import { useHomeData } from '../../hooks/UseHomeData';
 import { useOrders } from '../../hooks/useOrders';
-import { getDetailBottomPadding } from '../../constants/layout';
+import {
+  SCREEN,
+  SCREEN_PADDING_H,
+  getScreenBottomPadding,
+} from '../../constants/layout';
 import { RootStackParamList } from '../../../type';
 import { TablerIconName } from '../../components/TablerIcon';
 import { Images } from '../../common/Images';
@@ -57,10 +58,10 @@ import {
 import { getAddQtyBlockMessage } from '../../utils/productStockUtils';
 import { canAddProductWithoutPrescription } from '../../utils/prescriptionUtils';
 
-const H_PAD = 20;
+const H_PAD = SCREEN_PADDING_H;
 const GRID_GAP = 10;
 const GRID_CARD_WIDTH =
-  (Dimensions.get('window').width - H_PAD * 2 - GRID_GAP) / 2;
+  (SCREEN.width - H_PAD * 2 - GRID_GAP) / 2;
 
 type ActionItem = {
   id: string;
@@ -74,7 +75,7 @@ const MedicineScreen = (props: any) => {
   const navigation = useNavigation<any>();
   const stackNav = navigation.getParent?.() || navigation;
   const insets = useSafeAreaInsets();
-  const bottomPadding = getDetailBottomPadding(insets);
+  const bottomPadding = getScreenBottomPadding(insets);
   const dispatch = useAppDispatch();
   const variantQuantities = useAppSelector(s => s.cart.variantQuantities);
   const addingVariantId = useAppSelector(s => s.cart.addingVariantId);
@@ -287,79 +288,85 @@ const MedicineScreen = (props: any) => {
           </View>
         ) : null}
 
-        {(ordersLoading || recentProducts.length > 0) && (
-          <>
-            <SectionHeader
-              title="Recent Orders"
-              actionText="View History"
-              onPress={handleViewOrderHistory}
-            />
-            {ordersLoading && recentProducts.length === 0 ? (
-              <HorizontalChipSkeleton count={4} width={100} height={72} />
-            ) : (
-              <RecentProductsList
-                data={recentProducts}
-                navigation={navigation}
+        <View style={styles.sectionPad}>
+          {(ordersLoading || recentProducts.length > 0) && (
+            <>
+              <SectionHeader
+                title="Recent Orders"
+                actionText="View History"
+                onPress={handleViewOrderHistory}
               />
-            )}
-          </>
-        )}
+              {ordersLoading && recentProducts.length === 0 ? (
+                <HorizontalChipSkeleton count={4} width={100} height={72} />
+              ) : (
+                <RecentProductsList
+                  data={recentProducts}
+                  navigation={navigation}
+                />
+              )}
+            </>
+          )}
 
-        {healthConcernsLoading && safeHealthConcerns.length === 0 ? (
-          <>
-            <SectionHeader title="Shop by Concern" />
-            <CategoryRowSkeleton />
-          </>
-        ) : safeHealthConcerns.length > 0 ? (
-          <>
-            <SectionHeader title="Shop by Concern"
-              actionText={safeHealthConcerns.length > 1 ? 'View All' : ''}
-              onPress={() =>
-                navigateToCategoryProducts(navigation, {
-                  categoryMode: 'health',
-                  categoryName: 'Shop by Concern',
-                  serviceCategoryId: medicineCategoryId || undefined,
-                })
-              } />
+          {healthConcernsLoading && safeHealthConcerns.length === 0 ? (
+            <>
+              <SectionHeader title="Shop by Concern" />
+              <CategoryRowSkeleton />
+            </>
+          ) : safeHealthConcerns.length > 0 ? (
+            <>
+              <SectionHeader
+                title="Shop by Concern"
+                actionText={safeHealthConcerns.length > 1 ? 'View All' : ''}
+                onPress={() =>
+                  navigateToCategoryProducts(navigation, {
+                    categoryMode: 'health',
+                    categoryName: 'Shop by Concern',
+                    serviceCategoryId: medicineCategoryId || undefined,
+                  })
+                }
+              />
 
-            <CategoryList
-              data={safeHealthConcerns}
-              navigation={navigation}
-              mode="health"
-              variant="concern"
-              serviceCategoryId={medicineCategoryId || undefined}
-            />
-          </>
-        ) : null}
+              <CategoryList
+                data={safeHealthConcerns}
+                navigation={navigation}
+                mode="health"
+                variant="concern"
+                serviceCategoryId={medicineCategoryId || undefined}
+              />
+            </>
+          ) : null}
 
-        {brandListData.length > 0 ? (
-          <>
-            <SectionHeader
-              title="Trusted Brands"
-              actionText="View All"
-              onPress={() =>
-                navigateToCategoryProducts(navigation, {
-                  categoryMode: 'both',
-                  categoryName: 'Trusted Brands',
-                })
-              }
-            />
-            <BrandList data={brandListData} />
-          </>
-        ) : null}
+          {brandListData.length > 0 ? (
+            <>
+              <SectionHeader
+                title="Trusted Brands"
+                actionText="View All"
+                onPress={() =>
+                  navigateToCategoryProducts(navigation, {
+                    categoryMode: 'both',
+                    categoryName: 'Trusted Brands',
+                  })
+                }
+              />
+              <BrandList data={brandListData} />
+            </>
+          ) : null}
 
-        <SectionHeader title="All Medicines" actionText="View All" onPress={() =>
-          navigateToCategoryProducts(navigation, {
-            categoryMode: 'health',
-            categoryName: 'Shop by Concern',
-            serviceCategoryId: medicineCategoryId || undefined,
-          })
-        } />
+          <SectionHeader
+            title="All Medicines"
+            actionText="View All"
+            onPress={() =>
+              navigateToCategoryProducts(navigation, {
+                categoryMode: 'health',
+                categoryName: 'Shop by Concern',
+                serviceCategoryId: medicineCategoryId || undefined,
+              })
+            }
+          />
+        </View>
       </View>
     ),
     [
-      actionItems,
-      handleActionPress,
       ordersLoading,
       recentProducts,
       handleViewOrderHistory,
@@ -375,23 +382,27 @@ const MedicineScreen = (props: any) => {
   const showInitialSkeleton = loading && products.length === 0;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <StatusBar
         barStyle={SCREEN_THEME.statusBarStyle}
         backgroundColor={SCREEN_THEME.statusBarBackground}
       />
 
-      <Header
-        title="Medicine Store"
-        backIcon={Images.backIcon}
-        onBack={() => safeGoBack(navigation)}
-        subtitle="Health & Wellness"
-        onSearchPress={handleSearchPress}
-        showCart
-      />
+      <View style={styles.headerPad}>
+        <Header
+          title="Medicine Store"
+          backIcon={Images.backIcon}
+          onBack={() => safeGoBack(navigation)}
+          subtitle="Health & Wellness"
+          onSearchPress={handleSearchPress}
+          showCart
+        />
+      </View>
 
       {showInitialSkeleton ? (
-        <MedicineScreenSkeleton />
+        <View style={styles.sectionPad}>
+          <MedicineScreenSkeleton />
+        </View>
       ) : (
         <FlatList
           data={products}
@@ -399,6 +410,7 @@ const MedicineScreen = (props: any) => {
           numColumns={2}
           renderItem={renderItem}
           ListHeaderComponent={ListHeader}
+          contentInsetAdjustmentBehavior="never"
           contentContainerStyle={[
             styles.listContent,
             { paddingBottom: bottomPadding },
@@ -443,20 +455,27 @@ export default React.memo(MedicineScreen);
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    paddingHorizontal: H_PAD,
     backgroundColor: SCREEN_THEME.screenBackground,
   },
-  listContent: {
-    paddingTop: 4,
+  headerPad: {
+    paddingHorizontal: H_PAD,
   },
+  sectionPad: {
+    paddingHorizontal: H_PAD,
+  },
+  listContent: {
+    paddingTop: 0,
+  },
+  /** Edge-to-edge — parent FlatList has no horizontal pad, so no negative margin. */
   bannerWrap: {
+    width: '100%',
     marginBottom: 10,
-    marginHorizontal: Platform.OS === 'ios' ? 0 : -H_PAD,
-    alignSelf: 'stretch',
     overflow: 'hidden',
     borderRadius: 0,
+    alignSelf: 'stretch',
   },
   columnWrap: {
+    paddingHorizontal: H_PAD,
     justifyContent: 'space-between',
     gap: GRID_GAP,
   },
@@ -464,14 +483,17 @@ const styles = StyleSheet.create({
     flex: 1,
     flexShrink: 1,
     minWidth: 0,
+    maxWidth: '48%',
     marginBottom: GRID_GAP,
   },
   footerLoader: {
+    paddingHorizontal: H_PAD,
     paddingVertical: 8,
   },
   emptyText: {
     textAlign: 'center',
     marginTop: 24,
+    paddingHorizontal: H_PAD,
     fontSize: 14,
     color: '#94A3B8',
     fontFamily: Fonts.PoppinsMedium,

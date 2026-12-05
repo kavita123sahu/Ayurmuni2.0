@@ -248,10 +248,10 @@ export const getDoctorAvailabilityLabel = (
   if (lower === 'available' || lower === 'online') return 'Available';
   if (lower.includes('limited') || lower.includes('few')) return 'Limited slots';
   if (lower === 'unavailable' || lower === 'offline' || lower === 'busy') {
-    return '';
+    return 'Unavailable';
   }
   // Unknown backend copy — keep UI patient-safe
-  return '';
+  return 'Unavailable';
 };
 
 /** Flatten doctor specializations from any API shape (including doctor-added). */

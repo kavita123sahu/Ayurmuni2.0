@@ -1,6 +1,6 @@
 /**
  * Post-OTP entry — marketing welcome into profile setup (or Skip to home).
- * Fully responsive across phone widths / short screens / landscape.
+ * Matches Android reference layout on both platforms.
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -36,6 +36,8 @@ import CommonModal from '../../components/LogoutModal';
 
 /** `pointerEvents` is supported on Image at runtime but missing from ImageProps. */
 const IGNORE_TOUCHES = { pointerEvents: 'none' } as {};
+
+const ZERO_INSETS = { top: 0, left: 0, bottom: 0, right: 0 };
 
 const GREEN = Colors.primaryColor;
 const GREEN_DEEP = '#0A4F40';
@@ -84,7 +86,7 @@ const AccessModeScreen = ({ navigation }: any) => {
     const landscape = SW > SH;
     const narrow = SW < 360;
     const short = SH < 700 || landscape;
-    const hPad = (narrow ? 14 : SW < 400 ? 16 : 20) + (Platform.OS === 'ios' ? 6 : 0);
+    const hPad = narrow ? 14 : SW < 400 ? 16 : 20;
     const gap = narrow ? 8 : 10;
     const cols = landscape && SW >= 700 ? 4 : 2;
     const cardW = (SW - hPad * 2 - gap * (cols - 1)) / cols;
@@ -105,9 +107,14 @@ const AccessModeScreen = ({ navigation }: any) => {
       heroTitle: Math.round((short ? 22 : 28) * scale),
       heroTitleLine: Math.round((short ? 28 : 34) * scale),
       heroSub: Math.round((short ? 12 : 13) * scale),
-      featureMinH: short ? 84 : 96,
+      featureMinH: short ? 92 : 100,
+      featurePad: narrow ? 10 : 12,
       ctaPadV: short ? 12 : 14,
       leafSize: Math.round(clamp(SW * 0.38, 110, 160)),
+      // Match Android reference: tight under status bar, full subtitle + gap.
+      heroPadTopExtra: Platform.OS === 'ios' ? 4 : 8,
+      heroPadBottom: short ? 44 : 48,
+      sheetOverlap: short ? -20 : -22,
     };
   }, [SH, SW]);
 
@@ -165,10 +172,17 @@ const AccessModeScreen = ({ navigation }: any) => {
     }
   };
 
+  const topPad = Math.max(insets.top, 0) + metrics.heroPadTopExtra;
+  const bottomPad = Math.max(insets.bottom, 14) + 8;
+
   if (checkingProfile) {
     return (
       <View style={[styles.root, styles.boot]}>
-        <StatusBar barStyle="light-content" backgroundColor={GREEN_DEEP} />
+        <StatusBar
+          barStyle="light-content"
+          translucent
+          backgroundColor="transparent"
+        />
         <ActivityIndicator size="large" color="#FFFFFF" />
       </View>
     );
@@ -176,26 +190,43 @@ const AccessModeScreen = ({ navigation }: any) => {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={GREEN_DEEP} />
+      <StatusBar
+        barStyle="light-content"
+        translucent
+        backgroundColor="transparent"
+      />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         bounces={false}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustContentInsets={false}
+        automaticallyAdjustsScrollIndicatorInsets={false}
+        contentInsetAdjustmentBehavior="never"
+        contentInset={ZERO_INSETS}
+        scrollIndicatorInsets={ZERO_INSETS}
       >
-        <LinearGradient
-          colors={[GREEN_DEEP, GREEN, GREEN_MID]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+        {/*
+          Hero uses a plain View for height (iOS LinearGradient + overflow
+          was clipping the subtitle). Gradient/leaf are absolute fills.
+        */}
+        <View
           style={[
             styles.hero,
             {
-              paddingBottom: metrics.short ? 28 : 36,
-              paddingTop: Math.max(insets.top, 8),
+              paddingTop: topPad,
+              paddingBottom: metrics.heroPadBottom,
             },
           ]}
         >
+          <LinearGradient
+            colors={[GREEN_DEEP, GREEN, GREEN_MID]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFillObject}
+            {...IGNORE_TOUCHES}
+          />
           <Image
             source={Images.leaf1}
             style={[
@@ -211,7 +242,9 @@ const AccessModeScreen = ({ navigation }: any) => {
           />
 
           <View style={[styles.heroInner, { paddingHorizontal: metrics.hPad }]}>
-            <View style={[styles.topBar, metrics.short && { marginBottom: 10 }]}>
+            <View
+              style={[styles.topBar, metrics.short && { marginBottom: 10 }]}
+            >
               <View style={[styles.verifiedChip, { maxWidth: SW * 0.62 }]}>
                 <TablerIcon name="circle-check" size={12} color="#FFFFFF" />
                 <Text style={styles.verifiedText} numberOfLines={1}>
@@ -258,7 +291,13 @@ const AccessModeScreen = ({ navigation }: any) => {
               </View>
               <View style={styles.brandCopy}>
                 <Text
-                  style={[styles.brandName, { fontSize: metrics.brandName }]}
+                  style={[
+                    styles.brandName,
+                    {
+                      fontSize: metrics.brandName,
+                      lineHeight: Math.round(metrics.brandName * 1.25),
+                    },
+                  ]}
                   numberOfLines={1}
                 >
                   Ayurmuni
@@ -293,15 +332,15 @@ const AccessModeScreen = ({ navigation }: any) => {
               Prakriti.
             </Text>
           </View>
-        </LinearGradient>
+        </View>
 
         <View
           style={[
             styles.sheet,
             {
               paddingHorizontal: metrics.hPad,
-              paddingBottom: Math.max(insets.bottom, 14) + 8,
-              marginTop: metrics.short ? -18 : -22,
+              paddingBottom: bottomPad,
+              marginTop: metrics.sheetOverlap,
             },
           ]}
         >
@@ -309,44 +348,43 @@ const AccessModeScreen = ({ navigation }: any) => {
 
           <Text style={styles.sectionLabel}>WHAT YOU UNLOCK</Text>
 
-          <View style={[styles.grid, { gap: metrics.gap }]}>
-            {SHOWCASE.map(item => (
-              <View
-                key={item.title}
-                style={[
-                  styles.featureCard,
-                  {
-                    flexGrow: 1,
-                    flexShrink: 1,
-                    flexBasis: '46%',
-                    minWidth: 0,
-                  },
-                ]}
-              >
-                <LinearGradient
-                  colors={['#EAF8F4', '#F7FBFA']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
+          <View style={styles.grid}>
+            {SHOWCASE.map((item, index) => {
+              const isEndOfRow = (index + 1) % metrics.cols === 0;
+              return (
+                <View
+                  key={item.title}
                   style={[
-                    styles.featureInner,
+                    styles.featureCard,
                     {
-                      minHeight: metrics.featureMinH,
-                      padding: metrics.narrow ? 10 : 12,
+                      width: metrics.cardW,
+                      marginRight: isEndOfRow ? 0 : metrics.gap,
+                      marginBottom: metrics.gap,
                     },
                   ]}
                 >
-                  <View style={styles.featureIcon}>
-                    <TablerIcon name={item.icon} size={18} color={GREEN} />
+                  <View
+                    style={[
+                      styles.featureInner,
+                      {
+                        minHeight: metrics.featureMinH,
+                        padding: metrics.featurePad,
+                      },
+                    ]}
+                  >
+                    <View style={styles.featureIcon}>
+                      <TablerIcon name={item.icon} size={18} color={GREEN} />
+                    </View>
+                    <Text style={styles.featureTitle} numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                    <Text style={styles.featureSub} numberOfLines={2}>
+                      {item.subtitle}
+                    </Text>
                   </View>
-                  <Text style={styles.featureTitle} numberOfLines={1}>
-                    {item.title}
-                  </Text>
-                  <Text style={styles.featureSub} numberOfLines={2}>
-                    {item.subtitle}
-                  </Text>
-                </LinearGradient>
-              </View>
-            ))}
+                </View>
+              );
+            })}
           </View>
 
           <View style={styles.trustRow}>
@@ -366,31 +404,37 @@ const AccessModeScreen = ({ navigation }: any) => {
             onPress={startOnboarding}
             style={styles.ctaWrap}
           >
-            <LinearGradient
-              colors={AuthTheme.ctaGradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.cta, { paddingVertical: metrics.ctaPadV }]}
+            {/* Absolute gradient + measured row — same look on iOS & Android */}
+            <View
+              style={[styles.ctaShell, { paddingVertical: metrics.ctaPadV }]}
             >
-              <View style={styles.ctaIcon}>
-                <TablerIcon name="user" size={20} color="#FFFFFF" />
-              </View>
-              <View style={styles.ctaCopy}>
-                <Text style={styles.ctaTitle} numberOfLines={1}>
-                  Set up my profile
-                </Text>
-                <Text style={styles.ctaSub} numberOfLines={2}>
-                  Details & Prakriti · takes a few minutes
-                </Text>
-              </View>
-              {loading === 'onboard' ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <View style={styles.ctaArrow}>
-                  <TablerIcon name="arrow-right" size={16} color="#FFFFFF" />
+              <LinearGradient
+                colors={AuthTheme.ctaGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFillObject}
+              />
+              <View style={styles.cta}>
+                <View style={styles.ctaIcon}>
+                  <TablerIcon name="user" size={20} color="#FFFFFF" />
                 </View>
-              )}
-            </LinearGradient>
+                <View style={styles.ctaCopy}>
+                  <Text style={styles.ctaTitle} numberOfLines={1}>
+                    Set up my profile
+                  </Text>
+                  <Text style={styles.ctaSub} numberOfLines={2}>
+                    Details & Prakriti · takes a few minutes
+                  </Text>
+                </View>
+                {loading === 'onboard' ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <View style={styles.ctaArrow}>
+                    <TablerIcon name="arrow-right" size={16} color="#FFFFFF" />
+                  </View>
+                )}
+              </View>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -454,6 +498,7 @@ const styles = StyleSheet.create({
   hero: {
     alignSelf: 'stretch',
     overflow: 'hidden',
+    backgroundColor: GREEN_DEEP,
   },
   heroLeaf: {
     position: 'absolute',
@@ -462,19 +507,17 @@ const styles = StyleSheet.create({
   },
   heroInner: {
     alignSelf: 'stretch',
+    zIndex: 1,
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 4,
     marginBottom: 16,
-    gap: 10,
   },
   verifiedChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
     flexShrink: 1,
     backgroundColor: 'rgba(255,255,255,0.16)',
     paddingHorizontal: 10,
@@ -484,6 +527,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.28)',
   },
   verifiedText: {
+    marginLeft: 5,
     fontSize: 11,
     color: '#FFFFFF',
     fontFamily: Fonts.PoppinsSemiBold,
@@ -492,6 +536,7 @@ const styles = StyleSheet.create({
   skipBtn: {
     minWidth: 48,
     minHeight: 36,
+    marginLeft: 10,
     alignItems: 'flex-end',
     justifyContent: 'center',
     flexShrink: 0,
@@ -504,13 +549,13 @@ const styles = StyleSheet.create({
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
   },
   logoRing: {
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
+    marginRight: 12,
     ...Platform.select({
       ios: {
         shadowColor: '#000',
@@ -526,7 +571,6 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   brandName: {
-    lineHeight: 30,
     color: '#FFFFFF',
     fontFamily: Fonts.PoppinsSemiBold,
   },
@@ -538,17 +582,13 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsMedium,
   },
   heroTitle: {
-    alignSelf: 'stretch',
     color: '#FFFFFF',
     fontFamily: Fonts.PoppinsSemiBold,
-    flexShrink: 1,
   },
   heroSub: {
-    alignSelf: 'stretch',
     marginTop: 8,
     color: 'rgba(255,255,255,0.86)',
     fontFamily: Fonts.PoppinsRegular,
-    flexShrink: 1,
   },
   sheet: {
     flexGrow: 1,
@@ -591,9 +631,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: '#D7E5E0',
+    backgroundColor: '#EAF8F4',
   },
   featureInner: {
-    alignSelf: 'stretch',
+    backgroundColor: '#F7FBFA',
   },
   featureIcon: {
     width: 34,
@@ -608,6 +649,7 @@ const styles = StyleSheet.create({
   },
   featureTitle: {
     fontSize: 14,
+    lineHeight: 20,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsSemiBold,
   },
@@ -623,24 +665,24 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
     marginBottom: 14,
   },
   trustPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
     backgroundColor: '#F3F8F6',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
-    maxWidth: '100%',
+    marginHorizontal: 4,
+    marginBottom: 4,
   },
   trustDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
     backgroundColor: GREEN,
+    marginRight: 5,
   },
   trustText: {
     fontSize: 11,
@@ -652,12 +694,16 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignSelf: 'stretch',
   },
+  ctaShell: {
+    borderRadius: 18,
+    overflow: 'hidden',
+    minHeight: 64,
+    justifyContent: 'center',
+  },
   cta: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    gap: 10,
-    minHeight: 64,
   },
   ctaIcon: {
     width: 42,
@@ -667,13 +713,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
+    marginRight: 10,
   },
   ctaCopy: {
     flex: 1,
     minWidth: 0,
+    marginRight: 8,
   },
   ctaTitle: {
     fontSize: 15,
+    lineHeight: 20,
     color: '#FFFFFF',
     fontFamily: Fonts.PoppinsSemiBold,
   },
@@ -693,6 +742,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   },
+  changeNumberBtn: {
+    marginTop: 14,
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  changeNumberText: {
+    marginLeft: 8,
+    flexShrink: 1,
+    fontSize: 13,
+    color: GREEN,
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
   footerNote: {
     marginTop: 12,
     textAlign: 'center',
@@ -701,20 +765,5 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     fontFamily: Fonts.PoppinsMedium,
     paddingHorizontal: 8,
-  },
-  changeNumberBtn: {
-    marginTop: 14,
-    minHeight: 42,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-  },
-  changeNumberText: {
-    flexShrink: 1,
-    fontSize: 13,
-    color: GREEN,
-    fontFamily: Fonts.PoppinsSemiBold,
   },
 });

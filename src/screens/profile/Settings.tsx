@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, StatusBar, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Fonts } from '../../common/Fonts';
 import AppHeader from '../../components/AppHeader';
 import SettingItem, { SettingItemData } from '../../components/SettingItem';
 import { Colors } from '../../common/Colors';
 import PrimaryButton from '../../components/PrimaryButton';
-import { Fontisto } from '../../common/Vector';
 import { showSuccessToast } from '../../config/Key';
 import { OneSignal } from 'react-native-onesignal';
 import {
@@ -29,6 +28,7 @@ import { clearAppSession } from '../../services/sessionCleanup';
 import { useLocation } from '../../context/LocationContext';
 import CommonModal from '../../components/LogoutModal';
 import { Utils } from '../../common/Utils';
+import { SCREEN_PADDING_H } from '../../constants/layout';
 
 const readNotificationEnabled = (customer: any): boolean => {
   const value =
@@ -47,6 +47,7 @@ const readNotificationEnabled = (customer: any): boolean => {
 const SettingsScreen = (props: any) => {
   const navigation = props.navigation;
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
   const { clearLocationSession } = useLocation();
   // Single path: hydrate from Redux; refresh on focus only if cache is stale
   const { customerData } = useCustomerProfile({
@@ -107,7 +108,7 @@ const SettingsScreen = (props: any) => {
           {
             title: 'Push Notifications',
             subtitle: 'Alerts for appointments & orders',
-            icon: <Fontisto name="bell" />,
+            iconName: 'bell',
             type: 'toggle',
             value: pushEnabled,
           },
@@ -306,7 +307,12 @@ const SettingsScreen = (props: any) => {
         onLeftPress={() => navigation.goBack()}
       />
 
-      <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        style={styles.scroll}
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 28 }}
+      >
         <View style={styles.content}>
           {settingsData.map(section => (
             <View key={section.section} style={styles.sectionWrap}>
@@ -394,17 +400,18 @@ const styles = StyleSheet.create({
     backgroundColor: SCREEN_THEME.screenBackground,
   },
   content: {
-    paddingHorizontal: 20,
-    paddingBottom: 28,
+    paddingHorizontal: SCREEN_PADDING_H,
   },
   sectionWrap: {
     marginTop: 18,
   },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 12,
+    letterSpacing: 0.6,
     color: '#6B7280',
     marginBottom: 8,
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   card: {
     backgroundColor: '#fff',
@@ -412,14 +419,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderWidth: 1,
     borderColor: '#EEF2F6',
+    overflow: 'hidden',
   },
   divider: {
-    height: 1,
-    marginHorizontal: 4,
+    height: StyleSheet.hairlineWidth,
+    marginLeft: 52,
     backgroundColor: Colors.borderColor,
   },
   signOutWrap: {
     marginTop: 32,
-    marginBottom: 16,
+    marginBottom: 8,
   },
 });

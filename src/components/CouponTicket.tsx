@@ -180,17 +180,19 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
+    minWidth: 0,
     fontSize: 12,
     lineHeight: 16,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   titleCompact: {
     fontSize: 11,
     lineHeight: 14,
-    includeFontPadding: false,
   },
   applyBtn: {
+    flexShrink: 0,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,
@@ -198,7 +200,7 @@ const styles = StyleSheet.create({
   },
   applyBtnCompact: {
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 5,
   },
   applyBtnOn: {
@@ -207,12 +209,14 @@ const styles = StyleSheet.create({
   applyText: {
     color: '#FFFFFF',
     fontSize: 10,
+    lineHeight: 13,
     letterSpacing: 0.3,
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   applyTextCompact: {
     fontSize: 9,
-    includeFontPadding: false,
+    lineHeight: 12,
   },
   applyTextOn: {
     color: Colors.primaryColor,
@@ -221,36 +225,43 @@ const styles = StyleSheet.create({
     marginTop: 2,
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 4,
+    minWidth: 0,
   },
   code: {
     fontSize: 11,
+    lineHeight: 15,
     letterSpacing: 0.4,
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   codeCompact: {
     fontSize: 10,
-    includeFontPadding: false,
   },
   dot: {
     fontSize: 11,
     color: '#CBD5E1',
   },
   save: {
-    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     fontSize: 11,
+    lineHeight: 15,
     color: '#15803D',
     fontFamily: Fonts.PoppinsMedium,
+    includeFontPadding: false,
   },
   saveCompact: {
     fontSize: 10,
-    includeFontPadding: false,
   },
   meta: {
     marginTop: 2,
     fontSize: 10,
+    lineHeight: 14,
     color: '#94A3B8',
     fontFamily: Fonts.PoppinsRegular,
+    includeFontPadding: false,
   },
 });

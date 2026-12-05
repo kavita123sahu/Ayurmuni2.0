@@ -62,7 +62,7 @@ import { showSuccessToast } from '../../config/Key';
 import { requireAuth } from '../../services/guestAuth';
 import { navigateToProductDetails } from '../../navigation/productNavigation';
 import {
-  getScreenBottomPadding,
+  getDetailBottomPadding,
   FLUID_HALF,
   FILTER_CHIP_PADDING_H,
   FILTER_CHIP_PADDING_V,
@@ -100,7 +100,7 @@ const CategoryDoctor = (props: any) => {
   const route = useRoute<any>();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const bottomPadding = getScreenBottomPadding(insets);
+  const bottomPadding = getDetailBottomPadding(insets);
   const dispatch = useAppDispatch();
   const variantQuantities = useAppSelector(s => s.cart.variantQuantities);
   const addingVariantId = useAppSelector(s => s.cart.addingVariantId);
@@ -669,6 +669,7 @@ const CategoryDoctor = (props: any) => {
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.diseaseRow}
+                contentInsetAdjustmentBehavior="never"
                 keyboardShouldPersistTaps="handled"
               >
                 <TouchableOpacity
@@ -985,7 +986,7 @@ const CategoryDoctor = (props: any) => {
     Boolean(debouncedSearch.trim()) || Boolean(selectedDiseaseId);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor={Colors.background} />
       <Header
         title={categoryName || 'Concern'}
@@ -1014,6 +1015,7 @@ const CategoryDoctor = (props: any) => {
             ListFooterComponent={ListFooter}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
+            contentInsetAdjustmentBehavior="never"
             contentContainerStyle={[
               styles.listContent,
               { paddingBottom: bottomPadding },
@@ -1070,7 +1072,7 @@ const styles = StyleSheet.create({
   doctorCardWrap: {
     ...FLUID_HALF,
     flexShrink: 1,
-    overflow: 'hidden',
+    minWidth: 0,
   },
   productGrid: {
     flexDirection: 'row',

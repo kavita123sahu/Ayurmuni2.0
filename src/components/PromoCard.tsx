@@ -92,12 +92,14 @@ const PromoCard: React.FC<Props> = ({
   if (isBanner) {
     return (
       <View style={styles.bannerShell}>
-        <LinearGradient
-          colors={['#EEF8F4', '#F7FBFA']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.bannerStrip}
-        >
+        <View style={styles.bannerStrip}>
+          <LinearGradient
+            colors={['#EEF8F4', '#F7FBFA']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFillObject}
+            pointerEvents="none"
+          />
           <View style={styles.bannerTop}>
             <View style={styles.bannerCopy}>
               {tagText ? (
@@ -149,7 +151,7 @@ const PromoCard: React.FC<Props> = ({
               ))}
             </View>
           ) : null}
-        </LinearGradient>
+        </View>
       </View>
     );
   }
@@ -294,15 +296,23 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 14,
     overflow: 'hidden',
+    position: 'relative',
+    backgroundColor: '#EEF8F4',
   },
   bannerTop: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    zIndex: 1,
   },
   bannerCopy: {
     flex: 1,
     minWidth: 0,
+  },
+  symptomList: {
+    marginTop: 10,
+    gap: 6,
+    zIndex: 1,
   },
   bannerTag: {
     fontSize: 10,
@@ -341,10 +351,6 @@ const styles = StyleSheet.create({
     height: BANNER_IMAGE,
     borderRadius: 14,
     backgroundColor: '#FFFFFF',
-  },
-  symptomList: {
-    marginTop: 10,
-    gap: 6,
   },
   symptomBulletRow: {
     flexDirection: 'row',

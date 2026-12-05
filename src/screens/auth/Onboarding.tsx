@@ -649,6 +649,9 @@ const Onboarding = (props: any) => {
                     keyboardDismissMode="on-drag"
                     showsVerticalScrollIndicator={false}
                     automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+                    automaticallyAdjustContentInsets={false}
+                    automaticallyAdjustsScrollIndicatorInsets={false}
+                    contentInsetAdjustmentBehavior="never"
                     contentContainerStyle={[
                         styles.scrollContent,
                         {
@@ -657,12 +660,15 @@ const Onboarding = (props: any) => {
                         },
                     ]}
                 >
-                    <LinearGradient
-                        colors={['#0D614E', '#14876A', '#1FA37D']}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={styles.heroBanner}
-                    >
+                    {/* View sizes the banner; gradient is absolute so iOS won't clip text */}
+                    <View style={styles.heroBanner}>
+                        <LinearGradient
+                            colors={['#0D614E', '#14876A', '#1FA37D']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                            style={StyleSheet.absoluteFillObject}
+                            pointerEvents="none"
+                        />
                         <View style={styles.heroTopRow}>
                             <View style={styles.stepPill}>
                                 <Text style={styles.stepPillText}>Step 1 of 2</Text>
@@ -680,8 +686,6 @@ const Onboarding = (props: any) => {
                                     <Text
                                         style={styles.changeNumberChipText}
                                         numberOfLines={1}
-                                        adjustsFontSizeToFit
-                                        minimumFontScale={0.8}
                                     >
                                         Change number
                                     </Text>
@@ -692,7 +696,7 @@ const Onboarding = (props: any) => {
                         <Text style={styles.heroSubtitle}>
                             Create your profile to unlock personalized Ayurvedic care, orders, and consultations.
                         </Text>
-                    </LinearGradient>
+                    </View>
 
                     <View style={styles.formCard}>
                         <View style={styles.content}>
@@ -1027,7 +1031,8 @@ const styles = StyleSheet.create({
 
     scrollContent: {
         flexGrow: 1,
-        paddingHorizontal: 16,
+        // iOS clips glyphs at rounded screen/card edges — extra inset vs Android
+        paddingHorizontal: Platform.OS === 'ios' ? 18 : 16,
     },
 
     heroBanner: {
@@ -1037,39 +1042,42 @@ const styles = StyleSheet.create({
         paddingHorizontal: Platform.OS === 'ios' ? 18 : 16,
         paddingVertical: 18,
         alignSelf: 'stretch',
+        overflow: 'hidden',
+        backgroundColor: '#0D614E',
     },
 
     heroTopRow: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: 8,
         marginBottom: 4,
         minWidth: 0,
+        zIndex: 1,
     },
 
     stepPill: {
-        flexShrink: 1,
+        flexShrink: 0,
         alignSelf: 'flex-start',
         backgroundColor: 'rgba(255,255,255,0.18)',
         borderRadius: 999,
         paddingHorizontal: 12,
         paddingVertical: 5,
-        marginBottom: 0,
+        marginRight: 8,
     },
 
     changeNumberChip: {
         flexShrink: 1,
-        maxWidth: '52%',
+        minWidth: 0,
         backgroundColor: 'rgba(255,255,255,0.18)',
         borderRadius: 999,
-        paddingHorizontal: 10,
+        paddingHorizontal: 12,
         paddingVertical: 6,
     },
 
     changeNumberChipText: {
         color: '#FFFFFF',
         fontSize: 12,
+        lineHeight: 16,
         fontFamily: Fonts.PoppinsSemiBold,
         flexShrink: 1,
     },
@@ -1087,7 +1095,8 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontFamily: Fonts.PoppinsSemiBold,
         lineHeight: 30,
-        flexShrink: 1,
+        alignSelf: 'stretch',
+        zIndex: 1,
     },
 
     heroSubtitle: {
@@ -1096,7 +1105,8 @@ const styles = StyleSheet.create({
         marginTop: 8,
         lineHeight: 20,
         fontFamily: Fonts.PoppinsMedium,
-        flexShrink: 1,
+        alignSelf: 'stretch',
+        zIndex: 1,
     },
 
     formCard: {

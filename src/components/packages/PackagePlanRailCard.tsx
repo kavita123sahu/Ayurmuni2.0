@@ -1,5 +1,12 @@
 import React, { memo } from 'react';
-import { Animated, Image, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Image,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Pressable } from 'react-native-gesture-handler';
 import LinearGradient from 'react-native-linear-gradient';
 import { Fonts } from '../../common/Fonts';
@@ -16,22 +23,19 @@ import {
   toAmount,
 } from './packageUi';
 
-export const RAIL_CARD_HEIGHT = 196;
+/** Shorter fixed height — CTA stays pinned so every Buy now aligns. */
+export const RAIL_CARD_HEIGHT = Platform.OS === 'ios' ? 178 : 172;
 
 type Props = {
   plan: PackagePlan;
   width: number;
-  /** Card tap and "Buy now" both open the details sheet. */
   onPress: (plan: PackagePlan) => void;
-  /** 0 → 1 sweep shared by the rail (native driver). */
   shine?: Animated.Value;
-  /** User already has this package active → "Buy again". */
   owned?: boolean;
 };
 
 const SHINE_W = 46;
 
-/** Compact gradient plan card for horizontal rails (Home / Consult). */
 const PackagePlanRailCard = ({ plan, width, onPress, shine, owned = false }: Props) => {
   const shineX = shine?.interpolate({
     inputRange: [0, 1],
@@ -48,6 +52,10 @@ const PackagePlanRailCard = ({ plan, width, onPress, shine, owned = false }: Pro
       onPress={() => onPress(plan)}
       style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}
     >
+      {/*
+        absoluteFill — iOS LinearGradient often ignores flex:1 height inside
+        Pressable, which pushes Buy now past overflow:hidden and clips it.
+      */}
       <LinearGradient
         colors={theme.gradient}
         start={{ x: 0, y: 0 }}
@@ -59,70 +67,96 @@ const PackagePlanRailCard = ({ plan, width, onPress, shine, owned = false }: Pro
         {shineX ? (
           <Animated.View
             pointerEvents="none"
-            style={[styles.shine, { transform: [{ translateX: shineX }, { rotate: '18deg' }] }]}
+            style={[
+              styles.shine,
+              { transform: [{ translateX: shineX }, { rotate: '18deg' }] },
+            ]}
           />
         ) : null}
 
-        <View style={styles.topRow}>
-          {plan.image_url ? (
-            <Image source={{ uri: plan.image_url }} style={styles.icon} />
-          ) : (
-            <View style={styles.icon}>
-              <TablerIcon name={theme.icon} size={14} color="#FFFFFF" />
-            </View>
-          )}
-          {plan.category_name ? (
-            <Text style={styles.category} numberOfLines={1}>
-              {plan.category_name}
-            </Text>
-          ) : (
-            <View style={styles.flex} />
-          )}
-          {carePlan ? (
-            <View style={styles.badge}>
-              <TablerIcon name="star-filled" size={9} color="#3B2A06" />
-              <Text style={styles.badgeText}>CARE PLAN</Text>
-            </View>
-          ) : discount > 0 ? (
-            <View style={styles.offBadge}>
-              <Text style={styles.offBadgeText}>{discount}% OFF</Text>
-            </View>
-          ) : null}
-        </View>
-
-        <Text style={styles.name} numberOfLines={2}>
-          {plan.name}
-        </Text>
-        <Text style={styles.duration} numberOfLines={1}>
-          {getPlanDurationLabel(plan)}
-          {consultCredits != null
-            ? ` · ${consultCredits} consult${consultCredits === 1 ? '' : 's'}`
-            : ''}
-        </Text>
-
-        <View style={styles.bottomRow}>
-          <View style={styles.priceWrap}>
-            <RupeeAmount
-              value={plan.selling_price}
-              style={styles.price}
-              iconColor="#FFFFFF"
-              decimals={false}
-            />
-            {showOriginal ? (
-              <RupeeAmount
-                value={plan.original_price}
-                style={styles.original}
-                iconColor="rgba(255,255,255,0.6)"
-                decimals={false}
+        <View style={styles.body}>
+          <View style={styles.topRow}>
+            {plan.image_url ? (
+              <Image
+                source={{ uri: plan.image_url }}
+                style={styles.icon}
+                resizeMode="cover"
               />
+            ) : (
+              <View style={styles.icon}>
+                <TablerIcon name={theme.icon} size={14} color="#FFFFFF" />
+              </View>
+            )}
+            {plan.category_name ? (
+              <Text
+                style={styles.category}
+                numberOfLines={1}
+                allowFontScaling={false}
+              >
+                {plan.category_name}
+              </Text>
+            ) : (
+              <View style={styles.flex} />
+            )}
+            {carePlan ? (
+              <View style={styles.badge}>
+                <TablerIcon name="star-filled" size={9} color="#3B2A06" />
+                <Text style={styles.badgeText} allowFontScaling={false}>
+                  CARE PLAN
+                </Text>
+              </View>
+            ) : discount > 0 ? (
+              <View style={styles.offBadge}>
+                <Text style={styles.offBadgeText} allowFontScaling={false}>
+                  {discount}% OFF
+                </Text>
+              </View>
             ) : null}
           </View>
-          <View style={styles.cta}>
-            <Text style={[styles.ctaText, { color: theme.accent }]}>
-              {carePlan ? (owned ? 'Buy again' : 'Buy now') : 'Book'}
-            </Text>
+
+          <Text style={styles.name} numberOfLines={2} allowFontScaling={false}>
+            {plan.name}
+          </Text>
+          {/* Validity / date line — keep tight under title like Android */}
+          <Text style={styles.duration} numberOfLines={1} allowFontScaling={false}>
+            {getPlanDurationLabel(plan)}
+            {consultCredits != null
+              ? ` · ${consultCredits} consult${consultCredits === 1 ? '' : 's'}`
+              : ''}
+          </Text>
+
+          {/* Small flex gap only — keeps validity near title and CTA at bottom. */}
+          <View style={styles.midGap} />
+
+          <View style={styles.bottomRow}>
+            <View style={styles.priceWrap}>
+              <RupeeAmount
+                value={plan.selling_price}
+                style={styles.price}
+                iconColor="#FFFFFF"
+                decimals={false}
+              />
+              {showOriginal ? (
+                <RupeeAmount
+                  value={plan.original_price}
+                  style={styles.original}
+                  iconColor="rgba(255,255,255,0.6)"
+                  decimals={false}
+                />
+              ) : null}
+            </View>
+            <View style={styles.cta}>
+              <Text
+                style={[styles.ctaText, { color: theme.accent }]}
+                allowFontScaling={false}
+                numberOfLines={1}
+              >
+                {carePlan ? (owned ? 'Buy again' : 'Buy now') : 'Book'}
+              </Text>
+            </View>
           </View>
         </View>
+
         <View style={styles.goldLine} />
       </LinearGradient>
     </Pressable>
@@ -133,26 +167,28 @@ export default memo(PackagePlanRailCard);
 
 const styles = StyleSheet.create({
   card: {
-    minHeight: RAIL_CARD_HEIGHT,
+    height: RAIL_CARD_HEIGHT,
     borderRadius: 18,
     overflow: 'hidden',
+    backgroundColor: '#1B4D3E',
     shadowColor: '#0A3D31',
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: Platform.OS === 'ios' ? 0.1 : 0.18,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
     elevation: 3,
   },
   pressed: {
     opacity: 0.92,
   },
   fill: {
-    flexGrow: 1,
-    width: '100%',
+    ...StyleSheet.absoluteFillObject,
+  },
+  body: {
+    flex: 1,
     paddingHorizontal: 12,
-    paddingTop: 12,
-    paddingBottom: 14,
-    gap: 8,
-    overflow: 'hidden',
+    paddingTop: 10,
+    paddingBottom: 12,
+    justifyContent: 'flex-start',
   },
   flex: {
     flex: 1,
@@ -187,6 +223,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     minWidth: 0,
+    width: '100%',
   },
   icon: {
     width: 26,
@@ -195,6 +232,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+    flexShrink: 0,
   },
   category: {
     flex: 1,
@@ -202,6 +241,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 10.5,
+    lineHeight: 14,
     color: 'rgba(255,255,255,0.85)',
   },
   badge: {
@@ -211,38 +251,51 @@ const styles = StyleSheet.create({
     gap: 3,
     backgroundColor: PLAN_GOLD,
     paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: 10,
   },
   badgeText: {
     fontFamily: Fonts.PoppinsSemiBold,
-    fontSize: 8.5,
-    letterSpacing: 0.5,
+    fontSize: 8,
+    lineHeight: 10,
+    letterSpacing: 0.3,
     color: '#3B2A06',
   },
   offBadge: {
+    flexShrink: 0,
     backgroundColor: 'rgba(255,255,255,0.18)',
     paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: 10,
   },
   offBadgeText: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 9,
+    lineHeight: 12,
     color: '#FFFFFF',
   },
   name: {
-    alignSelf: 'stretch',
-    fontFamily: Fonts.PoppinsBold,
-    fontSize: 14,
-    lineHeight: 19,
+    marginTop: 6,
+    // iOS: ExtraBold so "Personalised 1-Month…" matches Android bold title.
+    fontFamily:
+      Platform.OS === 'ios' ? Fonts.PoppinsExtraBold : Fonts.PoppinsBold,
+    fontSize: Platform.OS === 'ios' ? 14 : 13,
+    lineHeight: Platform.OS === 'ios' ? 19 : 17,
     color: '#FFFFFF',
   },
   duration: {
-    alignSelf: 'stretch',
-    fontFamily: Fonts.PoppinsMedium,
+    marginTop: 2,
+    // iOS: match Android weight so validity/date reads clearly.
+    fontFamily:
+      Platform.OS === 'ios' ? Fonts.PoppinsSemiBold : Fonts.PoppinsMedium,
     fontSize: 11,
+    lineHeight: 14,
     color: PLAN_GOLD,
+  },
+  /** Fills leftover space so price + CTA stay on one baseline across cards. */
+  midGap: {
+    flex: 1,
+    minHeight: 4,
   },
   bottomRow: {
     flexDirection: 'row',
@@ -250,7 +303,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
     minWidth: 0,
-    marginTop: 2,
+    width: '100%',
   },
   priceWrap: {
     flex: 1,
@@ -258,23 +311,26 @@ const styles = StyleSheet.create({
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'nowrap',
     gap: 6,
   },
   price: {
     fontFamily: Fonts.PoppinsBold,
-    fontSize: 17,
+    fontSize: 16,
+    lineHeight: 20,
     color: '#FFFFFF',
   },
   original: {
     fontFamily: Fonts.PoppinsRegular,
     fontSize: 11,
+    lineHeight: 14,
     color: 'rgba(255,255,255,0.6)',
     textDecorationLine: 'line-through',
   },
   cta: {
     flexShrink: 0,
-    minHeight: 30,
-    borderRadius: 15,
+    height: 28,
+    borderRadius: 14,
     paddingHorizontal: 12,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
@@ -283,6 +339,7 @@ const styles = StyleSheet.create({
   ctaText: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 12,
+    lineHeight: 16,
   },
   goldLine: {
     position: 'absolute',

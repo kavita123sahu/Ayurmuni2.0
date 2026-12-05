@@ -300,6 +300,7 @@ const CategoryList = ({
       data={scrollData}
       nestedScrollEnabled
       scrollEnabled
+      contentInsetAdjustmentBehavior="never"
       keyExtractor={(item, index) =>
         `${String(item?._homeLoopKey ?? item?.id ?? index)}-${index}`
       }

@@ -17,6 +17,7 @@ import {
 
 import {
     SafeAreaView,
+    useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import * as  _PROFILE_SERVICES from '../../services/ProfileServices';
@@ -34,6 +35,7 @@ import { Utils } from '../../common/Utils';
 import { invalidateProfileThrottles } from '../../utils/fetchThrottle';
 import { useAppDispatch } from '../../store/hooks';
 import { fetchCustomerData } from '../../store/slices/homeSlice';
+import { SCREEN_PADDING_H } from '../../constants/layout';
 
 const toText = (value: unknown): string => {
     if (value == null) return '';
@@ -64,6 +66,7 @@ const EditProfile = ({
     navigation,
 }: any) => {
     const dispatch = useAppDispatch();
+    const insets = useSafeAreaInsets();
 
     const [loading, setLoading] =
         useState(false);
@@ -306,6 +309,7 @@ const EditProfile = ({
 
         <SafeAreaView
             style={styles.container}
+            edges={['top', 'left', 'right']}
         >
 
             <StatusBar
@@ -315,7 +319,6 @@ const EditProfile = ({
 
             <AppHeader
                 title="Edit Profile"
-                // leftIcon={ }
                 onLeftPress={() =>
                     navigation.goBack()
                 }
@@ -344,66 +347,73 @@ const EditProfile = ({
                             showsVerticalScrollIndicator={
                                 false
                             }
-                            contentContainerStyle={
-                                styles.scrollContent
-                            }
+                            contentInsetAdjustmentBehavior="never"
+                            keyboardShouldPersistTaps="handled"
+                            contentContainerStyle={[
+                                styles.scrollContent,
+                                { paddingBottom: insets.bottom + 28 },
+                            ]}
                         >
-                            <LinearGradient
-                                colors={['#0D614E', '#12856A', '#abcbc2']}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 1 }}
-                                style={styles.hero}
-                            >
-                                <View style={styles.avatarWrapper}>
-                                    {formData?.profile_picture ? (
-                                        <Image
-                                            source={{
-                                                uri: formData.profile_picture,
-                                            }}
-                                            style={styles.avatar}
-                                        />
-                                    ) : (
-                                        <View style={styles.initialWrapper}>
-                                            <Text style={styles.initialText}>
-                                                {formData.first_name
-                                                    ?.charAt(0)
-                                                    ?.toUpperCase() || 'U'}
-                                            </Text>
-                                        </View>
-                                    )}
+                            {/* View sizes hero — absolute gradient avoids iOS clip */}
+                            <View style={[styles.hero, { backgroundColor: '#0D614E' }]}>
+                                <LinearGradient
+                                    colors={['#0D614E', '#12856A', '#abcbc2']}
+                                    start={{ x: 0, y: 0 }}
+                                    end={{ x: 1, y: 1 }}
+                                    style={StyleSheet.absoluteFillObject}
+                                    pointerEvents="none"
+                                />
+                                <View style={styles.avatarShell}>
+                                    <View style={styles.avatarWrapper}>
+                                        {formData?.profile_picture ? (
+                                            <Image
+                                                source={{
+                                                    uri: formData.profile_picture,
+                                                }}
+                                                style={styles.avatar}
+                                            />
+                                        ) : (
+                                            <View style={styles.initialWrapper}>
+                                                <Text style={styles.initialText}>
+                                                    {formData.first_name
+                                                        ?.charAt(0)
+                                                        ?.toUpperCase() || 'U'}
+                                                </Text>
+                                            </View>
+                                        )}
 
-                                    {loadingImage && (
-                                        <View style={styles.loaderOverlay}>
-                                            <ActivityIndicator
-                                                size="small"
-                                                color="#fff"
-                                            />
-                                        </View>
-                                    )}
-                                    <View style={styles.profileContainer}>
-                                        <TouchableOpacity
-                                            activeOpacity={0.85}
-                                            style={styles.editIcon}
-                                            onPress={handleAddImage}
-                                        >
-                                            <TablerIcon
-                                                name="camera"
-                                                size={16}
-                                                color={Colors.primaryColor}
-                                            />
-                                        </TouchableOpacity>
+                                        {loadingImage ? (
+                                            <View style={styles.loaderOverlay}>
+                                                <ActivityIndicator
+                                                    size="small"
+                                                    color="#fff"
+                                                />
+                                            </View>
+                                        ) : null}
                                     </View>
+                                    <TouchableOpacity
+                                        activeOpacity={0.85}
+                                        style={styles.editIcon}
+                                        onPress={handleAddImage}
+                                        hitSlop={8}
+                                    >
+                                        <TablerIcon
+                                            name="camera"
+                                            size={16}
+                                            color={Colors.primaryColor}
+                                        />
+                                    </TouchableOpacity>
                                 </View>
 
-                                <Text style={styles.heroName}>
+                                <Text style={styles.heroName} numberOfLines={1}>
                                     {[formData.first_name, formData.last_name]
                                         .filter(Boolean)
                                         .join(' ') || 'Your Profile'}
                                 </Text>
-                                <Text style={styles.heroHint}>
+                                <Text style={styles.heroHint} numberOfLines={2}>
                                     Update your personal details below
                                 </Text>
-                            </LinearGradient>
+                            </View>
 
                             <View style={styles.formCard}>
 
@@ -488,7 +498,6 @@ const EditProfile = ({
                                     }
                                 >
                                     Email
-                                    <Text style={styles.requiredMark}> *</Text>
                                 </Text>
 
                                 <View
@@ -618,6 +627,7 @@ const EditProfile = ({
                                                                 active &&
                                                                 styles.activeGenderText,
                                                             ]}
+                                                            numberOfLines={1}
                                                         >
                                                             {
                                                                 item
@@ -775,40 +785,55 @@ const styles = StyleSheet.create({
     },
 
     scrollContent: {
-        paddingBottom: 28,
+        paddingHorizontal: SCREEN_PADDING_H,
     },
 
     hero: {
-        marginHorizontal: 16,
         marginTop: 8,
         borderRadius: 18,
         paddingVertical: 22,
         paddingHorizontal: 16,
         alignItems: 'center',
+        overflow: 'hidden',
+        position: 'relative',
     },
 
     heroName: {
         marginTop: 12,
         fontSize: 18,
+        lineHeight: 24,
         color: '#FFFFFF',
         fontFamily: Fonts.PoppinsSemiBold,
+        includeFontPadding: false,
+        textAlign: 'center',
+        zIndex: 1,
     },
 
     heroHint: {
         marginTop: 4,
         fontSize: 12,
+        lineHeight: 16,
         color: 'rgba(255,255,255,0.88)',
         fontFamily: Fonts.PoppinsRegular,
+        includeFontPadding: false,
+        textAlign: 'center',
+        zIndex: 1,
     },
 
     formCard: {
-        marginHorizontal: 16,
         marginTop: 14,
         backgroundColor: '#FFFFFF',
         borderRadius: 18,
         padding: 16,
         borderWidth: 1,
         borderColor: '#E8EDF2',
+    },
+
+    avatarShell: {
+        width: 96,
+        height: 96,
+        position: 'relative',
+        zIndex: 1,
     },
 
     avatarWrapper: {
@@ -842,25 +867,20 @@ const styles = StyleSheet.create({
         fontSize: 34,
         color: '#fff',
         fontFamily: Fonts.PoppinsBold,
+        includeFontPadding: false,
     },
 
     loaderOverlay: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
+        ...StyleSheet.absoluteFillObject,
         backgroundColor: 'rgba(0,0,0,0.35)',
         justifyContent: 'center',
         alignItems: 'center',
     },
 
-    profileContainer: {
-        alignSelf: 'center',
-        position: 'relative',
-    },
     editIcon: {
         position: 'absolute',
-        bottom: 0,
-        left: 10,
+        right: -2,
+        bottom: -2,
         width: 30,
         height: 30,
         borderRadius: 15,
@@ -869,6 +889,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         borderWidth: 1,
         borderColor: '#DDEBE8',
+        zIndex: 2,
     },
 
     loaderContainer: {
@@ -879,10 +900,12 @@ const styles = StyleSheet.create({
 
     label: {
         fontSize: 13,
+        lineHeight: 18,
         color: '#334155',
         fontFamily: Fonts.PoppinsMedium,
         marginBottom: 8,
         marginTop: 4,
+        includeFontPadding: false,
     },
 
     optionalLabel: {
@@ -911,6 +934,7 @@ const styles = StyleSheet.create({
 
     input: {
         flex: 1,
+        minWidth: 0,
         fontSize: 14,
         color: '#0F172A',
         fontFamily: Fonts.PoppinsMedium,
@@ -925,12 +949,15 @@ const styles = StyleSheet.create({
 
     genderButton: {
         flex: 1,
+        minWidth: 0,
         paddingVertical: 11,
+        paddingHorizontal: 6,
         borderRadius: 12,
         borderWidth: 1,
         borderColor: '#E2E8F0',
         backgroundColor: '#F8FAFC',
         alignItems: 'center',
+        justifyContent: 'center',
     },
 
     activeGenderButton: {
@@ -940,9 +967,11 @@ const styles = StyleSheet.create({
 
     genderText: {
         fontSize: 13,
+        lineHeight: 18,
         color: '#64748B',
         fontFamily: Fonts.PoppinsMedium,
         textTransform: 'capitalize',
+        includeFontPadding: false,
     },
 
     activeGenderText: {
@@ -952,13 +981,13 @@ const styles = StyleSheet.create({
 
     dateText: {
         flex: 1,
+        minWidth: 0,
         fontSize: 14,
         color: '#0F172A',
         fontFamily: Fonts.PoppinsMedium,
     },
 
     button: {
-        marginHorizontal: 16,
         marginTop: 16,
         backgroundColor: Colors.primaryColor,
         borderRadius: 14,
@@ -971,5 +1000,6 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontSize: 15,
         fontFamily: Fonts.PoppinsSemiBold,
+        includeFontPadding: false,
     },
 });

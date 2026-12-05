@@ -221,6 +221,7 @@ const TopSellingList: React.FC<Props> = ({
       horizontal={!isGrid}
       numColumns={isGrid ? 2 : 1}
       nestedScrollEnabled
+      contentInsetAdjustmentBehavior="never"
       onScroll={nested ? undefined : handleScroll}
       scrollEventThrottle={16}
       ListHeaderComponent={header ? <ListHeader /> : undefined}

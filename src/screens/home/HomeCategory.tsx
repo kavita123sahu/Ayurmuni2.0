@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Pressable,
   Image,
-  Dimensions,
 } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -16,20 +15,18 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Fonts } from '../../common/Fonts';
 import { Colors } from '../../common/Colors';
 import TablerIcon, { TablerIconName } from '../../components/TablerIcon';
-import { HORIZONTAL_SCROLL_CONTENT, SCREEN_PADDING_H } from '../../constants/layout';
+import { SCREEN, SCREEN_PADDING_H } from '../../constants/layout';
 import { resolveServiceCategoryKey } from '../../utils/serviceCategoryUtils';
 
-const SCREEN_W = Dimensions.get('window').width;
-const ITEM_GAP = 5;
-const ITEM_WIDTH = Math.floor((SCREEN_W - 16) / 5.15);
-const TILE_W = Math.min(52, ITEM_WIDTH - 6);
-const TILE_H = 40;
+const ITEM_GAP = 4;
+/** Show this many full tiles before peeking the next when the row scrolls. */
+const PEEK_SLOTS = 5.35;
 
 interface Category {
   id: string;
   name: string;
   image_url: string;
-  redirect_url: string
+  redirect_url: string;
 }
 
 /** Title-case first letter of each word for service category labels. */
@@ -100,31 +97,56 @@ const resolveCategoryImageUri = (item: Category): string => {
   return typeof raw === 'string' ? raw.trim() : '';
 };
 
+const getContentWidth = () =>
+  Math.max(280, SCREEN.width - SCREEN_PADDING_H * 2);
+
+const getItemWidth = (count: number) => {
+  const contentW = getContentWidth();
+  if (count <= 0) return 56;
+  // Fit every tile when the set is small — no harsh mid-label clip on iOS.
+  if (count <= 6) {
+    return Math.floor(
+      (contentW - ITEM_GAP * Math.max(count - 1, 0)) / count,
+    );
+  }
+  return Math.max(56, Math.floor(contentW / PEEK_SLOTS));
+};
+
 const CategoryTile = ({
   item,
   active,
+  width,
   onPress,
 }: {
   item: Category;
   active: boolean;
+  width: number;
   onPress: () => void;
 }) => {
   const scale = useSharedValue(1);
   const iconName = resolveCategoryIcon(item);
   const imageUri = resolveCategoryImageUri(item);
   const showImage = item.id !== 'all' && imageUri.length > 0;
+  const tileSize = Math.min(44, Math.max(32, width - 8));
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
 
   return (
-    <Pressable onPress={onPress} style={styles.item}>
-      <Animated.View style={[styles.tile, active && styles.tileActive, animStyle]}>
+    <Pressable onPress={onPress} style={[styles.item, { width }]}>
+      <Animated.View
+        style={[
+          styles.tile,
+          { width: tileSize, height: tileSize },
+          active && styles.tileActive,
+          animStyle,
+        ]}
+      >
         {showImage ? (
           <Image
             source={{ uri: imageUri }}
-            style={styles.tileImage}
+            style={{ width: tileSize - 4, height: tileSize - 4 }}
             resizeMode="contain"
           />
         ) : (
@@ -133,17 +155,21 @@ const CategoryTile = ({
       </Animated.View>
 
       <Text
-        numberOfLines={2}
+        numberOfLines={1}
         ellipsizeMode="tail"
         style={[styles.label, active && styles.labelActive]}
       >
         {formatCategoryLabel(item.name)}
       </Text>
 
-      <View style={active ? styles.activeIndicator : styles.activeIndicatorSpacer} />
+      <View
+        style={active ? styles.activeIndicator : styles.activeIndicatorSpacer}
+      />
     </Pressable>
   );
 };
+
+const CategoryGap = () => <View style={{ width: ITEM_GAP }} />;
 
 type Props = {
   data?: Category[];
@@ -166,6 +192,11 @@ const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
   );
 
   const listData = useMemo(() => [ALL_ITEM, ...services], [services]);
+  const itemWidth = useMemo(
+    () => getItemWidth(listData.length),
+    [listData.length],
+  );
+  const scrollEnabled = listData.length > 6;
 
   const handlePress = useCallback(
     (item: Category) => {
@@ -196,10 +227,11 @@ const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
       <CategoryTile
         item={item}
         active={false}
+        width={itemWidth}
         onPress={() => handlePress(item)}
       />
     ),
-    [activeId, handlePress],
+    [handlePress, itemWidth],
   );
 
   if (!services.length) {
@@ -213,17 +245,15 @@ const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
         data={listData}
         keyExtractor={item => item.id}
         renderItem={renderItem}
+        scrollEnabled={scrollEnabled}
         showsHorizontalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="never"
         contentContainerStyle={styles.container}
+        ItemSeparatorComponent={CategoryGap}
         initialNumToRender={8}
         maxToRenderPerBatch={8}
         windowSize={5}
         decelerationRate="fast"
-        getItemLayout={(_, index) => ({
-          length: ITEM_WIDTH + ITEM_GAP,
-          offset: (ITEM_WIDTH + ITEM_GAP) * index,
-          index,
-        })}
       />
     </View>
   );
@@ -240,42 +270,35 @@ const styles = StyleSheet.create({
     marginTop: 0,
     marginBottom: 0,
   },
+  // Parent header already applies SCREEN_PADDING_H — do not pad again.
   container: {
-    ...HORIZONTAL_SCROLL_CONTENT,
-    paddingLeft: SCREEN_PADDING_H,
-    paddingVertical: 6,
+    paddingLeft: 0,
+    paddingRight: 0,
+    paddingVertical: 4,
+    alignItems: 'flex-start',
   },
   item: {
-    width: ITEM_WIDTH - 16,
     alignItems: 'center',
-    marginRight: ITEM_GAP,
-    paddingHorizontal: 2,
+    paddingHorizontal: 1,
     paddingBottom: 2,
   },
   tile: {
-    width: TILE_W - 6,
-    height: TILE_H - 6,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  tileImage: {
-    width: TILE_W - 10,
-    height: TILE_H - 10,
   },
   tileActive: {
     opacity: 1,
   },
   label: {
-    marginTop: 4,
+    marginTop: 3,
     fontSize: 10,
-    lineHeight: 14,
-    minHeight: 28,
+    lineHeight: 13,
+    height: 13,
     textAlign: 'center',
     color: '#334155',
     fontFamily: Fonts.PoppinsMedium,
     width: '100%',
-    paddingHorizontal: 2,
-    paddingVertical: 1,
+    paddingHorizontal: 1,
     includeFontPadding: false,
   },
   labelActive: {
@@ -283,18 +306,15 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
   },
   activeIndicator: {
-    marginTop: 4,
-    width: 35,
-    height: 4,
-    borderTopLeftRadius: 999,
-    borderTopRightRadius: 999,
-    borderBottomLeftRadius: 999,
-    borderBottomRightRadius: 999,
+    marginTop: 3,
+    width: 28,
+    height: 3,
+    borderRadius: 999,
     backgroundColor: Colors.primaryColor,
   },
   activeIndicatorSpacer: {
-    marginTop: 4,
-    width: 18,
-    height: 4,
+    marginTop: 3,
+    width: 28,
+    height: 3,
   },
 });

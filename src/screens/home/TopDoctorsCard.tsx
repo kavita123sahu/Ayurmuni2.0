@@ -159,6 +159,6 @@ const styles = StyleSheet.create({
   cell: {
     ...FLUID_HALF,
     flexShrink: 1,
-    overflow: 'hidden',
+    minWidth: 0,
   },
 });

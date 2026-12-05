@@ -15,6 +15,8 @@ export const styles = StyleSheet.create({
         marginTop: 8,
         borderRadius: 16,
         padding: 12,
+        overflow: 'hidden',
+        position: 'relative',
     },
     planIcon: {
         width: 36,
@@ -23,26 +25,35 @@ export const styles = StyleSheet.create({
         backgroundColor: 'rgba(255,255,255,0.14)',
         alignItems: 'center',
         justifyContent: 'center',
+        flexShrink: 0,
+        zIndex: 1,
     },
     planEyebrow: {
         fontSize: 10.5,
+        lineHeight: 14,
         color: 'rgba(255,255,255,0.75)',
         fontFamily: Fonts.PoppinsMedium,
+        includeFontPadding: false,
     },
     planName: {
         fontSize: 14,
+        lineHeight: 19,
         color: '#FFFFFF',
         fontFamily: Fonts.PoppinsSemiBold,
+        includeFontPadding: false,
     },
     planMeta: {
         marginTop: 1,
         fontSize: 11,
+        lineHeight: 15,
         color: '#E8C27A',
         fontFamily: Fonts.PoppinsSemiBold,
+        includeFontPadding: false,
     },
     planActions: {
         alignItems: 'flex-end',
         gap: 6,
+        flexShrink: 0,
     },
     planChangeBtn: {
         backgroundColor: '#E8C27A',
@@ -54,12 +65,14 @@ export const styles = StyleSheet.create({
         fontSize: 11,
         color: '#0A4A3C',
         fontFamily: Fonts.PoppinsSemiBold,
+        includeFontPadding: false,
     },
     planRemoveText: {
         fontSize: 11,
         color: 'rgba(255,255,255,0.8)',
         fontFamily: Fonts.PoppinsMedium,
         textDecorationLine: 'underline',
+        includeFontPadding: false,
     },
     planPrompt: {
         flexDirection: 'row',
@@ -80,21 +93,28 @@ export const styles = StyleSheet.create({
         backgroundColor: '#FDE9C4',
         alignItems: 'center',
         justifyContent: 'center',
+        flexShrink: 0,
     },
     planPromptTitle: {
         fontSize: 13,
+        lineHeight: 18,
         color: '#5B3A0A',
         fontFamily: Fonts.PoppinsSemiBold,
+        includeFontPadding: false,
     },
     planPromptSub: {
         fontSize: 11,
+        lineHeight: 15,
         color: '#8A5A12',
         fontFamily: Fonts.PoppinsMedium,
+        includeFontPadding: false,
     },
     planPromptCta: {
+        flexShrink: 0,
         fontSize: 12,
         color: Colors.primaryColor,
         fontFamily: Fonts.PoppinsSemiBold,
+        includeFontPadding: false,
     },
     scrollContent: {
         paddingBottom: 8,
@@ -104,11 +124,14 @@ export const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingTop: 12,
         paddingBottom: 12,
+        position: 'relative',
+        overflow: 'hidden',
     },
     heroRow: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
+        zIndex: 1,
     },
     avatarWrap: {
         width: 64,
@@ -118,6 +141,7 @@ export const styles = StyleSheet.create({
         backgroundColor: '#F0F7F4',
         borderWidth: 2,
         borderColor: '#A7E0CF',
+        flexShrink: 0,
     },
     avatar: {
         width: '100%',
@@ -144,12 +168,15 @@ export const styles = StyleSheet.create({
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#0F172A',
         lineHeight: 21,
+        includeFontPadding: false,
     },
     qualification: {
         marginTop: 1,
         fontSize: 12,
+        lineHeight: 16,
         fontFamily: Fonts.PoppinsMedium,
         color: '#64748B',
+        includeFontPadding: false,
     },
     secureChip: {
         marginTop: 6,
@@ -222,6 +249,10 @@ export const styles = StyleSheet.create({
         backgroundColor: '#FFFFFF',
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: '#E8EEF2',
+    },
+    couponWrap: {
+        marginTop: 8,
+        marginHorizontal: 10,
     },
     sectionHeader: {
         flexDirection: 'row',
@@ -467,11 +498,15 @@ export const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 10,
+        overflow: 'hidden',
+        position: 'relative',
     },
     totalLabel: {
         fontSize: 12,
+        lineHeight: 16,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#14532D',
+        includeFontPadding: false,
     },
     secureRow: {
         marginTop: 3,
@@ -514,6 +549,8 @@ export const styles = StyleSheet.create({
     },
     stickyPriceBox: {
         minWidth: 96,
+        maxWidth: '36%',
+        flexShrink: 1,
     },
     stickyPrice: {
         fontSize: 18,
@@ -529,8 +566,10 @@ export const styles = StyleSheet.create({
     },
     primaryBtnWrap: {
         flex: 1,
+        minWidth: 0,
         borderRadius: 12,
         overflow: 'hidden',
+        position: 'relative',
     },
     primaryBtn: {
         minHeight: 50,
@@ -540,11 +579,15 @@ export const styles = StyleSheet.create({
         justifyContent: 'center',
         gap: 8,
         paddingHorizontal: 14,
+        zIndex: 1,
     },
     primaryBtnText: {
         fontSize: 15,
+        lineHeight: 20,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#FFFFFF',
+        includeFontPadding: false,
+        flexShrink: 1,
     },
     cancelLink: {
         marginTop: 6,

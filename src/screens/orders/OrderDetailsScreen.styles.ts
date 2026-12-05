@@ -1,11 +1,16 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { Fonts } from '../../common/Fonts';
 import { Colors } from '../../common/Colors';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
 
-  returnRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  returnRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+    minWidth: 0,
+  },
   returnIcon: {
     width: 34,
     height: 34,
@@ -13,14 +18,31 @@ export const styles = StyleSheet.create({
     backgroundColor: '#F3E8FF',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+    marginRight: 10,
   },
   returnInfo: { flex: 1, minWidth: 0 },
-  returnTitle: { fontSize: 12.5, color: '#0F172A', fontFamily: Fonts.PoppinsSemiBold },
-  returnSub: { marginTop: 1, fontSize: 11, color: '#64748B', fontFamily: Fonts.PoppinsRegular },
-  returnPill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  returnTitle: {
+    fontSize: 12.5,
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  returnSub: {
+    marginTop: 1,
+    fontSize: 11,
+    color: '#64748B',
+    fontFamily: Fonts.PoppinsRegular,
+    alignSelf: 'stretch',
+  },
+  returnPill: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    flexShrink: 0,
+  },
   returnPillText: { fontSize: 10, fontFamily: Fonts.PoppinsSemiBold },
 
-  scroll: { paddingHorizontal: 12, paddingTop: 8 },
+  scroll: { paddingTop: 8 },
 
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emptyText: { color: '#64748B', fontFamily: Fonts.PoppinsMedium },
@@ -47,12 +69,12 @@ export const styles = StyleSheet.create({
   refreshBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 5,
   },
 
   refreshBtnText: {
+    marginLeft: 4,
     fontSize: 12,
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsSemiBold,
@@ -62,20 +84,24 @@ export const styles = StyleSheet.create({
 
   heroCard: {
     borderRadius: 12,
-    padding: 10,
+    padding: Platform.OS === 'ios' ? 12 : 10,
     borderWidth: 1,
     borderColor: '#D8EBE4',
     marginBottom: 8,
     overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+    alignSelf: 'stretch',
   },
 
   heroTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    minWidth: 0,
+    zIndex: 1,
   },
 
-  heroLeft: { flex: 1 },
+  heroLeft: { flex: 1, minWidth: 0, marginRight: 10 },
 
   heroLabel: {
     fontSize: 10,
@@ -85,10 +111,12 @@ export const styles = StyleSheet.create({
   },
 
   heroOrderId: {
-    fontSize: 20,
+    fontSize: 18,
+    lineHeight: 24,
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsSemiBold,
     marginTop: 2,
+    alignSelf: 'stretch',
   },
 
   heroDate: {
@@ -96,6 +124,7 @@ export const styles = StyleSheet.create({
     color: '#64748B',
     fontFamily: Fonts.PoppinsMedium,
     marginTop: 3,
+    alignSelf: 'stretch',
   },
 
   statusBadge: {
@@ -103,6 +132,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     alignSelf: 'flex-start',
+    flexShrink: 0,
   },
 
   statusText: {
@@ -112,31 +142,69 @@ export const styles = StyleSheet.create({
 
   heroActions: {
     flexDirection: 'row',
-    gap: 6,
+    flexWrap: 'wrap',
     marginTop: 10,
+    zIndex: 1,
   },
 
   heroAction: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '46%',
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    minHeight: 40,
     paddingVertical: 8,
+    paddingHorizontal: 8,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: '#D7E5E0',
     backgroundColor: '#F8FBFA',
-  },
-
-  heroActionDanger: {
-    backgroundColor: '#FFF7F7',
-    borderColor: '#FECACA',
+    marginRight: 6,
+    marginBottom: 2,
   },
 
   heroActionText: {
+    marginLeft: 5,
     fontSize: 12,
     color: Colors.primaryColor,
+    fontFamily: Fonts.PoppinsSemiBold,
+    flexShrink: 1,
+  },
+
+  cancelBar: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#E8EEF0',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: Platform.OS === 'ios' ? 18 : 16,
+    paddingTop: 10,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.08,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: -3 },
+      },
+      android: { elevation: 8 },
+    }),
+  },
+
+  cancelBarBtn: {
+    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#FECACA',
+    backgroundColor: '#FFF7F7',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  cancelBarText: {
+    marginLeft: 8,
+    fontSize: 15,
+    color: '#DC2626',
     fontFamily: Fonts.PoppinsSemiBold,
   },
 
@@ -153,9 +221,9 @@ export const styles = StyleSheet.create({
 
   // ── Tracking ──────────────────────────────────────────────────────────────
 
-  trackRow: { flexDirection: 'row', minHeight: 52 },
+  trackRow: { flexDirection: 'row', minHeight: 56, minWidth: 0 },
 
-  trackLeft: { width: 28, alignItems: 'center' },
+  trackLeft: { width: 28, alignItems: 'center', flexShrink: 0 },
 
   trackDot: {
     width: 20,
@@ -183,14 +251,17 @@ export const styles = StyleSheet.create({
 
   trackContent: {
     flex: 1,
+    minWidth: 0,
     paddingLeft: 10,
-    paddingBottom: 10,
+    paddingBottom: 12,
   },
 
   trackLabel: {
     fontSize: 14,
+    lineHeight: 20,
     color: '#94A3B8',
     fontFamily: Fonts.PoppinsSemiBold,
+    alignSelf: 'stretch',
   },
 
   trackLabelActive: { color: '#0F172A' },
@@ -199,16 +270,20 @@ export const styles = StyleSheet.create({
 
   trackSub: {
     fontSize: 12,
+    lineHeight: 17,
     color: '#94A3B8',
     fontFamily: Fonts.PoppinsMedium,
     marginTop: 2,
+    alignSelf: 'stretch',
   },
 
   trackDate: {
     fontSize: 11,
+    lineHeight: 15,
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsMedium,
     marginTop: 3,
+    alignSelf: 'stretch',
   },
 
   // ── Delivery agent ────────────────────────────────────────────────────────
@@ -312,7 +387,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  addrContent: { flex: 1, marginLeft: 12 },
+  addrContent: { flex: 1, minWidth: 0, marginLeft: 12 },
 
   addrTitle: {
     fontSize: 11,
@@ -326,6 +401,7 @@ export const styles = StyleSheet.create({
     lineHeight: 19,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsMedium,
+    alignSelf: 'stretch',
   },
 
   // ── Detail rows ───────────────────────────────────────────────────────────
@@ -333,14 +409,16 @@ export const styles = StyleSheet.create({
   detailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 8,
     paddingVertical: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: '#F1F5F9',
+    minWidth: 0,
   },
 
   detailLabel: {
     flex: 1,
+    minWidth: 0,
+    marginRight: 8,
     fontSize: 13,
     color: '#64748B',
     fontFamily: Fonts.PoppinsMedium,
@@ -348,6 +426,7 @@ export const styles = StyleSheet.create({
 
   detailValue: {
     flex: 1.2,
+    minWidth: 0,
     fontSize: 13,
     color: '#0F172A',
     textAlign: 'right',
@@ -386,20 +465,20 @@ export const styles = StyleSheet.create({
     backgroundColor: '#E6F2EF',
   },
 
-  itemInfo: { flex: 1 },
+  itemInfo: { flex: 1, minWidth: 0 },
 
   itemName: {
     fontSize: 14,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsSemiBold,
     lineHeight: 20,
+    alignSelf: 'stretch',
   },
 
   itemMeta: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 4,
-    gap: 6,
   },
 
   itemQtyBadge: {
@@ -407,6 +486,7 @@ export const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 3,
+    marginRight: 6,
   },
 
   itemQtyText: {
@@ -512,6 +592,10 @@ export const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
 
+  modalKav: {
+    width: '100%',
+  },
+
   modalBackdrop: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
@@ -521,12 +605,12 @@ export const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
-    paddingHorizontal: 18,
+    paddingHorizontal: Platform.OS === 'ios' ? 18 : 16,
     paddingTop: 10,
     width: '100%',
+    maxWidth: '100%',
     borderTopWidth: StyleSheet.hairlineWidth,
     borderColor: '#E8EEF2',
-    // Soft upward shadow (no harsh Android rectangle)
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.1,
@@ -589,6 +673,7 @@ export const styles = StyleSheet.create({
     fontSize: 17,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsSemiBold,
+    alignSelf: 'stretch',
   },
 
   modalSubtitle: {
@@ -597,6 +682,7 @@ export const styles = StyleSheet.create({
     color: '#64748B',
     fontFamily: Fonts.PoppinsRegular,
     marginTop: 2,
+    alignSelf: 'stretch',
   },
 
   reasonOption: {
@@ -676,19 +762,22 @@ export const styles = StyleSheet.create({
 
   modalActions: {
     flexDirection: 'row',
-    gap: 10,
     marginTop: 14,
+    minWidth: 0,
   },
 
   keepBtn: {
     flex: 1,
-    height: 48,
+    minWidth: 0,
+    minHeight: 48,
+    marginRight: 10,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#D8E2DE',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
+    paddingHorizontal: 8,
   },
 
   keepBtnText: {
@@ -699,11 +788,13 @@ export const styles = StyleSheet.create({
 
   confirmCancelBtn: {
     flex: 1,
-    height: 48,
+    minWidth: 0,
+    minHeight: 48,
     borderRadius: 12,
     backgroundColor: '#DC2626',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 8,
   },
 
   confirmCancelBtnDisabled: { backgroundColor: '#CBD5E1' },

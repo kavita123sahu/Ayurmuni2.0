@@ -292,8 +292,13 @@ const VerifyPresciption = (props: any) => {
     });
   };
 
+  const footerBottom =
+    Platform.OS === 'ios'
+      ? Math.max(insets.bottom, 16) + 8
+      : Math.max(insets.bottom, 10);
+
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <AppHeader
         title="Verify Prescription"
@@ -301,16 +306,19 @@ const VerifyPresciption = (props: any) => {
       />
 
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 24}
       >
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustContentInsets={false}
+        automaticallyAdjustsScrollIndicatorInsets={false}
+        contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 88 },
+          { paddingBottom: 24 },
         ]}
       >
         <View style={styles.header}>
@@ -372,10 +380,12 @@ const VerifyPresciption = (props: any) => {
             </View>
           </View>
         ) : approved ? (
-          <LinearGradient
-            colors={['#ECFDF5', '#F0FDFA']}
-            style={styles.statusBox}
-          >
+          <View style={[styles.statusBox, styles.statusBoxApproved]}>
+            <LinearGradient
+              colors={['#ECFDF5', '#F0FDFA']}
+              style={StyleSheet.absoluteFillObject}
+              pointerEvents="none"
+            />
             <View style={styles.statusIcon}>
               <TablerIcon name="approved" size={18} color={Colors.primaryColor} />
             </View>
@@ -385,7 +395,7 @@ const VerifyPresciption = (props: any) => {
                 Your prescription is approved. Continue to finalize your order.
               </Text>
             </View>
-          </LinearGradient>
+          </View>
         ) : rejected ? (
           <View style={[styles.statusBox, styles.rejectBox]}>
             <View style={[styles.statusIcon, { backgroundColor: '#FEE2E2' }]}>
@@ -492,10 +502,10 @@ const VerifyPresciption = (props: any) => {
                     )}
                   </View>
                   <View style={styles.itemCopy}>
-                    <Text style={styles.itemName} numberOfLines={1}>
+                    <Text style={styles.itemName} numberOfLines={2}>
                       {item.name}
                     </Text>
-                    <Text style={styles.itemDesc} numberOfLines={1}>
+                    <Text style={styles.itemDesc} numberOfLines={2}>
                       {item.desc}
                     </Text>
                     {!!item.notes && (
@@ -517,58 +527,68 @@ const VerifyPresciption = (props: any) => {
         ) : null}
       </ScrollView>
 
-    
-      </KeyboardAvoidingView>
+      <View style={[styles.footer, { paddingBottom: footerBottom }]}>
         <TouchableOpacity
-        style={[styles.ctaWrap, { bottom: insets.bottom + 12 }]}
-        onPress={
-          !requestId
-            ? submitRequest
-            : approved
-              ? continueNext
-              : rejected
-                ? () =>
-                  props.navigation.navigate('Prescription', {
-                    variantIds,
-                    fromPrescriptionGate: true,
-                  })
-                : () =>
-                  props.navigation.navigate('OrderHistory', {
-                    tab: 'requested',
-                    requestId,
-                  })
-        }
-        disabled={submitting}
-        activeOpacity={0.9}
-      >
-        <LinearGradient
-          colors={submitting ? ['#94A3B8', '#94A3B8'] : ['#0D614E', '#14937A']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.checkout}
+          style={styles.ctaWrap}
+          onPress={
+            !requestId
+              ? submitRequest
+              : approved
+                ? continueNext
+                : rejected
+                  ? () =>
+                      props.navigation.navigate('Prescription', {
+                        variantIds,
+                        fromPrescriptionGate: true,
+                      })
+                  : () =>
+                      props.navigation.navigate('OrderHistory', {
+                        tab: 'requested',
+                        requestId,
+                      })
+          }
+          disabled={submitting}
+          activeOpacity={0.9}
         >
-          {submitting ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <>
-              <Text style={styles.checkoutText}>
-                {!requestId
-                  ? 'Submit for review'
-                  : approved
-                    ? 'Finalize order'
-                    : rejected
-                      ? 'Upload again'
-                      : 'View request'}
-              </Text>
-              {pending ? (
-                <TablerIcon name="receipt" size={16} color="#FFFFFF" />
-              ) : (
-                <TablerIcon name="arrow-right" size={18} color="#FFFFFF" />
-              )}
-            </>
-          )}
-        </LinearGradient>
-      </TouchableOpacity>
+          <View
+            style={[
+              styles.checkout,
+              submitting && styles.checkoutDisabled,
+            ]}
+          >
+            <LinearGradient
+              colors={
+                submitting ? ['#94A3B8', '#94A3B8'] : ['#0D614E', '#14937A']
+              }
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={StyleSheet.absoluteFillObject}
+              pointerEvents="none"
+            />
+            {submitting ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <>
+                <Text style={styles.checkoutText} numberOfLines={1}>
+                  {!requestId
+                    ? 'Submit for review'
+                    : approved
+                      ? 'Finalize order'
+                      : rejected
+                        ? 'Upload again'
+                        : 'View request'}
+                </Text>
+                {pending ? (
+                  <TablerIcon name="receipt" size={16} color="#FFFFFF" />
+                ) : (
+                  <TablerIcon name="arrow-right" size={18} color="#FFFFFF" />
+                )}
+              </>
+            )}
+          </View>
+        </TouchableOpacity>
+      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
@@ -577,7 +597,8 @@ export default VerifyPresciption;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
-  scrollContent: { paddingHorizontal: 14 },
+  flex: { flex: 1 },
+  scrollContent: { paddingHorizontal: 16 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -603,19 +624,25 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   progressFill: { height: 5, borderRadius: 8 },
-  trustRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  trustRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginBottom: 10,
+  },
   trustChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
     backgroundColor: '#ECFDF5',
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 1,
     borderColor: '#CDEADF',
+    marginRight: 8,
+    marginBottom: 4,
   },
   trustText: {
+    marginLeft: 5,
     fontSize: 11,
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsMedium,
@@ -631,7 +658,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#F8FAF9',
-    gap: 8,
+    minWidth: 0,
   },
   loaderCircle: {
     height: 14,
@@ -643,6 +670,8 @@ const styles = StyleSheet.create({
   },
   loaderText: {
     flex: 1,
+    minWidth: 0,
+    marginLeft: 8,
     fontSize: 12,
     color: '#64748B',
     fontFamily: Fonts.PoppinsMedium,
@@ -673,16 +702,20 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 12,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: 12,
     borderWidth: 1,
     borderColor: '#CDEADF',
+    overflow: 'hidden',
+    minWidth: 0,
+  },
+  statusBoxApproved: {
+    backgroundColor: '#ECFDF5',
   },
   homeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
     minHeight: 42,
     borderRadius: 12,
     borderWidth: 1,
@@ -691,6 +724,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   homeBtnText: {
+    marginLeft: 6,
     fontSize: 13,
     fontFamily: Fonts.PoppinsSemiBold,
     color: Colors.primaryColor,
@@ -707,6 +741,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
+    flexShrink: 0,
+    zIndex: 1,
   },
   smallLoader: {
     height: 18,
@@ -716,19 +752,23 @@ const styles = StyleSheet.create({
     borderColor: Colors.primaryColor,
     borderTopColor: 'transparent',
     marginRight: 10,
+    flexShrink: 0,
+    marginTop: 2,
   },
-  verificationText: { flex: 1 },
+  verificationText: { flex: 1, minWidth: 0, zIndex: 1 },
   verificationTitle: {
     fontSize: 13,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#0F172A',
+    alignSelf: 'stretch',
   },
   verificationDesc: {
     fontSize: 11,
     color: '#64748B',
     fontFamily: Fonts.PoppinsRegular,
     marginTop: 2,
-    lineHeight: 15,
+    lineHeight: 16,
+    alignSelf: 'stretch',
   },
   inputBox: {
     backgroundColor: '#FFFFFF',
@@ -757,6 +797,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 8,
+    minWidth: 0,
   },
   toggleTitle: {
     fontSize: 13,
@@ -796,6 +837,7 @@ const styles = StyleSheet.create({
     color: '#334155',
     fontFamily: Fonts.PoppinsRegular,
     lineHeight: 18,
+    alignSelf: 'stretch',
   },
   outsourceHint: {
     fontSize: 11,
@@ -813,6 +855,7 @@ const styles = StyleSheet.create({
     borderColor: '#E6EFEA',
     padding: 8,
     marginBottom: 8,
+    minWidth: 0,
   },
   itemThumb: {
     width: 44,
@@ -822,29 +865,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    flexShrink: 0,
   },
   itemImg: { width: '100%', height: '100%' },
   itemCopy: { flex: 1, marginHorizontal: 8, minWidth: 0 },
   itemName: {
     fontSize: 13,
+    lineHeight: 18,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#0F172A',
+    alignSelf: 'stretch',
   },
   itemDesc: {
     fontSize: 11,
+    lineHeight: 15,
     color: '#64748B',
     fontFamily: Fonts.PoppinsRegular,
     marginTop: 1,
+    alignSelf: 'stretch',
   },
   itemNotes: {
     fontSize: 10,
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsMedium,
     marginTop: 2,
+    alignSelf: 'stretch',
   },
   itemSide: {
     alignItems: 'flex-end',
-    gap: 2,
+    flexShrink: 0,
   },
   itemQty: {
     fontSize: 11,
@@ -852,21 +901,47 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsMedium,
   },
   itemPrice: {
+    marginTop: 2,
     fontSize: 12,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#0F172A',
   },
-  ctaWrap: { position: 'absolute', left: 14, right: 14 },
+  footer: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#E8EFEC',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOpacity: 0.06,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: -2 },
+      },
+      android: {},
+    }),
+  },
+  ctaWrap: {
+    alignSelf: 'stretch',
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
   checkout: {
-    paddingVertical: 13,
-    minHeight: 48,
+    minHeight: 52,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
-    gap: 6,
+    paddingHorizontal: 16,
+    backgroundColor: '#0D614E',
+    overflow: 'hidden',
+  },
+  checkoutDisabled: {
+    backgroundColor: '#94A3B8',
   },
   checkoutText: {
+    marginRight: 6,
     color: '#FFFFFF',
     fontSize: 14,
     fontFamily: Fonts.PoppinsSemiBold,

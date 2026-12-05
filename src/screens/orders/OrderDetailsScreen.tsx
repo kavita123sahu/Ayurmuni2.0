@@ -16,6 +16,7 @@ import {
   Modal,
   Pressable,
   useWindowDimensions,
+  StyleSheet,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, CommonActions } from '@react-navigation/native';
@@ -37,7 +38,7 @@ import {
   resolveOrderItemVariantId,
 } from '../../utils/orderDetailUtils';
 import { getReviewsAll } from '../../services/ProductServices';
-import { getScreenBottomPadding } from '../../constants/layout';
+import { getDetailBottomPadding, getScreenPaddingH } from '../../constants/layout';
 import { resolveProductImageUri } from '../../utils/imageUtils';
 import { extractReviewsList } from '../../utils/reviewUtils';
 import { consumePendingProductReview } from '../../utils/pendingProductReview';
@@ -245,7 +246,7 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
   const dispatch = useAppDispatch();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const bottomPadding = getScreenBottomPadding(insets);
+  const hPad = getScreenPaddingH();
 
   const [order, setOrder] = useState<any>(initialOrder);
   const [reviewTarget, setReviewTarget] = useState<OrderItemRow | null>(null);
@@ -272,6 +273,8 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
   const status = String(order?.order_status ?? '').toLowerCase() as OrderStatus;
   const statusMeta = getStatusMeta(status);
   const canCancel = CANCEL_ALLOWED.includes(status);
+  const bottomPadding =
+    getDetailBottomPadding(insets) + (canCancel ? 72 : 0);
   const documentAccess = useMemo(
     () =>
       resolveDocumentAccess(order, {
@@ -757,7 +760,7 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <StatusBar
         barStyle={SCREEN_THEME.statusBarStyle}
         backgroundColor={SCREEN_THEME.statusBarBackground}
@@ -765,20 +768,29 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
       <AppHeader title="Order Details" onLeftPress={goBack} />
 
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: bottomPadding }]}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: hPad, paddingBottom: bottomPadding },
+        ]}
         showsVerticalScrollIndicator={false}
+        automaticallyAdjustContentInsets={false}
+        automaticallyAdjustsScrollIndicatorInsets={false}
+        contentInsetAdjustmentBehavior="never"
+        keyboardShouldPersistTaps="handled"
       >
-        {/* ── Hero ── */}
-        <LinearGradient
-          colors={['#E8F8F2', '#FFFFFF']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0, y: 1 }}
-          style={styles.heroCard}
-        >
+        {/* ── Hero (View sizes card — absolute gradient avoids iOS clip) ── */}
+        <View style={styles.heroCard}>
+          <LinearGradient
+            colors={['#E8F8F2', '#FFFFFF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={StyleSheet.absoluteFillObject}
+            pointerEvents="none"
+          />
           <View style={styles.heroTop}>
             <View style={styles.heroLeft}>
               <Text style={styles.heroLabel}>ORDER ID</Text>
-              <Text style={styles.heroOrderId}>
+              <Text style={styles.heroOrderId} numberOfLines={2}>
                 #{formatOrderId(order?.order_code ?? order?.id)}
               </Text>
               <Text style={styles.heroDate}>
@@ -792,64 +804,64 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
             </View>
           </View>
 
-          {/* Quick action strip */}
-          <View style={styles.heroActions}>
-            {canInvoice && (
-              <TouchableOpacity
-                style={styles.heroAction}
-                onPress={handleInvoice}
-                disabled={invoiceLoading}
-                activeOpacity={0.8}
-              >
-                {invoiceLoading ? (
-                  <ActivityIndicator size={16} color={Colors.primaryColor} />
-                ) : (
-                  <TablerIcon name="download" size={16} color={Colors.primaryColor} />
-                )}
-                <Text style={styles.heroActionText}>Invoice</Text>
-              </TouchableOpacity>
-            )}
-            {canReturn && (
-              <TouchableOpacity
-                style={styles.heroAction}
-                onPress={handleReturn}
-                activeOpacity={0.8}
-              >
-                <TablerIcon name="refresh" size={16} color="#7C3AED" />
-                <Text style={[styles.heroActionText, { color: '#7C3AED' }]}>Return</Text>
-              </TouchableOpacity>
-            )}
-            {latestReturn && (
-              <TouchableOpacity
-                style={styles.heroAction}
-                onPress={() =>
-                  navigation.navigate('ReturnDetailsScreen', {
-                    returnId: latestReturn.id,
-                    returnRequest: latestReturn.raw,
-                    order,
-                  })
-                }
-                activeOpacity={0.8}
-              >
-                <TablerIcon name="refresh" size={16} color="#7C3AED" />
-                <Text style={[styles.heroActionText, { color: '#7C3AED' }]} numberOfLines={1}>
-                  Return · {getReturnStatusMeta(latestReturn.status).label}
-                </Text>
-              </TouchableOpacity>
-            )}
-            {canCancel && (
-              <TouchableOpacity
-                style={[styles.heroAction, styles.heroActionDanger]}
-                onPress={() => setShowCancelModal(true)}
-                disabled={cancelLoading}
-                activeOpacity={0.8}
-              >
-                <TablerIcon name="x" size={16} color="#DC2626" />
-                <Text style={[styles.heroActionText, { color: '#DC2626' }]}>Cancel</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </LinearGradient>
+          {/* Invoice / Return stay in hero — Cancel is sticky footer on iOS */}
+          {(canInvoice || canReturn || latestReturn) && (
+            <View style={styles.heroActions}>
+              {canInvoice && (
+                <TouchableOpacity
+                  style={styles.heroAction}
+                  onPress={handleInvoice}
+                  disabled={invoiceLoading}
+                  activeOpacity={0.8}
+                >
+                  {invoiceLoading ? (
+                    <ActivityIndicator size={16} color={Colors.primaryColor} />
+                  ) : (
+                    <TablerIcon
+                      name="download"
+                      size={16}
+                      color={Colors.primaryColor}
+                    />
+                  )}
+                  <Text style={styles.heroActionText}>Invoice</Text>
+                </TouchableOpacity>
+              )}
+              {canReturn && (
+                <TouchableOpacity
+                  style={styles.heroAction}
+                  onPress={handleReturn}
+                  activeOpacity={0.8}
+                >
+                  <TablerIcon name="refresh" size={16} color="#7C3AED" />
+                  <Text style={[styles.heroActionText, { color: '#7C3AED' }]}>
+                    Return
+                  </Text>
+                </TouchableOpacity>
+              )}
+              {latestReturn && (
+                <TouchableOpacity
+                  style={styles.heroAction}
+                  onPress={() =>
+                    navigation.navigate('ReturnDetailsScreen', {
+                      returnId: latestReturn.id,
+                      returnRequest: latestReturn.raw,
+                      order,
+                    })
+                  }
+                  activeOpacity={0.8}
+                >
+                  <TablerIcon name="refresh" size={16} color="#7C3AED" />
+                  <Text
+                    style={[styles.heroActionText, { color: '#7C3AED' }]}
+                    numberOfLines={1}
+                  >
+                    Return · {getReturnStatusMeta(latestReturn.status).label}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+        </View>
 
         {/* ── Tracking ── */}
         <View style={styles.sectionRow}>
@@ -1128,6 +1140,28 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
         </View>
       </ScrollView>
 
+      {/* Sticky Cancel — always clear of home indicator on iOS */}
+      {canCancel ? (
+        <View
+          style={[
+            styles.cancelBar,
+            { paddingBottom: Math.max(insets.bottom, 12) },
+          ]}
+        >
+          <TouchableOpacity
+            style={styles.cancelBarBtn}
+            onPress={() => setShowCancelModal(true)}
+            disabled={cancelLoading}
+            activeOpacity={0.88}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel order"
+          >
+            <TablerIcon name="x" size={18} color="#DC2626" />
+            <Text style={styles.cancelBarText}>Cancel order</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
       {/* ── Cancel modal ── */}
       <Modal
         visible={showCancelModal}
@@ -1142,6 +1176,7 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             keyboardVerticalOffset={0}
+            style={styles.modalKav}
           >
             <View
               style={[
@@ -1233,7 +1268,9 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
                   onPress={closeCancelModal}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.keepBtnText}>Keep Order</Text>
+                  <Text style={styles.keepBtnText} numberOfLines={1}>
+                    Keep Order
+                  </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -1249,7 +1286,9 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
                   {cancelLoading ? (
                     <ActivityIndicator size={16} color="#FFFFFF" />
                   ) : (
-                    <Text style={styles.confirmCancelText}>Cancel Order</Text>
+                    <Text style={styles.confirmCancelText} numberOfLines={1}>
+                      Cancel Order
+                    </Text>
                   )}
                 </TouchableOpacity>
               </View>

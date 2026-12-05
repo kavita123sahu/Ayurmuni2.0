@@ -180,7 +180,7 @@ const DoshaMeter = ({ item, index }: { item: DoshaItem; index: number }) => {
       </View>
       <View style={styles.meterBody}>
         <View style={styles.meterTop}>
-          <View>
+          <View style={styles.meterCopy}>
             <Text style={styles.meterName}>{item.name}</Text>
             <Text style={styles.meterLabel}>{item.label}</Text>
           </View>
@@ -502,12 +502,15 @@ const PrakritiProfile = (props: any) => {
       <>
         {showPrakriti ? (
           <>
-            <LinearGradient
-              colors={['#0B7358', '#0D614E', '#0A4F40']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.hero}
-            >
+            {/* View sizes hero — absolute gradient avoids iOS right-edge clipping */}
+            <View style={styles.hero}>
+              <LinearGradient
+                colors={['#0B7358', '#0D614E', '#0A4F40']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFillObject}
+                pointerEvents="none"
+              />
               <View style={styles.heroBadge}>
                 <TablerIcon name="circle-check" size={14} color="#6EE7B7" />
                 <Text style={styles.completedText}>
@@ -518,9 +521,12 @@ const PrakritiProfile = (props: any) => {
               <View style={styles.heroMain}>
                 <View style={styles.heroCopy}>
                   <Text style={styles.heroKicker}>Your dominant type</Text>
-                  <Text style={styles.mainTitle}>{analysisData.dominantLabel}</Text>
+                  <Text style={styles.mainTitle}>
+                    {analysisData.dominantLabel}
+                  </Text>
                   <Text style={styles.subtitle}>
-                    {analysisData.coreEssence.title} · personalized for your balance
+                    {analysisData.coreEssence.title} · personalized for your
+                    balance
                   </Text>
                 </View>
 
@@ -544,7 +550,7 @@ const PrakritiProfile = (props: any) => {
                   </View>
                 )}
               </View>
-            </LinearGradient>
+            </View>
 
             <View style={styles.doshaCard}>
               <View style={styles.doshaHeader}>
@@ -557,12 +563,14 @@ const PrakritiProfile = (props: any) => {
             </View>
 
             <View style={styles.essenceCard}>
-              <LinearGradient
-                colors={['#0D614E', '#117A64']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.essenceGradient}
-              >
+              <View style={styles.essenceGradient}>
+                <LinearGradient
+                  colors={['#0D614E', '#117A64']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={StyleSheet.absoluteFillObject}
+                  pointerEvents="none"
+                />
                 <Text style={styles.smallHeading}>Core essence</Text>
                 <Text style={styles.essenceTitle}>
                   {analysisData.coreEssence.title}
@@ -577,7 +585,7 @@ const PrakritiProfile = (props: any) => {
                     Follow the rituals below to stay in balance.
                   </Text>
                 )}
-              </LinearGradient>
+              </View>
             </View>
 
             <View style={styles.guidelineHeader}>
@@ -686,6 +694,9 @@ const PrakritiProfile = (props: any) => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        automaticallyAdjustContentInsets={false}
+        automaticallyAdjustsScrollIndicatorInsets={false}
+        contentInsetAdjustmentBehavior="never"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -878,7 +889,10 @@ const styles = StyleSheet.create({
   },
 
   hero: {
-    paddingHorizontal: 20,
+    alignSelf: 'stretch',
+    overflow: 'hidden',
+    backgroundColor: '#0A4F40',
+    paddingHorizontal: Platform.OS === 'ios' ? 18 : 20,
     paddingTop: 22,
     paddingBottom: 72,
     borderBottomLeftRadius: 28,
@@ -888,14 +902,15 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
     backgroundColor: 'rgba(255,255,255,0.12)',
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 6,
     marginBottom: 16,
+    zIndex: 1,
   },
   completedText: {
+    marginLeft: 6,
     fontSize: 11,
     color: '#A7F3D0',
     fontFamily: Fonts.PoppinsSemiBold,
@@ -905,11 +920,13 @@ const styles = StyleSheet.create({
   heroMain: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    minWidth: 0,
+    zIndex: 1,
   },
   heroCopy: {
     flex: 1,
     minWidth: 0,
+    marginRight: 14,
   },
   heroKicker: {
     fontSize: 12,
@@ -930,6 +947,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.78)',
     fontFamily: Fonts.PoppinsMedium,
     lineHeight: 20,
+    alignSelf: 'stretch',
   },
   heroImageWrap: {
     width: 88,
@@ -939,6 +957,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.12)',
     borderWidth: 2,
     borderColor: 'rgba(255,255,255,0.28)',
+    flexShrink: 0,
   },
   heroImageFallback: {
     alignItems: 'center',
@@ -950,11 +969,11 @@ const styles = StyleSheet.create({
   },
 
   doshaCard: {
-    marginHorizontal: 16,
+    marginHorizontal: Platform.OS === 'ios' ? 18 : 16,
     marginTop: -48,
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
-    paddingHorizontal: 16,
+    paddingHorizontal: Platform.OS === 'ios' ? 14 : 16,
     paddingTop: 16,
     paddingBottom: 8,
     borderWidth: 1,
@@ -974,13 +993,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 12,
+    minWidth: 0,
   },
   doshaCardTitle: {
+    flexShrink: 1,
     fontSize: 15,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsSemiBold,
   },
   doshaCardHint: {
+    flexShrink: 0,
+    marginLeft: 8,
     fontSize: 11,
     color: '#94A3B8',
     fontFamily: Fonts.PoppinsMedium,
@@ -989,7 +1012,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 14,
-    gap: 12,
+    minWidth: 0,
   },
   meterIcon: {
     width: 40,
@@ -997,6 +1020,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+    marginRight: 12,
   },
   meterBody: {
     flex: 1,
@@ -1007,6 +1032,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: 6,
+    minWidth: 0,
+  },
+  meterCopy: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: 8,
   },
   meterName: {
     fontSize: 13,
@@ -1022,6 +1053,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsMedium,
   },
   meterPercent: {
+    flexShrink: 0,
     fontSize: 16,
     fontFamily: Fonts.PoppinsSemiBold,
     includeFontPadding: false,
@@ -1031,6 +1063,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#F1F5F9',
     overflow: 'hidden',
+    alignSelf: 'stretch',
   },
   meterFill: {
     height: '100%',
@@ -1038,13 +1071,14 @@ const styles = StyleSheet.create({
   },
 
   essenceCard: {
-    marginHorizontal: 16,
+    marginHorizontal: Platform.OS === 'ios' ? 18 : 16,
     marginTop: 16,
     borderRadius: 20,
     overflow: 'hidden',
   },
   essenceGradient: {
-    padding: 20,
+    padding: Platform.OS === 'ios' ? 18 : 20,
+    backgroundColor: '#0D614E',
   },
   smallHeading: {
     color: '#B5E6D8',
@@ -1053,6 +1087,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     marginBottom: 8,
+    zIndex: 1,
   },
   essenceTitle: {
     color: '#FBBF24',
@@ -1060,12 +1095,16 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
     marginBottom: 8,
     includeFontPadding: false,
+    alignSelf: 'stretch',
+    zIndex: 1,
   },
   essenceDescription: {
     color: 'rgba(255,255,255,0.82)',
     fontSize: 14,
     lineHeight: 22,
     fontFamily: Fonts.PoppinsRegular,
+    alignSelf: 'stretch',
+    zIndex: 1,
   },
 
   guidelineHeader: {

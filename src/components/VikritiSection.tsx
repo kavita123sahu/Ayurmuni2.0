@@ -82,7 +82,9 @@ const CategoryCard = ({
             accessibilityLabel={`${expanded ? 'Hide' : 'Show'} other ${block.title} types`}
           >
             <Text style={styles.compareText}>
-              {expanded ? 'Hide other types' : `See ${otherCount} other type${otherCount === 1 ? '' : 's'}`}
+              {expanded
+                ? 'Hide other types'
+                : `See ${otherCount} other type${otherCount === 1 ? '' : 's'}`}
             </Text>
             <TablerIcon
               name={expanded ? 'chevron-up' : 'chevron-down'}
@@ -149,12 +151,15 @@ const VikritiSection = ({ vikriti, justCompleted = false }: Props) => {
 
   return (
     <View style={styles.section} accessibilityLabel="Vikriti">
-      <LinearGradient
-        colors={['#0A4F40', '#0D614E', '#117A64']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.hero}
-      >
+      {/* View sizes hero — absolute gradient avoids iOS text clipping */}
+      <View style={styles.hero}>
+        <LinearGradient
+          colors={['#0A4F40', '#0D614E', '#117A64']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFillObject}
+          pointerEvents="none"
+        />
         <Text style={styles.heroKicker}>
           {justCompleted ? 'Just completed' : 'Current state'}
         </Text>
@@ -162,7 +167,7 @@ const VikritiSection = ({ vikriti, justCompleted = false }: Props) => {
         <Text style={styles.heroLead}>
           Gut and digestive fire, as they are today. Each card is one reading.
         </Text>
-      </LinearGradient>
+      </View>
 
       <View style={styles.stack}>
         {categories.map(block => (
@@ -182,14 +187,17 @@ export default VikritiSection;
 
 const styles = StyleSheet.create({
   section: {
-    marginHorizontal: 16,
+    marginHorizontal: Platform.OS === 'ios' ? 18 : 16,
     marginTop: 12,
-    gap: 14,
   },
   hero: {
+    alignSelf: 'stretch',
+    overflow: 'hidden',
     borderRadius: 22,
-    paddingHorizontal: 20,
+    paddingHorizontal: Platform.OS === 'ios' ? 18 : 20,
     paddingVertical: 20,
+    backgroundColor: '#0A4F40',
+    marginBottom: 14,
   },
   heroKicker: {
     fontSize: 11,
@@ -197,6 +205,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: '#E7D7C3',
     fontFamily: Fonts.PoppinsSemiBold,
+    zIndex: 1,
   },
   heroTitle: {
     marginTop: 6,
@@ -205,6 +214,8 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontFamily: Fonts.PoppinsSemiBold,
     includeFontPadding: false,
+    alignSelf: 'stretch',
+    zIndex: 1,
   },
   heroLead: {
     marginTop: 8,
@@ -212,23 +223,28 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: 'rgba(247, 244, 236, 0.88)',
     fontFamily: Fonts.PoppinsRegular,
+    alignSelf: 'stretch',
+    zIndex: 1,
   },
   stack: {
-    gap: 12,
+    // spacing via card marginBottom
   },
   card: {
     backgroundColor: '#FBF8F3',
     borderRadius: 20,
     borderWidth: 1,
     borderColor: '#E7D7C3',
-    paddingHorizontal: 16,
+    paddingHorizontal: Platform.OS === 'ios' ? 14 : 16,
     paddingTop: 16,
     paddingBottom: 8,
+    marginBottom: 12,
+    alignSelf: 'stretch',
+    minWidth: 0,
   },
   cardTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    minWidth: 0,
   },
   iconWell: {
     width: 36,
@@ -237,6 +253,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#E7F3EF',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+    marginRight: 10,
   },
   cardTopCopy: {
     flex: 1,
@@ -253,6 +271,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#8A6A45',
     fontFamily: Fonts.PoppinsRegular,
+    alignSelf: 'stretch',
   },
   resultName: {
     marginTop: 16,
@@ -261,12 +280,14 @@ const styles = StyleSheet.create({
     color: '#1C1917',
     fontFamily: Fonts.PoppinsSemiBold,
     includeFontPadding: false,
+    alignSelf: 'stretch',
   },
   resultTrait: {
     marginTop: 4,
     fontSize: 14,
     color: '#0D614E',
     fontFamily: Fonts.PoppinsMedium,
+    alignSelf: 'stretch',
   },
   guidance: {
     marginTop: 12,
@@ -274,6 +295,7 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: '#57534E',
     fontFamily: Fonts.PoppinsRegular,
+    alignSelf: 'stretch',
   },
   compareWrap: {
     marginTop: 14,
@@ -285,17 +307,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 12,
+    minWidth: 0,
   },
   compareBtnPressed: {
     opacity: 0.7,
   },
   compareText: {
+    flexShrink: 1,
+    marginRight: 8,
     fontSize: 13,
     color: '#8A6A45',
     fontFamily: Fonts.PoppinsSemiBold,
   },
   othersList: {
-    gap: 8,
     paddingBottom: 10,
   },
   otherRow: {
@@ -304,7 +328,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#EFE6DA',
-    gap: 2,
+    marginBottom: 8,
+    minWidth: 0,
   },
   otherName: {
     fontSize: 14,
@@ -312,6 +337,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
   },
   otherTrait: {
+    marginTop: 2,
     fontSize: 12,
     color: '#0D614E',
     fontFamily: Fonts.PoppinsMedium,
@@ -322,5 +348,6 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: '#78716C',
     fontFamily: Fonts.PoppinsRegular,
+    alignSelf: 'stretch',
   },
 });

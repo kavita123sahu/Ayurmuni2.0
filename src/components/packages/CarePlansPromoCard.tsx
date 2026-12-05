@@ -53,13 +53,16 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     marginBottom: 14,
     alignItems: 'flex-start',
+    overflow: 'hidden',
   },
   kicker: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 10,
+    lineHeight: 14,
     letterSpacing: 1.2,
     color: 'rgba(255,255,255,0.78)',
     textAlign: 'left',
+    includeFontPadding: false,
   },
   title: {
     alignSelf: 'stretch',
@@ -69,6 +72,7 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     color: '#FFFFFF',
     textAlign: 'left',
+    includeFontPadding: false,
   },
   tags: {
     marginTop: 14,
@@ -85,11 +89,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 11,
     paddingVertical: 6,
+    flexShrink: 0,
   },
   tagText: {
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 12,
+    lineHeight: 16,
     color: '#FFFFFF',
+    includeFontPadding: false,
   },
   cta: {
     maxWidth: '100%',
@@ -106,6 +113,8 @@ const styles = StyleSheet.create({
   ctaText: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 13,
+    lineHeight: 18,
     color: Colors.primaryColor,
+    includeFontPadding: false,
   },
 });

@@ -7,7 +7,6 @@ import {
   StyleSheet,
   RefreshControl,
   useWindowDimensions,
-  Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Header from '../../components/Header';
@@ -204,15 +203,7 @@ const ProductsScreen = () => {
     () => (
       <View style={styles.headerContent}>
         {bannerImages.length > 0 ? (
-          <View
-            style={[
-              styles.bannerWrap,
-              {
-                marginHorizontal: Platform.OS === 'ios' ? 0 : -hPad,
-                alignSelf: 'stretch',
-              },
-            ]}
-          >
+          <View style={styles.bannerWrap}>
             <Detailimages
               images={bannerImages}
               DynamicResize="cover"
@@ -224,65 +215,70 @@ const ProductsScreen = () => {
           </View>
         ) : null}
 
-        {categoriesLoading && productCategories.length === 0 ? (
-          <>
-            <SectionHeader title="Shop by Category" />
-            <CategoryRowSkeleton />
-          </>
-        ) : (
-          <>
-            <SectionHeader
-              title="Shop by Category"
-              actionText="View All"
-              onPress={() =>
-                navigateToCategoryProducts(navigation, {
-                  categoryMode: 'product',
-                  categoryName: 'Shop by Category',
-                  serviceCategoryId: productsCategoryId || undefined,
-                })
-              }
-            />
-            {productCategories.length > 0 ? (
-              <CategoryList
-                data={productCategories}
-                navigation={navigation}
-                mode="product"
-                serviceCategoryId={productsCategoryId || undefined}
-              />
-            ) : !categoriesLoading ? (
-              <Text style={styles.emptyCategoryHint}>
-                Tap View All to browse categories
-              </Text>
-            ) : null}
-          </>
-        )}
-
-        {(ordersLoading || recentProducts.length > 0) && (
-          <>
-            <SectionHeader
-              title="Recent Orders"
-              actionText="View History"
-              onPress={handleViewOrderHistory}
-            />
-            {ordersLoading && recentProducts.length === 0 ? (
+        <View style={{ paddingHorizontal: hPad }}>
+          {categoriesLoading && productCategories.length === 0 ? (
+            <>
+              <SectionHeader title="Shop by Category" />
               <CategoryRowSkeleton />
-            ) : (
-              <RecentProductsList
-                data={recentProducts}
-                navigation={navigation}
+            </>
+          ) : (
+            <>
+              <SectionHeader
+                title="Shop by Category"
+                actionText="View All"
+                onPress={() =>
+                  navigateToCategoryProducts(navigation, {
+                    categoryMode: 'product',
+                    categoryName: 'Shop by Category',
+                    serviceCategoryId: productsCategoryId || undefined,
+                  })
+                }
               />
-            )}
-          </>
-        )}
+              {productCategories.length > 0 ? (
+                <CategoryList
+                  data={productCategories}
+                  navigation={navigation}
+                  mode="product"
+                  serviceCategoryId={productsCategoryId || undefined}
+                />
+              ) : !categoriesLoading ? (
+                <Text style={styles.emptyCategoryHint}>
+                  Tap View All to browse categories
+                </Text>
+              ) : null}
+            </>
+          )}
 
-        <SectionHeader title="All Products"
-          actionText={"View All"} onPress={() =>
-            navigateToCategoryProducts(navigation, {
-              categoryMode: 'product',
-              categoryName: 'Shop by Category',
-              serviceCategoryId: productsCategoryId || undefined,
-            })
-          } />
+          {(ordersLoading || recentProducts.length > 0) && (
+            <>
+              <SectionHeader
+                title="Recent Orders"
+                actionText="View History"
+                onPress={handleViewOrderHistory}
+              />
+              {ordersLoading && recentProducts.length === 0 ? (
+                <CategoryRowSkeleton />
+              ) : (
+                <RecentProductsList
+                  data={recentProducts}
+                  navigation={navigation}
+                />
+              )}
+            </>
+          )}
+
+          <SectionHeader
+            title="All Products"
+            actionText="View All"
+            onPress={() =>
+              navigateToCategoryProducts(navigation, {
+                categoryMode: 'product',
+                categoryName: 'Shop by Category',
+                serviceCategoryId: productsCategoryId || undefined,
+              })
+            }
+          />
+        </View>
       </View>
     ),
     [
@@ -294,32 +290,32 @@ const ProductsScreen = () => {
       ordersLoading,
       recentProducts,
       handleViewOrderHistory,
+      hPad,
     ],
   );
 
   const showInitialSkeleton = loading && products.length === 0;
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { paddingHorizontal: hPad }]}
-      edges={['top', 'left', 'right', 'bottom']}
-    >
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <StatusBar
         barStyle={SCREEN_THEME.statusBarStyle}
         backgroundColor={SCREEN_THEME.statusBarBackground}
       />
 
-      <Header
-        title="Product Store"
-        backIcon={Images.backIcon}
-        onBack={() => goBackToHomeTab(navigation)}
-        subtitle="Choose the best product"
-        onSearchPress={handleSearchPress}
-        showCart
-      />
+      <View style={{ paddingHorizontal: hPad }}>
+        <Header
+          title="Product Store"
+          backIcon={Images.backIcon}
+          onBack={() => goBackToHomeTab(navigation)}
+          subtitle="Choose the best product"
+          onSearchPress={handleSearchPress}
+          showCart
+        />
+      </View>
 
       {showInitialSkeleton ? (
-        <View style={styles.skeletonWrap}>
+        <View style={[styles.skeletonWrap, { paddingHorizontal: hPad }]}>
           <ProductsScreenSkeleton />
         </View>
       ) : (
@@ -329,11 +325,12 @@ const ProductsScreen = () => {
           numColumns={2}
           renderItem={renderItem}
           ListHeaderComponent={ListHeader}
+          contentInsetAdjustmentBehavior="never"
           contentContainerStyle={[
             styles.listContent,
             { paddingBottom: bottomPadding },
           ]}
-          columnWrapperStyle={styles.columnWrap}
+          columnWrapperStyle={[styles.columnWrap, { paddingHorizontal: hPad }]}
           showsVerticalScrollIndicator={false}
           onScroll={onScroll}
           scrollEventThrottle={16}
@@ -385,10 +382,11 @@ const styles = StyleSheet.create({
   },
   headerContent: {},
   bannerWrap: {
+    width: '100%',
     marginBottom: 8,
-    marginTop: 20,
     overflow: 'hidden',
     borderRadius: 0,
+    alignSelf: 'stretch',
   },
   listContent: {},
   columnWrap: {
@@ -399,6 +397,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexShrink: 1,
     minWidth: 0,
+    maxWidth: '48%',
     marginBottom: GRID_GAP,
   },
   skeletonWrap: {

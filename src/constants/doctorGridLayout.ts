@@ -14,7 +14,8 @@ export const DOCTOR_GRID = {
   /** Two lines of 16px — long names wrap, short names keep the same slot. */
   nameLineHeight: 16,
   nameHeight: 32,
-  specialtyHeight: 16,
+  /** Fits Dietitian badge + 1-line specialty on the same row. */
+  specialtyHeight: 20,
   statsGap: 4,
   statsHeight: 18,
   ctaGap: 6,

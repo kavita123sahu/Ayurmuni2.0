@@ -37,6 +37,7 @@ const BrandList: React.FC<Props> = ({ data = [] }) => {
       nestedScrollEnabled
       scrollEnabled={safeData.length > 3}
       showsHorizontalScrollIndicator={false}
+      contentInsetAdjustmentBehavior="never"
       keyExtractor={(item, index) => String(item?.id ?? index)}
       contentContainerStyle={styles.listContent}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -83,6 +84,7 @@ export default React.memo(BrandList);
 const styles = StyleSheet.create({
   listContent: {
     paddingBottom: 0,
+    paddingRight: 4,
   },
 
   separator: {
