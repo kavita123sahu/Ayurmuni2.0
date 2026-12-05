@@ -7,17 +7,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Ayurmuni</string>
+	<string>AyurmuniApp</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
-	<key>CFBundleIconName</key>
-	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Ayurmuni</string>
+	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -40,8 +38,6 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Ayurmuni uses the camera so you can take a profile photo, upload prescriptions and health reports, and join video consultations with doctors.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Ayurmuni uses your location while you are using the app to fill in delivery addresses and show nearby services. Ayurmuni does not track your location in the background.</string>
-	<key>NSLocationAlwaysUsageDescription</key>
 	<string>Ayurmuni uses your location while you are using the app to fill in delivery addresses and show nearby services. Ayurmuni does not track your location in the background.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Ayurmuni uses your location while you are using the app to fill in delivery addresses and show nearby services.</string>
