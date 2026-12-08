@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Image,
   Platform,
+  LayoutChangeEvent,
 } from 'react-native';
 import { Pressable } from 'react-native-gesture-handler';
 import Animated, {
@@ -99,24 +100,18 @@ const resolveCategoryImageUri = (item: Category): string => {
 const getContentWidth = () =>
   Math.max(280, SCREEN.width - SCREEN_PADDING_H * 2);
 
-const getItemWidth = (count: number) => {
-  const contentW = getContentWidth();
-  if (count <= 0) return TILE + 8;
-  if (count <= 6) {
-    return Math.floor(
-      (contentW - ITEM_GAP * Math.max(count - 1, 0)) / count,
-    );
-  }
-  return Math.max(TILE + 8, Math.floor(contentW / PEEK_SLOTS));
-};
+const getScrollItemWidth = (contentW: number) =>
+  Math.max(TILE + 8, Math.floor(contentW / PEEK_SLOTS));
 
 const CategoryTile = ({
   item,
   width,
+  fill,
   onPress,
 }: {
   item: Category;
-  width: number;
+  width?: number;
+  fill?: boolean;
   onPress: () => void;
 }) => {
   const scale = useSharedValue(1);
@@ -129,7 +124,10 @@ const CategoryTile = ({
   }));
 
   return (
-    <Pressable onPress={onPress} style={[styles.item, { width }]}>
+    <Pressable
+      onPress={onPress}
+      style={[styles.item, fill ? styles.itemFill : null, width != null ? { width } : null]}
+    >
       <Animated.View style={[styles.tile, animStyle]}>
         {showImage ? (
           <Image
@@ -164,6 +162,7 @@ type Props = {
 
 const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
   const [activeId, setActiveId] = useState('all');
+  const [rowWidth, setRowWidth] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -177,11 +176,19 @@ const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
   );
 
   const listData = useMemo(() => [ALL_ITEM, ...services], [services]);
+  const contentWidth = rowWidth > 0 ? rowWidth : getContentWidth();
   const itemWidth = useMemo(
-    () => getItemWidth(listData.length),
-    [listData.length],
+    () => getScrollItemWidth(contentWidth),
+    [contentWidth],
   );
   const scrollEnabled = listData.length > 6;
+
+  const onRowLayout = useCallback((event: LayoutChangeEvent) => {
+    const next = Math.round(event.nativeEvent.layout.width);
+    if (next > 0) {
+      setRowWidth(prev => (prev === next ? prev : next));
+    }
+  }, []);
 
   const handlePress = useCallback(
     (item: Category) => {
@@ -221,23 +228,40 @@ const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
   }
 
   return (
-    <View style={[styles.wrapper, sticky && styles.wrapperSticky]}>
-      <FlatList
-        horizontal
-        data={listData}
-        keyExtractor={item => item.id}
-        renderItem={renderItem}
-        scrollEnabled={scrollEnabled}
-        showsHorizontalScrollIndicator={false}
-        contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={styles.container}
-        ItemSeparatorComponent={CategoryGap}
-        initialNumToRender={8}
-        maxToRenderPerBatch={8}
-        windowSize={5}
-        decelerationRate="fast"
-        removeClippedSubviews={false}
-      />
+    <View
+      style={[styles.wrapper, sticky && styles.wrapperSticky]}
+      onLayout={onRowLayout}
+    >
+      {scrollEnabled ? (
+        <FlatList
+          horizontal
+          data={listData}
+          keyExtractor={item => item.id}
+          renderItem={renderItem}
+          scrollEnabled
+          showsHorizontalScrollIndicator={false}
+          contentInsetAdjustmentBehavior="never"
+          style={styles.list}
+          contentContainerStyle={styles.container}
+          ItemSeparatorComponent={CategoryGap}
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={5}
+          decelerationRate="fast"
+          removeClippedSubviews={false}
+        />
+      ) : (
+        <View style={styles.row}>
+          {listData.map(item => (
+            <CategoryTile
+              key={item.id}
+              item={item}
+              fill
+              onPress={() => handlePress(item)}
+            />
+          ))}
+        </View>
+      )}
     </View>
   );
 };
@@ -246,6 +270,8 @@ export default React.memo(HomeCategory);
 
 const styles = StyleSheet.create({
   wrapper: {
+    width: '100%',
+    alignSelf: 'stretch',
     // Hug icon + label — fixed height was leaving a white band under labels
     marginTop: 0,
     marginBottom: 0,
@@ -253,6 +279,15 @@ const styles = StyleSheet.create({
   wrapperSticky: {
     marginTop: 0,
     marginBottom: 0,
+  },
+  list: {
+    width: '100%',
+  },
+  row: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: ITEM_GAP,
   },
   container: {
     paddingLeft: 0,
@@ -263,6 +298,10 @@ const styles = StyleSheet.create({
   },
   item: {
     alignItems: 'center',
+  },
+  itemFill: {
+    flex: 1,
+    minWidth: 0,
   },
   tile: {
     width: TILE,

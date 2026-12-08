@@ -86,7 +86,6 @@ import {
   HOME_SECTION_GAP,
   SCREEN,
   SCREEN_PADDING_H,
-  getHorizontalScrollBleedStyle,
   HORIZONTAL_SCROLL_CONTENT,
 } from '../../constants/layout';
 import { useHomeData } from '../../hooks/UseHomeData';
@@ -1116,7 +1115,8 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   categoryDock: {
-    ...getHorizontalScrollBleedStyle(),
+    width: '100%',
+    alignSelf: 'stretch',
     marginTop: Platform.OS === 'ios' ? 0 : HOME_HEADER_SEARCH_GAP,
     paddingBottom: HOME_HEADER_BOTTOM_GAP,
     marginBottom: 0,
