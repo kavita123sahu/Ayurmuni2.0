@@ -592,7 +592,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
                     />
                 }
             >
-                {/* View sizes hero — absolute gradient avoids iOS clip */}
+                {/* Hero — identity first */}
                 <View style={[styles.heroCard, { backgroundColor: '#E8F8F2' }]}>
                     <LinearGradient
                         colors={['#E8F8F2', '#FFFFFF']}
@@ -603,30 +603,40 @@ const DoctorProfile = ({ navigation, route }: any) => {
                     />
                     <View style={styles.heroRow}>
                         <View style={styles.avatarCol}>
-                            <View style={styles.avatarRing}>
-                                <DoctorAvatar
-                                    uri={profileImageUri}
-                                    doctor={doctor}
-                                    fill
-                                    shape="rounded"
-                                    borderRadius={18}
-                                />
-                            </View>
-                            {isVerified ? (
-                                <View style={styles.verifiedBadge}>
-                                    <TablerIcon name="shield" size={11} color="#FFFFFF" />
-                                    <Text style={styles.verifiedText}>Verified</Text>
+                            <View style={styles.avatarWrap}>
+                                <View style={styles.avatarRing}>
+                                    <DoctorAvatar
+                                        uri={profileImageUri}
+                                        doctor={doctor}
+                                        fill
+                                        shape="rounded"
+                                        borderRadius={18}
+                                    />
                                 </View>
-                            ) : null}
+                                {isVerified ? (
+                                    <View style={styles.verifiedCorner}>
+                                        <TablerIcon
+                                            name="shield"
+                                            size={10}
+                                            color="#FFFFFF"
+                                        />
+                                    </View>
+                                ) : null}
+                            </View>
                         </View>
 
                         <View style={styles.heroInfo}>
-                            <View style={styles.metaRow}>
+                            <Text style={styles.doctorName} numberOfLines={2}>
+                                {doctorName}
+                            </Text>
+
+                            <View style={styles.nameMetaRow}>
+                                <DietitianBadge visible={dietitian} size="sm" />
                                 {ratingValue > 0 ? (
                                     <View style={styles.ratingPill}>
                                         <TablerIcon
                                             name="star-filled"
-                                            size={11}
+                                            size={10}
                                             color="#FFFFFF"
                                         />
                                         <Text style={styles.ratingText}>
@@ -642,13 +652,8 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                 ) : null}
                             </View>
 
-                            <Text style={styles.doctorName} numberOfLines={2}>
-                                {doctorName}
-                            </Text>
-                            <DietitianBadge visible={dietitian} size="md" />
-
                             {!!qualification && (
-                                <Text style={styles.qualification} numberOfLines={2}>
+                                <Text style={styles.qualification} numberOfLines={1}>
                                     {qualification}
                                 </Text>
                             )}
@@ -664,7 +669,11 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                 </View>
                                 {!!locationLabel && (
                                     <View style={styles.expChip}>
-                                        <TablerIcon name="map-pin" size={11} color={Colors.primaryColor} />
+                                        <TablerIcon
+                                            name="map-pin"
+                                            size={11}
+                                            color={Colors.primaryColor}
+                                        />
                                         <Text style={styles.expChipText} numberOfLines={1}>
                                             {locationLabel}
                                         </Text>
@@ -674,14 +683,14 @@ const DoctorProfile = ({ navigation, route }: any) => {
                         </View>
                     </View>
 
-                    {/* Fees row */}
+                    {/* Fee + mode — one compact strip */}
                     <View style={styles.feeStrip}>
                         <View style={styles.feeBlock}>
                             <Text style={styles.feeLabel}>Consultation</Text>
                             <RupeeAmount
                                 value={consultFee}
                                 style={styles.feeValue}
-                                iconSize={16}
+                                iconSize={15}
                                 iconColor={Colors.primaryColor}
                             />
                         </View>
@@ -693,8 +702,8 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                     <Text style={styles.feeLabel}>Follow-up</Text>
                                     <RupeeAmount
                                         value={followupFee}
-                                        style={styles.feeValue}
-                                        iconSize={16}
+                                        style={styles.feeValueSecondary}
+                                        iconSize={14}
                                         iconColor={Colors.primaryColor}
                                     />
                                 </View>
@@ -705,30 +714,12 @@ const DoctorProfile = ({ navigation, route }: any) => {
                             <>
                                 <View style={styles.feeDivider} />
                                 <View style={styles.feeBlock}>
-                                    <Text style={styles.feeLabel}>Consult via</Text>
-                                    <View style={styles.modeRow}>
-                                        <View
-                                            key="consultation"
-                                            style={[
-                                                styles.modeChip,
-                                                { backgroundColor: "#f8fafc", borderRadius: 8 },
-                                            ]}
-                                        >
-                                            <TablerIcon
-                                                name="video"
-                                                size={14}
-                                                color="#475569"
-                                            />
-                                            <Text
-                                                style={[
-                                                    styles.modeChipText,
-                                                    { color: "#475569" },
-                                                ]}
-                                                numberOfLines={1}
-                                            >
-                                                Video Consult
-                                            </Text>
-                                        </View>
+                                    <Text style={styles.feeLabel}>Mode</Text>
+                                    <View style={styles.modeInline}>
+                                        <TablerIcon name="video" size={13} color="#475569" />
+                                        <Text style={styles.modeInlineText} numberOfLines={1}>
+                                            Video
+                                        </Text>
                                     </View>
                                 </View>
                             </>
@@ -742,45 +733,13 @@ const DoctorProfile = ({ navigation, route }: any) => {
                     >
                         <TablerIcon name="certificate" size={14} color="#fff" />
                         <Text style={styles.packageLinkText}>
-                          Save with Care Plans — view packages
+                            Save with Care Plans — view packages
                         </Text>
                         <TablerIcon name="chevron-right" size={14} color="#fff" />
                     </TouchableOpacity>
                 </View>
 
-                {healthDiseases.length > 0 ? (
-                    <View style={styles.card}>
-                        <View style={styles.sectionTitleRow}>
-                            <View style={[styles.sectionIcon, { backgroundColor: '#EAF8F4' }]}>
-                                <TablerIcon
-                                    name="heart-handshake"
-                                    size={14}
-                                    color={Colors.primaryColor}
-                                />
-                            </View>
-                            <Text style={styles.sectionHeaderInline}>
-                                Treats conditions
-                            </Text>
-                            <Text style={styles.countHint}>{healthDiseases.length}</Text>
-                        </View>
-                        <ConditionGrid items={visibleConditions} />
-                        {hiddenConditions > 0 || showAllConditions ? (
-                            <TouchableOpacity
-                                onPress={() => setShowAllConditions(v => !v)}
-                                style={styles.moreBtn}
-                                activeOpacity={0.8}
-                            >
-                                <Text style={styles.moreBtnText}>
-                                    {showAllConditions
-                                        ? 'Show less'
-                                        : `Show ${hiddenConditions} more`}
-                                </Text>
-                            </TouchableOpacity>
-                        ) : null}
-                    </View>
-                ) : null}
-
-                {/* Availability banner */}
+                {/* Availability — next action, near the top */}
                 {(hasAvailability || slotsCount > 0 || earliestDate) && (
                     <View
                         style={[
@@ -842,39 +801,14 @@ const DoctorProfile = ({ navigation, route }: any) => {
                     </View>
                 )}
 
-                {/* Modes + languages */}
-                {(consultationModes.length > 0 || languages.length > 0) && (
-                    <View style={styles.card}>
-
-                        {languages.length > 0 ? (
-                            <View
-                                style={
-                                    consultationModes.length > 5
-                                        ? styles.langBlock
-                                        : undefined
-                                }
-                            >
-                                <Text style={styles.sectionHeader}>Languages</Text>
-                                <ChipRow items={languages} tone="slate" />
-                            </View>
-                        ) : null}
-                    </View>
-                )}
-
-                {/* Stats */}
+                {/* Trust metrics — early, under booking signal */}
                 <View style={styles.trustStrip}>
                     <View style={styles.trustItem}>
-                        <View style={[styles.trustIcon, { backgroundColor: '#FEF3C7' }]}>
-                            <TablerIcon name="briefcase" size={15} color="#B45309" />
-                        </View>
                         <Text style={styles.trustValue}>{experienceLabel}</Text>
                         <Text style={styles.trustLabel}>Experience</Text>
                     </View>
                     <View style={styles.trustDivider} />
                     <View style={styles.trustItem}>
-                        <View style={[styles.trustIcon, { backgroundColor: '#ECFDF5' }]}>
-                            <TablerIcon name="star-filled" size={15} color="#15803D" />
-                        </View>
                         <Text style={styles.trustValue}>
                             {ratingValue > 0 ? ratingValue.toFixed(1) : '—'}
                         </Text>
@@ -882,13 +816,49 @@ const DoctorProfile = ({ navigation, route }: any) => {
                     </View>
                     <View style={styles.trustDivider} />
                     <View style={styles.trustItem}>
-                        <View style={[styles.trustIcon, { backgroundColor: '#E0F2FE' }]}>
-                            <TablerIcon name="message" size={15} color="#0369A1" />
-                        </View>
                         <Text style={styles.trustValue}>{reviewCount}</Text>
                         <Text style={styles.trustLabel}>Reviews</Text>
                     </View>
                 </View>
+
+                {healthDiseases.length > 0 ? (
+                    <View style={styles.card}>
+                        <View style={styles.sectionTitleRow}>
+                            <View style={[styles.sectionIcon, { backgroundColor: '#EAF8F4' }]}>
+                                <TablerIcon
+                                    name="heart-handshake"
+                                    size={14}
+                                    color={Colors.primaryColor}
+                                />
+                            </View>
+                            <Text style={styles.sectionHeaderInline}>
+                                Treats conditions
+                            </Text>
+                            <Text style={styles.countHint}>{healthDiseases.length}</Text>
+                        </View>
+                        <ConditionGrid items={visibleConditions} />
+                        {hiddenConditions > 0 || showAllConditions ? (
+                            <TouchableOpacity
+                                onPress={() => setShowAllConditions(v => !v)}
+                                style={styles.moreBtn}
+                                activeOpacity={0.8}
+                            >
+                                <Text style={styles.moreBtnText}>
+                                    {showAllConditions
+                                        ? 'Show less'
+                                        : `Show ${hiddenConditions} more`}
+                                </Text>
+                            </TouchableOpacity>
+                        ) : null}
+                    </View>
+                ) : null}
+
+                {languages.length > 0 ? (
+                    <View style={styles.card}>
+                        <Text style={styles.sectionHeader}>Languages</Text>
+                        <ChipRow items={languages} tone="slate" />
+                    </View>
+                ) : null}
 
                 {aboutText ? (
                 <View style={styles.card}>
@@ -1054,10 +1024,15 @@ const styles = StyleSheet.create({
         gap: 8,
         flexShrink: 0,
     },
+    avatarWrap: {
+        width: 88,
+        height: 88,
+        position: 'relative',
+    },
     avatarRing: {
-        width: 96,
-        height: 96,
-        borderRadius: 22,
+        width: 88,
+        height: 88,
+        borderRadius: 20,
         padding: 3,
         backgroundColor: '#FFFFFF',
         borderWidth: 2,
@@ -1082,54 +1057,49 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontFamily: Fonts.PoppinsBold,
     },
-    verifiedBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
+    verifiedCorner: {
+        position: 'absolute',
+        right: -2,
+        bottom: -2,
+        width: 22,
+        height: 22,
+        borderRadius: 11,
         backgroundColor: Colors.primaryColor,
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderRadius: 999,
-        flexShrink: 0,
-    },
-    verifiedText: {
-        fontSize: 10,
-        lineHeight: 13,
-        fontFamily: Fonts.PoppinsSemiBold,
-        color: '#FFFFFF',
-        includeFontPadding: false,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 2,
+        borderColor: '#FFFFFF',
+        zIndex: 2,
     },
     heroInfo: {
         flex: 1,
         minWidth: 0,
-        paddingTop: 2,
+        paddingTop: 0,
+        gap: 4,
     },
-    metaRow: {
+    nameMetaRow: {
         flexDirection: 'row',
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: 6,
-        marginBottom: 4,
     },
     ratingPill: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: '#15803D',
-        paddingHorizontal: 8,
-        paddingVertical: 4,
+        paddingHorizontal: 7,
+        paddingVertical: 3,
         borderRadius: 6,
-        gap: 4,
-        minHeight: 22,
+        gap: 3,
         flexShrink: 0,
     },
     ratingText: {
-        fontSize: 12,
+        fontSize: 11,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#FFFFFF',
         includeFontPadding: false,
-        lineHeight: 16,
-        textAlignVertical: 'center',
+        lineHeight: 14,
     },
     reviewCount: {
         fontSize: 11,
@@ -1138,25 +1108,24 @@ const styles = StyleSheet.create({
         includeFontPadding: false,
     },
     doctorName: {
-        fontSize: 18,
+        fontSize: 17,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#0F172A',
-        lineHeight: 24,
-        marginBottom: 2,
+        lineHeight: 22,
         includeFontPadding: false,
     },
     qualification: {
         fontSize: 12,
         fontFamily: Fonts.PoppinsMedium,
-        color: '#475569',
-        lineHeight: 17,
-        marginBottom: 8,
+        color: '#64748B',
+        lineHeight: 16,
         includeFontPadding: false,
     },
     heroChipRow: {
         flexDirection: 'row',
         flexWrap: 'wrap',
         gap: 6,
+        marginTop: 2,
     },
     expChip: {
         flexDirection: 'row',
@@ -1195,16 +1164,16 @@ const styles = StyleSheet.create({
     },
 
     feeStrip: {
-        marginTop: 14,
+        marginTop: 12,
         flexDirection: 'row',
-        flexWrap: Platform.OS === 'ios' ? 'wrap' : 'nowrap',
-        alignItems: Platform.OS === 'ios' ? 'flex-start' : 'center',
+        flexWrap: 'nowrap',
+        alignItems: 'center',
         backgroundColor: '#FFFFFF',
         borderRadius: 12,
         borderWidth: 1,
         borderColor: '#D7EBE3',
         paddingVertical: 10,
-        paddingHorizontal: 14,
+        paddingHorizontal: 12,
         zIndex: 1,
     },
     feeBlock: {
@@ -1213,21 +1182,27 @@ const styles = StyleSheet.create({
     },
     feeDivider: {
         width: 1,
-        height: 32,
+        height: 28,
         backgroundColor: '#E2E8F0',
-        marginHorizontal: 12,
+        marginHorizontal: 10,
         flexShrink: 0,
     },
     feeLabel: {
-        fontSize: 11,
+        fontSize: 10,
         fontFamily: Fonts.PoppinsMedium,
-        color: '#64748B',
+        color: '#94A3B8',
         marginBottom: 2,
         includeFontPadding: false,
     },
     feeValue: {
-        fontSize: 20,
+        fontSize: 18,
         fontFamily: Fonts.PoppinsBold,
+        color: Colors.primaryColor,
+        includeFontPadding: false,
+    },
+    feeValueSecondary: {
+        fontSize: 15,
+        fontFamily: Fonts.PoppinsSemiBold,
         color: Colors.primaryColor,
         includeFontPadding: false,
     },
@@ -1237,8 +1212,19 @@ const styles = StyleSheet.create({
         color: '#334155',
         includeFontPadding: false,
     },
+    modeInline: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+    },
+    modeInlineText: {
+        fontSize: 13,
+        fontFamily: Fonts.PoppinsSemiBold,
+        color: '#334155',
+        includeFontPadding: false,
+    },
     packageLink: {
-        marginTop: 10,
+        marginTop: 8,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
@@ -1246,7 +1232,7 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.primaryColor,
         borderRadius: 10,
         paddingHorizontal: 12,
-        paddingVertical: 8,
+        paddingVertical: 9,
         zIndex: 1,
     },
     packageLinkText: {
@@ -1259,11 +1245,11 @@ const styles = StyleSheet.create({
     },
 
     availBanner: {
-        marginTop: 8,
-        marginHorizontal: 10,
+        marginTop: 10,
+        marginHorizontal: 12,
         borderRadius: 12,
         paddingHorizontal: 12,
-        paddingVertical: 10,
+        paddingVertical: 11,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -1306,8 +1292,8 @@ const styles = StyleSheet.create({
     },
 
     card: {
-        marginTop: 8,
-        marginHorizontal: 10,
+        marginTop: 10,
+        marginHorizontal: 12,
         paddingHorizontal: 12,
         paddingTop: 12,
         paddingBottom: 12,
@@ -1375,20 +1361,20 @@ const styles = StyleSheet.create({
     },
 
     trustStrip: {
-        marginTop: 8,
-        marginHorizontal: 10,
+        marginTop: 10,
+        marginHorizontal: 12,
         flexDirection: 'row',
         backgroundColor: '#FFFFFF',
-        borderRadius: 14,
+        borderRadius: 12,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: '#E8EEF2',
         paddingVertical: 12,
-        paddingHorizontal: 6,
+        paddingHorizontal: 8,
     },
     trustItem: {
         flex: 1,
         alignItems: 'center',
-        gap: 4,
+        gap: 2,
     },
     trustIcon: {
         width: 32,
@@ -1401,10 +1387,10 @@ const styles = StyleSheet.create({
     trustDivider: {
         width: StyleSheet.hairlineWidth,
         backgroundColor: '#E2E8F0',
-        marginVertical: 4,
+        marginVertical: 2,
     },
     trustValue: {
-        fontSize: 13,
+        fontSize: 14,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#0F172A',
         includeFontPadding: false,
