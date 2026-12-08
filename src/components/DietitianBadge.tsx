@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ECFDF3',
     borderWidth: 1,
     borderColor: '#BBF7D0',
-    marginTop: 2,
+    marginTop: 0,
   },
   badgeMd: {
     paddingHorizontal: 9,

@@ -1,36 +1,43 @@
 import { PixelRatio } from 'react-native';
 import { SCREEN, SCREEN_PADDING_H } from './layout';
 
-/** Doctor grid card (Home, Consult, All Doctors) — fixed px slots so every card is the same height. */
+/**
+ * Doctor grid card (Home, Consult, All Doctors).
+ * Fixed vertical slots keep every card in a row the same height.
+ */
 export const DOCTOR_GRID = {
-  gap: 10,
-  cardRadius: 16,
-  imageRadius: 16,
+  gap: 12,
+  cardRadius: 14,
+  imageRadius: 14,
   cardPaddingH: 10,
   cardPaddingTop: 0,
-  cardPaddingBottom: 8,
+  cardPaddingBottom: 10,
   bodyPaddingTop: 8,
-  photoHeight: 130,
-  /** Two lines of 16px — long names wrap, short names keep the same slot. */
-  nameLineHeight: 16,
-  nameHeight: 32,
-  /** Fits Dietitian badge + 1-line specialty on the same row. */
-  specialtyHeight: 20,
-  statsGap: 4,
+  photoHeight: 128,
+  /** Single name line — ellipsize long titles */
+  nameLineHeight: 18,
+  nameHeight: 18,
+  nameToSpecialty: 3,
+  /** Specialty under name */
+  specialtyHeight: 15,
+  specialtyToStats: 6,
   statsHeight: 18,
-  ctaGap: 6,
+  statsToCta: 8,
+  /** Same as specialtyToStats / statsToCta — used by shimmer skeletons */
+  statsGap: 6,
+  ctaGap: 8,
   ctaHeight: 34,
   ctaRadius: 10,
 } as const;
 
-/** Sum of the fixed body slots — keep in sync with DoctorListCard grid styles. */
 export const DOCTOR_GRID_BODY_HEIGHT =
   DOCTOR_GRID.bodyPaddingTop +
   DOCTOR_GRID.nameHeight +
+  DOCTOR_GRID.nameToSpecialty +
   DOCTOR_GRID.specialtyHeight +
-  DOCTOR_GRID.statsGap +
+  DOCTOR_GRID.specialtyToStats +
   DOCTOR_GRID.statsHeight +
-  DOCTOR_GRID.ctaGap +
+  DOCTOR_GRID.statsToCta +
   DOCTOR_GRID.ctaHeight +
   DOCTOR_GRID.cardPaddingBottom;
 

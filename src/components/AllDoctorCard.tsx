@@ -15,7 +15,7 @@ import {
   getDoctorAvailabilityLabel,
   resolveDoctorProfileImageUri,
   formatConsultationFeeLabel,
-  formatDoctorSpecialization,
+  resolveDoctorSpecializationLabels,
   isDietitian,
 } from '../utils/doctorUtils';
 
@@ -59,7 +59,14 @@ const AllDoctorCard: React.FC<Props> = ({
 }) => {
   const [isWishlisted, setIsWishlisted] = useState(getDoctorFavoriteState(item));
   const doctorId = getDoctorId(item);
-  const speciality = useMemo(() => formatDoctorSpecialization(item), [item]);
+  const speciality = useMemo(() => {
+    const dietitian = isDietitian(item);
+    const labels = resolveDoctorSpecializationLabels(item).filter(label => {
+      const key = label.toLowerCase();
+      return !(dietitian && key === 'dietitian');
+    });
+    return labels.slice(0, 2).join(' · ');
+  }, [item]);
   const rating = getDoctorRating(item);
   const ratingLabel = rating > 0 ? rating.toFixed(1) : '—';
   const feeLabel = formatConsultationFeeLabel(item);

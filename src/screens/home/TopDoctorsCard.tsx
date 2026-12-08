@@ -2,48 +2,51 @@ import React, { useCallback, useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import DoctorListCard from '../../components/DoctorListCard';
 import { DOCTOR_GRID } from '../../constants/doctorGridLayout';
-import { FLUID_HALF } from '../../constants/layout';
-import { formatConsultationFeeLabel, isDietitian } from '../../utils/doctorUtils';
-
-const toLabelList = (value: any): string[] => {
-  if (value == null || value === '') return [];
-  if (Array.isArray(value)) {
-    return value
-      .map(item => {
-        if (typeof item === 'string') return item.trim();
-        if (item?.name) return String(item.name).trim();
-        if (item?.title) return String(item.title).trim();
-        if (item?.label) return String(item.label).trim();
-        return '';
-      })
-      .filter(Boolean);
-  }
-  if (typeof value === 'string') {
-    return value
-      .split(',')
-      .map(s => s.trim())
-      .filter(Boolean);
-  }
-  return [];
-};
+import {
+  formatConsultationFeeLabel,
+  isDietitian,
+  resolveDoctorSpecializationLabels,
+} from '../../utils/doctorUtils';
 
 export const getDoctorSpecializationLabels = (doctor: any): string[] => {
-  const candidates = [
-    doctor?.doctor_specialization,
-    doctor?.specializations,
-    doctor?.specialization,
+  const fromUtils = resolveDoctorSpecializationLabels(doctor);
+  if (fromUtils.length) return fromUtils;
+
+  const extras = [
     doctor?.specialization_name,
     doctor?.speciality,
     doctor?.specialty,
     doctor?.designation,
     doctor?.qualification,
-    doctor?.health_diseases,
   ];
-  for (const c of candidates) {
-    const list = toLabelList(c);
-    if (list.length) return list;
-  }
-  return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  extras.forEach(value => {
+    if (value == null || value === '') return;
+    String(value)
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean)
+      .forEach(label => {
+        const key = label.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push(label);
+      });
+  });
+  return out;
+};
+
+/** First two specializations for card line 2 (skip Dietitian — shown as badge). */
+const formatCardSpecializations = (doctor: any, dietitian: boolean) => {
+  const labels = getDoctorSpecializationLabels(doctor).filter(label => {
+    const key = label.toLowerCase();
+    if (dietitian && (key === 'dietitian' || key === 'dietitian ')) {
+      return false;
+    }
+    return true;
+  });
+  return labels.slice(0, 2).join(' · ');
 };
 
 interface Doctor {
@@ -110,15 +113,17 @@ const TopDoctorsCard = ({
   return (
     <View style={styles.grid}>
       {list.map((item, index) => {
-        const labels = getDoctorSpecializationLabels(item);
         const feeLabel = formatConsultationFeeLabel(item);
         const rating = Number(item?.average_rating ?? item?.ranking_score ?? 0);
 
         const ratingLabel = Number.isFinite(rating) ? rating.toFixed(1) : '0.0';
         const dietitian = isDietitian(item);
+        const speciality =
+          formatCardSpecializations(item, dietitian) ||
+          (dietitian ? 'Diet & Nutrition' : 'Ayurveda Specialist');
         const cardProps = {
           name: item.full_name || item.name || (dietitian ? 'Dietitian' : 'Doctor'),
-          speciality: labels[0] || (dietitian ? 'Diet & Nutrition' : 'Ayurveda Specialist'),
+          speciality,
           isDietitian: dietitian,
           ratingLabel,
           reviews: item?.total_reviews,
@@ -154,11 +159,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
+    alignItems: 'stretch',
     rowGap: DOCTOR_GRID.gap,
   },
   cell: {
-    ...FLUID_HALF,
-    flexShrink: 1,
+    width: '48.5%',
+    maxWidth: '48.5%',
     minWidth: 0,
+    flexShrink: 1,
+    alignSelf: 'stretch',
   },
 });

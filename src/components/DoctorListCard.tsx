@@ -1,9 +1,5 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-} from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from 'react-native-gesture-handler';
 import { Fonts } from '../common/Fonts';
 import { Colors } from '../common/Colors';
@@ -31,7 +27,7 @@ type Props = {
   topRight?: React.ReactNode;
   variant?: 'list' | 'grid';
   cardWidth?: number;
-  /** `is_dietitian` → "Dietitian" badge. */
+  /** `is_dietitian` → "Dietitian" badge on photo top-right. */
   isDietitian?: boolean;
   /** Full photo in the slot (same on Home, Consult, All Doctors, Favourites). */
   imageResizeMode?: 'cover' | 'contain';
@@ -39,11 +35,13 @@ type Props = {
 
 const LIST_PHOTO_W = 108;
 
-const formatExperience = (value: string | number) => {
+const formatExperience = (value: string | number, compact: boolean) => {
   const raw = String(value ?? '').trim();
-  if (/yrs exp/i.test(raw)) return raw;
   const match = raw.match(/(\d+)/);
-  return `${match ? match[1] : '0'} Yrs Exp`;
+  const years = match ? match[1] : '0';
+  if (compact) return `${years}y Exp`;
+  if (/yrs exp/i.test(raw)) return raw;
+  return `${years} Yrs Exp`;
 };
 
 const DoctorListCard = ({
@@ -68,8 +66,7 @@ const DoctorListCard = ({
     reviews != null && String(reviews).trim() !== ''
       ? ` (${reviews})`
       : '';
-  const expLabel = formatExperience(experience);
-  // Prefer patient-safe availabilityLabel from parent; fall back to Available/Unavailable.
+  const expLabel = formatExperience(experience, isGrid);
   const statusLabel = available
     ? 'Available'
     : String(availabilityLabel || '').trim() || 'Unavailable';
@@ -116,43 +113,48 @@ const DoctorListCard = ({
     </View>
   );
 
-  const renderSpecialityRow = (compact: boolean) => (
-    <View style={[styles.specialityRow, compact && styles.gridSpecialityRow]}>
-      {isDietitian ? (
-        <DietitianBadge visible style={styles.inlineDietitianBadge} />
-      ) : null}
-      <Text
-        style={[
-          compact ? styles.gridSpeciality : styles.listSpeciality,
-          styles.specialityText,
-        ]}
-        numberOfLines={1}
-      >
-        {speciality || (isDietitian ? 'Diet & Nutrition' : '')}
-      </Text>
-    </View>
-  );
+  const renderSpecialityRow = (compact: boolean) => {
+    const label = String(speciality || '').trim();
+    if (!label) {
+      return compact ? <View style={styles.gridSpecialityRow} /> : null;
+    }
+    return (
+      <View style={[styles.specialityRow, compact && styles.gridSpecialityRow]}>
+        <Text
+          style={compact ? styles.gridSpeciality : styles.listSpeciality}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
+      </View>
+    );
+  };
+
+  const renderDietitianOverlay = () =>
+    isDietitian ? (
+      <View style={styles.dietitianOverlay} pointerEvents="none">
+        <DietitianBadge visible style={styles.dietitianOverlayBadge} />
+      </View>
+    ) : null;
 
   const renderStatsFeeRow = (compact = false) => (
     <View style={[styles.statsFeeRow, compact && styles.gridStatsFeeRow]}>
       <View style={[styles.statsLeft, compact && styles.gridStatsLeft]}>
         <View style={styles.statItem}>
-          <View style={styles.statIconWrap}>
-            <Ionicons name="star" size={compact ? 12 : 13} color="#F5B301" />
-          </View>
+          <Ionicons name="star" size={compact ? 11 : 13} color="#F5B301" />
           <Text
             style={[styles.ratingText, compact && styles.gridRatingText]}
             numberOfLines={1}
           >
             {ratingLabel}
-            {/* Half-width cards have no room for the review count. */}
             {compact ? '' : reviewText}
           </Text>
         </View>
+        <View style={styles.statDot} />
         <View style={styles.statItem}>
           <Ionicons
             name="time-outline"
-            size={compact ? 12 : 13}
+            size={compact ? 11 : 13}
             color="#16A34A"
           />
           <Text
@@ -196,12 +198,21 @@ const DoctorListCard = ({
             imageStyle={styles.photoAvatarImage}
           />
           {renderStatusBadge()}
-          {topRight ? <View style={styles.overlayRight}>{topRight}</View> : null}
+          {renderDietitianOverlay()}
+          {topRight ? (
+            <View
+              style={[
+                styles.overlayRight,
+                isDietitian && styles.overlayRightBelowBadge,
+              ]}
+            >
+              {topRight}
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.gridBody}>
-
-          <Text style={styles.gridName} numberOfLines={2}>
+          <Text style={styles.gridName} numberOfLines={1}>
             {name}
           </Text>
 
@@ -209,10 +220,7 @@ const DoctorListCard = ({
 
           {renderStatsFeeRow(true)}
 
-          <Pressable
-            style={styles.gridCta}
-            onPress={handleConsult}
-          >
+          <Pressable style={styles.gridCta} onPress={handleConsult}>
             <Text style={styles.gridCtaText}>Consult Now</Text>
           </Pressable>
         </View>
@@ -238,7 +246,17 @@ const DoctorListCard = ({
           imageStyle={styles.photoAvatarImage}
         />
         {renderStatusBadge()}
-        {topRight ? <View style={styles.overlayRight}>{topRight}</View> : null}
+        {renderDietitianOverlay()}
+        {topRight ? (
+          <View
+            style={[
+              styles.overlayRight,
+              isDietitian && styles.overlayRightBelowBadge,
+            ]}
+          >
+            {topRight}
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.listBody}>
@@ -248,18 +266,14 @@ const DoctorListCard = ({
           {name}
         </Text>
 
-        {speciality || isDietitian ? renderSpecialityRow(false) : null}
+        {renderSpecialityRow(false)}
 
         {renderStatsFeeRow(false)}
 
-        <Pressable
-          style={styles.consultBtn}
-          onPress={handleConsult}
-        >
+        <Pressable style={styles.consultBtn} onPress={handleConsult}>
           <Text style={styles.consultText}>Consult Now</Text>
         </Pressable>
       </View>
-
     </Pressable>
   );
 };
@@ -270,37 +284,37 @@ const styles = StyleSheet.create({
   specialityRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
     minWidth: 0,
     marginTop: 2,
   },
   gridSpecialityRow: {
-    marginTop: 0,
-    minHeight: DOCTOR_GRID.specialtyHeight,
+    marginTop: DOCTOR_GRID.nameToSpecialty,
+    height: DOCTOR_GRID.specialtyHeight,
+    justifyContent: 'center',
   },
-  specialityText: {
-    flex: 1,
-    minWidth: 0,
-    marginTop: 0,
+  dietitianOverlay: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    zIndex: 6,
+    maxWidth: '58%',
   },
-  inlineDietitianBadge: {
-    alignSelf: 'center',
+  dietitianOverlayBadge: {
     marginTop: 0,
-    paddingVertical: 0,
-    flexShrink: 0,
+    alignSelf: 'flex-end',
   },
   cardPressed: {
     opacity: 0.96,
   },
   statusBadge: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderBottomRightRadius: 10,
+    top: 8,
+    left: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
     zIndex: 5,
-    maxWidth: '82%',
+    maxWidth: '55%',
   },
   statusBadgeAvailable: {
     backgroundColor: '#059669',
@@ -347,16 +361,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 8,
+    gap: 6,
     marginTop: 6,
   },
   statsLeft: {
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
+    flexWrap: 'nowrap',
   },
   statItem: {
     flexDirection: 'row',
@@ -365,45 +378,30 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
   },
-  statIconWrap: {
-    width: 14,
-    height: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statSep: {
+  statDot: {
     width: 3,
     height: 3,
     borderRadius: 2,
     backgroundColor: '#CBD5E1',
-    marginHorizontal: 6,
+    marginHorizontal: 5,
+    flexShrink: 0,
   },
   gridCard: {
     width: '100%',
+    flex: 1,
     alignSelf: 'stretch',
     backgroundColor: '#FFFFFF',
     borderRadius: DOCTOR_GRID.cardRadius,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#E8EEEA',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#E2E8E0',
   },
   gridPhotoOuter: {
     width: '100%',
-    aspectRatio: 1.28,
-    borderTopLeftRadius: DOCTOR_GRID.imageRadius,
-    borderTopRightRadius: DOCTOR_GRID.imageRadius,
+    height: DOCTOR_GRID.photoHeight,
     overflow: 'hidden',
     backgroundColor: DOCTOR_PHOTO_BG,
     position: 'relative',
-  },
-  gridPhoto: {
-    width: '100%',
-    height: '100%',
   },
   photoAvatar: {
     backgroundColor: DOCTOR_PHOTO_BG,
@@ -411,38 +409,36 @@ const styles = StyleSheet.create({
   photoAvatarImage: {
     backgroundColor: DOCTOR_PHOTO_BG,
   },
-  photoFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: DOCTOR_PHOTO_BG,
-  },
   gridBody: {
+    flex: 1,
     paddingHorizontal: DOCTOR_GRID.cardPaddingH,
     paddingTop: DOCTOR_GRID.bodyPaddingTop,
     paddingBottom: DOCTOR_GRID.cardPaddingBottom,
   },
   gridName: {
-    minHeight: DOCTOR_GRID.nameHeight,
+    height: DOCTOR_GRID.nameHeight,
     fontSize: 13,
     lineHeight: DOCTOR_GRID.nameLineHeight,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsSemiBold,
     includeFontPadding: false,
-    textAlignVertical: 'top',
   },
   gridStatsFeeRow: {
-    marginTop: DOCTOR_GRID.statsGap,
-    minHeight: DOCTOR_GRID.statsHeight,
-    gap: 4,
+    marginTop: DOCTOR_GRID.specialtyToStats,
+    height: DOCTOR_GRID.statsHeight,
     flexWrap: 'nowrap',
     alignItems: 'center',
   },
   gridStatsLeft: {
-    gap: 8,
+    flexWrap: 'nowrap',
+    gap: 0,
     flexShrink: 1,
     minWidth: 0,
   },
   gridSpeciality: {
+    flexShrink: 1,
+    minWidth: 0,
+    width: '100%',
     fontSize: 11,
     lineHeight: 14,
     color: '#64748B',
@@ -451,27 +447,33 @@ const styles = StyleSheet.create({
   },
   gridRatingText: {
     fontSize: 11,
-    color: '#64748B',
+    lineHeight: 14,
+    color: '#475569',
     fontFamily: Fonts.PoppinsMedium,
+    includeFontPadding: false,
   },
   gridExpText: {
-    fontSize: 10,
+    fontSize: 11,
+    lineHeight: 14,
     color: '#16A34A',
     fontFamily: Fonts.PoppinsMedium,
+    includeFontPadding: false,
   },
   gridFee: {
     fontSize: 13,
+    lineHeight: 16,
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsSemiBold,
     flexShrink: 0,
     textAlign: 'right',
+    includeFontPadding: false,
   },
   feePlaceholder: {
     width: 28,
   },
   gridCta: {
     height: DOCTOR_GRID.ctaHeight,
-    marginTop: DOCTOR_GRID.ctaGap,
+    marginTop: DOCTOR_GRID.statsToCta,
     borderRadius: DOCTOR_GRID.ctaRadius,
     backgroundColor: Colors.primaryColor,
     alignItems: 'center',
@@ -504,23 +506,20 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
   },
-  listPhoto: {
-    ...StyleSheet.absoluteFillObject,
-    width: LIST_PHOTO_W,
-    height: '100%',
-    resizeMode: 'cover',
-  },
   overlayRight: {
     position: 'absolute',
-    top: 6,
-    right: 6,
+    top: 8,
+    right: 8,
     width: 28,
     height: 28,
     borderRadius: 14,
     backgroundColor: 'rgba(255,255,255,0.92)',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 6,
+    zIndex: 7,
+  },
+  overlayRightBelowBadge: {
+    top: 34,
   },
   listBody: {
     flex: 1,
@@ -545,8 +544,10 @@ const styles = StyleSheet.create({
   listSpeciality: {
     marginTop: 2,
     fontSize: 11,
+    lineHeight: 14,
     color: '#64748B',
     fontFamily: Fonts.PoppinsRegular,
+    includeFontPadding: false,
   },
   ratingText: {
     flexShrink: 1,
@@ -557,7 +558,6 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   expText: {
-    // flexShrink: 1,
     fontSize: 11,
     color: '#16A34A',
     fontFamily: Fonts.PoppinsMedium,
