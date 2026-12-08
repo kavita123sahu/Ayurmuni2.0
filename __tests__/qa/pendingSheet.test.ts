@@ -15,6 +15,7 @@ import { isWithinConsultPeriod } from '../../src/utils/consultPeriod';
 import { yogaCardSubtitle } from '../../src/utils/yogaUtils';
 import { itemMatchesHealthConcern } from '../../src/utils/healthConcernMatch';
 import { resolveFollowupRemaining, sortDoctorsByAvailability } from '../../src/utils/doctorUtils';
+import { buildIosFcmDeviceBody } from '../../src/utils/applePushPayload';
 
 describe('address building number', () => {
   it('keeps the house number with the building name', () => {
@@ -178,5 +179,16 @@ describe('follow-up booking access', () => {
     expect(resolveFollowupRemaining({ followup_count: 2 })).toBe(2);
     expect(resolveFollowupRemaining({ follow_up: { remaining: 1 } })).toBe(1);
     expect(resolveFollowupRemaining({})).toBeNull();
+  });
+});
+
+describe('iOS FCM device payload', () => {
+  it('sends the token as an iOS Firebase registration', () => {
+    expect(buildIosFcmDeviceBody('  abc123  ')).toEqual({
+      fcm_token: 'abc123',
+      platform: 'ios',
+      provider: 'fcm',
+    });
+    expect(buildIosFcmDeviceBody('').fcm_token).toBe('');
   });
 });

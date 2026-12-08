@@ -2,6 +2,7 @@ import { OneSignal, LogLevel } from 'react-native-onesignal';
 import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import { apiClient } from './APIconfig';
 import { getOneSignalAppId } from '../config/thirdParty';
+import { registerIosFirebasePush } from './applePushService';
 
 const ONE_SIGNAL_APP_ID = getOneSignalAppId();
 
@@ -100,6 +101,10 @@ export const requestNotificationPermission = async (
       fallbackToSettings,
     );
 
+    if (granted && Platform.OS === 'ios') {
+      void registerIosFirebasePush();
+    }
+
     if (granted) {
       try {
         console.log(
@@ -189,6 +194,10 @@ export const ensureDeviceNotificationsEnabled =
       );
 
       OneSignal.User.pushSubscription.optIn();
+
+      if (Platform.OS === 'ios') {
+        void registerIosFirebasePush();
+      }
 
       ensureHeadsUpChannels();
 

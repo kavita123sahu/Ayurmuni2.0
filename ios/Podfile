@@ -19,6 +19,10 @@ use_modular_headers!
 target 'Ayurmuni' do
   config = use_native_modules!
 
+  # iOS push only. Android Firebase is unchanged and is not linked from here.
+  pod 'FirebaseCore', '~> 11.14.0'
+  pod 'FirebaseMessaging', '~> 11.14.0'
+
   use_react_native!(
     :path => config[:reactNativePath],
     # An absolute path to your application root.
