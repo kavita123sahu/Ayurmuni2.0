@@ -60,11 +60,10 @@ export const HOME_HEADER_SEARCH_GAP = 8;
 /** Equal gap under header row / above categories */
 export const HOME_CATEGORY_GAP = 8;
 /**
- * Icon + label row. iPhone needs the full tile height reserved so the icons
- * stay inside the header instead of painting over the brands underneath.
- * Android already fits the shorter row.
+ * Icon + label row. iPhone reserves the full chip and label so text is not
+ * clipped. Android keeps the shorter row it already fits.
  */
-export const HOME_CATEGORY_ROW_HEIGHT = Platform.OS === 'ios' ? 78 : 58;
+export const HOME_CATEGORY_ROW_HEIGHT = Platform.OS === 'ios' ? 88 : 58;
 /** Equal bottom padding under category row in header chrome */
 export const HOME_HEADER_BOTTOM_GAP = 8;
 

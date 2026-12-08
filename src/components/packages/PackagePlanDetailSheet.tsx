@@ -7,9 +7,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
-import { Pressable as GesturePressable } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import { Fonts } from '../../common/Fonts';
@@ -104,7 +104,18 @@ export default function PackagePlanDetailSheet({
       <View style={styles.root}>
       <Pressable style={styles.backdrop} onPress={onClose} />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }]}>
-        <View style={styles.handle} />
+        <View style={styles.topBar}>
+          <View style={styles.handle} />
+          <TouchableOpacity
+            onPress={onClose}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
+            <TablerIcon name="x" size={18} color="#334155" />
+          </TouchableOpacity>
+        </View>
         <ScrollView
           style={styles.scrollView}
           showsVerticalScrollIndicator={false}
@@ -231,8 +242,9 @@ export default function PackagePlanDetailSheet({
               </Text>
             ) : null}
           </View>
-          <GesturePressable
-            enabled={!processing}
+          <TouchableOpacity
+            disabled={processing}
+            activeOpacity={0.85}
             onPress={() => onCta(plan)}
             style={[styles.cta, { backgroundColor: theme.accent }]}
           >
@@ -243,7 +255,7 @@ export default function PackagePlanDetailSheet({
                 {getPlanCtaLabel(plan, owned)}
               </Text>
             )}
-          </GesturePressable>
+          </TouchableOpacity>
         </View>
       </View>
       </View>
@@ -273,13 +285,28 @@ const styles = StyleSheet.create({
     flexGrow: 0,
     flexShrink: 1,
   },
+  topBar: {
+    minHeight: 28,
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
   handle: {
     alignSelf: 'center',
     width: 42,
     height: 4,
     borderRadius: 2,
     backgroundColor: '#D5DEDA',
-    marginBottom: 12,
+  },
+  closeBtn: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#F1F5F4',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scroll: {
     paddingBottom: 8,
@@ -480,6 +507,8 @@ const styles = StyleSheet.create({
     color: '#1F2A27',
   },
   footer: {
+    flexShrink: 0,
+    zIndex: 3,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

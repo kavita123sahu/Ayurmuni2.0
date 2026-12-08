@@ -13,6 +13,7 @@ import SectionHeader from '../SectionHeader';
 import PackagePlanRailCard, { RAIL_CARD_HEIGHT } from './PackagePlanRailCard';
 import PackagePlanDetailSheet from './PackagePlanDetailSheet';
 import { Fonts } from '../../common/Fonts';
+import { useIsFocused } from '@react-navigation/native';
 import { usePackagePlans } from '../../hooks/usePackagePlans';
 import { usePackagePurchase } from '../../hooks/usePackagePurchase';
 import { useActivePlans } from '../../hooks/useActivePlans';
@@ -38,6 +39,7 @@ type Props = {
 
 const PackagePlansSection = ({ navigation, home = false, title = 'Care Plans' }: Props) => {
   const { width: screenWidth } = useWindowDimensions();
+  const isFocused = useIsFocused();
   const { plans, loading } = usePackagePlans();
   const {
     startPlan,
@@ -56,7 +58,7 @@ const PackagePlansSection = ({ navigation, home = false, title = 'Care Plans' }:
   const hasPlans = plans.length > 0;
 
   useEffect(() => {
-    if (loading || !hasPlans) return;
+    if (loading || !hasPlans || !isFocused) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(sweep, {
@@ -71,7 +73,7 @@ const PackagePlansSection = ({ navigation, home = false, title = 'Care Plans' }:
     );
     loop.start();
     return () => loop.stop();
-  }, [loading, hasPlans, sweep]);
+  }, [loading, hasPlans, isFocused, sweep]);
 
   const [railWidth, setRailWidth] = useState(0);
   const available = railWidth > 0 ? railWidth : Math.max(screenWidth - 48, 240);

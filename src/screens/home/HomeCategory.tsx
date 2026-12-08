@@ -19,8 +19,10 @@ import TablerIcon, { TablerIconName } from '../../components/TablerIcon';
 import { HOME_CATEGORY_ROW_HEIGHT, SCREEN, SCREEN_PADDING_H } from '../../constants/layout';
 import { resolveServiceCategoryKey } from '../../utils/serviceCategoryUtils';
 
-const ITEM_GAP = 4;
-/** Show this many full tiles before peeking the next when the row scrolls. */
+const ITEM_GAP = Platform.OS === 'ios' ? 6 : 4;
+/** Narrowest iPhone tile that still fits “Prakriti” without cutting the word. */
+const MIN_TILE = 68;
+const CHIP = 46;
 const PEEK_SLOTS = 5.35;
 
 interface Category {
@@ -103,23 +105,27 @@ const getContentWidth = () =>
 
 const getItemWidth = (count: number) => {
   const contentW = getContentWidth();
-  if (count <= 0) return 56;
-  // iPhone: only whole tiles. A fractional peek was slicing the last label.
-  if (Platform.OS === 'ios') {
-    const minTile = 64;
-    const fit = Math.max(
-      1,
-      Math.min(count, Math.floor((contentW + ITEM_GAP) / (minTile + ITEM_GAP))),
-    );
-    return Math.floor((contentW - ITEM_GAP * Math.max(fit - 1, 0)) / fit);
+  if (count <= 0) return Platform.OS === 'ios' ? MIN_TILE : 56;
+  if (Platform.OS !== 'ios') {
+    if (count <= 6) {
+      return Math.floor(
+        (contentW - ITEM_GAP * Math.max(count - 1, 0)) / count,
+      );
+    }
+    return Math.max(56, Math.floor(contentW / PEEK_SLOTS));
   }
-  // Fit every tile when the set is small — no harsh mid-label clip on iOS.
-  if (count <= 6) {
-    return Math.floor(
-      (contentW - ITEM_GAP * Math.max(count - 1, 0)) / count,
-    );
-  }
-  return Math.max(56, Math.floor(contentW / PEEK_SLOTS));
+  const equal = Math.floor(
+    (contentW - ITEM_GAP * Math.max(count - 1, 0)) / count,
+  );
+  if (equal >= MIN_TILE) return equal;
+  const fit = Math.max(
+    1,
+    Math.min(
+      count,
+      Math.floor((contentW + ITEM_GAP) / (MIN_TILE + ITEM_GAP)),
+    ),
+  );
+  return Math.floor((contentW - ITEM_GAP * Math.max(fit - 1, 0)) / fit);
 };
 
 const CategoryTile = ({
@@ -137,43 +143,70 @@ const CategoryTile = ({
   const iconName = resolveCategoryIcon(item);
   const imageUri = resolveCategoryImageUri(item);
   const showImage = item.id !== 'all' && imageUri.length > 0;
-  const tileSize = Math.min(44, Math.max(32, width - 8));
+  const isIOS = Platform.OS === 'ios';
+  const tileSize = isIOS ? CHIP : Math.min(44, Math.max(32, width - 8));
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
 
   return (
-    <Pressable onPress={onPress} style={[styles.item, { width }]}>
-      <Animated.View
-        style={[
-          styles.tile,
-          { width: tileSize, height: tileSize },
-          active && styles.tileActive,
-          animStyle,
-        ]}
-      >
-        {showImage ? (
-          <Image
-            source={{ uri: imageUri }}
-            style={{ width: tileSize - 4, height: tileSize - 4 }}
-            resizeMode="contain"
-          />
-        ) : (
-          <TablerIcon name={iconName} size={22} color={Colors.primaryColor} />
-        )}
+    <Pressable
+      onPress={onPress}
+      style={[styles.item, !isIOS && styles.itemAndroid, { width }]}
+    >
+      <Animated.View style={animStyle}>
+        <View
+          style={[
+            isIOS ? styles.tile : styles.tileAndroid,
+            !isIOS && { width: tileSize, height: tileSize },
+            active && (isIOS ? styles.tileActive : styles.tileActiveAndroid),
+          ]}
+        >
+          {showImage ? (
+            <Image
+              source={{ uri: imageUri }}
+              style={
+                isIOS
+                  ? styles.tileImage
+                  : { width: tileSize - 4, height: tileSize - 4 }
+              }
+              resizeMode="contain"
+            />
+          ) : (
+            <TablerIcon
+              name={iconName}
+              size={22}
+              color={
+                active && isIOS ? Colors.bottomActive : Colors.primaryColor
+              }
+            />
+          )}
+        </View>
       </Animated.View>
 
       <Text
         numberOfLines={1}
+        adjustsFontSizeToFit={isIOS}
+        minimumFontScale={0.8}
+        allowFontScaling={false}
         ellipsizeMode="tail"
-        style={[styles.label, active && styles.labelActive]}
+        style={[
+          isIOS ? styles.label : styles.labelAndroid,
+          active && (isIOS ? styles.labelActive : styles.labelActiveAndroid),
+        ]}
       >
         {formatCategoryLabel(item.name)}
       </Text>
 
       <View
-        style={active ? styles.activeIndicator : styles.activeIndicatorSpacer}
+        style={
+          active
+            ? isIOS
+              ? styles.activeIndicator
+              : styles.activeIndicatorAndroid
+            : styles.activeIndicatorSpacer
+        }
       />
     </Pressable>
   );
@@ -209,7 +242,9 @@ const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
   const rowWidth =
     itemWidth * listData.length + ITEM_GAP * Math.max(listData.length - 1, 0);
   const scrollEnabled =
-    Platform.OS === 'ios' ? rowWidth > getContentWidth() + 1 : listData.length > 6;
+    Platform.OS === 'ios'
+      ? rowWidth > getContentWidth() + 1
+      : listData.length > 6;
 
   const handlePress = useCallback(
     (item: Category) => {
@@ -261,12 +296,16 @@ const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
         scrollEnabled={scrollEnabled}
         showsHorizontalScrollIndicator={false}
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={styles.container}
+        contentContainerStyle={[
+          styles.container,
+          Platform.OS !== 'ios' && styles.containerAndroid,
+        ]}
         ItemSeparatorComponent={CategoryGap}
         initialNumToRender={8}
         maxToRenderPerBatch={8}
         windowSize={5}
         decelerationRate="fast"
+        removeClippedSubviews={false}
       />
     </View>
   );
@@ -289,23 +328,58 @@ const styles = StyleSheet.create({
   container: {
     paddingLeft: 0,
     paddingRight: 0,
-    paddingVertical: 4,
+    paddingTop: 2,
+    paddingBottom: 0,
     alignItems: 'flex-start',
+  },
+  containerAndroid: {
+    paddingVertical: 4,
   },
   item: {
     alignItems: 'center',
+    paddingHorizontal: 0,
+    paddingBottom: 0,
+  },
+  itemAndroid: {
     paddingHorizontal: 1,
     paddingBottom: 2,
   },
   tile: {
+    width: CHIP,
+    height: CHIP,
+    borderRadius: 14,
+    backgroundColor: '#F3F6F4',
+    borderWidth: 1,
+    borderColor: '#E3EBE6',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  tileAndroid: {
     justifyContent: 'center',
     alignItems: 'center',
   },
   tileActive: {
-    borderRadius: 14,
-    backgroundColor: 'rgba(165, 34, 56, 0.14)',
+    backgroundColor: '#F8E4E8',
+    borderColor: Colors.bottomActive,
+    borderWidth: 1.5,
+  },
+  tileActiveAndroid: {
+    opacity: 1,
+  },
+  tileImage: {
+    width: 30,
+    height: 30,
   },
   label: {
+    marginTop: 4,
+    fontSize: 11,
+    lineHeight: 15,
+    textAlign: 'center',
+    color: '#334155',
+    fontFamily: Fonts.PoppinsMedium,
+    width: '100%',
+  },
+  labelAndroid: {
     marginTop: 3,
     fontSize: 10,
     lineHeight: 13,
@@ -321,12 +395,23 @@ const styles = StyleSheet.create({
     color: Colors.bottomActive,
     fontFamily: Fonts.PoppinsSemiBold,
   },
+  labelActiveAndroid: {
+    color: Colors.primaryColor,
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
   activeIndicator: {
     marginTop: 3,
     width: 28,
     height: 3,
     borderRadius: 999,
     backgroundColor: Colors.bottomActive,
+  },
+  activeIndicatorAndroid: {
+    marginTop: 3,
+    width: 28,
+    height: 3,
+    borderRadius: 999,
+    backgroundColor: Colors.primaryColor,
   },
   activeIndicatorSpacer: {
     marginTop: 3,

@@ -5,6 +5,7 @@ import {
   Platform,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { Pressable } from 'react-native-gesture-handler';
@@ -145,7 +146,12 @@ const PackagePlanRailCard = ({ plan, width, onPress, shine, owned = false }: Pro
                 />
               ) : null}
             </View>
-            <View style={styles.cta}>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => onPress(plan)}
+              style={styles.cta}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+            >
               <Text
                 style={[styles.ctaText, { color: theme.accent }]}
                 allowFontScaling={false}
@@ -153,7 +159,7 @@ const PackagePlanRailCard = ({ plan, width, onPress, shine, owned = false }: Pro
               >
                 {carePlan ? (owned ? 'Buy again' : 'Buy now') : 'Book'}
               </Text>
-            </View>
+            </TouchableOpacity>
           </View>
         </View>
 
