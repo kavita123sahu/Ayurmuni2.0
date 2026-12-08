@@ -674,14 +674,50 @@ export const AllDoctorCardSkeleton = ({ count = 4 }: { count?: number }) => (
   </View>
 );
 
-const COMPACT_TILE_W = 52;
-const COMPACT_TILE_H = 40;
-const COMPACT_ITEM_WIDTH = Math.floor((Dimensions.get('window').width - 16) / 5.15);
 const COMPACT_ITEM_GAP = 8;
 
+const compactSkeletonStyles = StyleSheet.create({
+  row: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: COMPACT_ITEM_GAP,
+  },
+  item: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'center',
+  },
+});
+
 export const HomeCategorySkeleton = ({ compact = false }: { compact?: boolean }) => {
-  const itemWidth = compact ? COMPACT_ITEM_WIDTH : ITEM_SIZE;
   const tileSize = ITEM_SIZE - 12;
+
+  if (compact) {
+    return (
+      <View style={compactSkeletonStyles.row}>
+        {[1, 2, 3, 4, 5, 6].map(item => (
+          <View key={item} style={compactSkeletonStyles.item}>
+            <SkeletonPlaceholder borderRadius={8} speed={1200}>
+              <SkeletonPlaceholder.Item
+                width={48}
+                height={48}
+                borderRadius={5}
+                alignSelf="center"
+              />
+              <SkeletonPlaceholder.Item
+                marginTop={4}
+                alignSelf="center"
+                width="72%"
+                height={10}
+                borderRadius={6}
+              />
+            </SkeletonPlaceholder>
+          </View>
+        ))}
+      </View>
+    );
+  }
 
   return (
     <ScrollView
@@ -689,30 +725,30 @@ export const HomeCategorySkeleton = ({ compact = false }: { compact?: boolean })
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{
         paddingVertical: 0,
-        paddingLeft: compact ? 8 : 0,
-        paddingRight: compact ? 20 : 0,
+        paddingLeft: 0,
+        paddingRight: 0,
       }}
     >
       {[1, 2, 3, 4, 5, 6].map(item => (
         <View
           key={item}
           style={{
-            width: itemWidth,
+            width: ITEM_SIZE,
             alignItems: 'center',
-            marginRight: compact ? COMPACT_ITEM_GAP : 0,
+            marginRight: 0,
           }}
         >
           <SkeletonPlaceholder borderRadius={8} speed={1200}>
             <SkeletonPlaceholder.Item
-              width={compact ? COMPACT_TILE_W : tileSize}
-              height={compact ? COMPACT_TILE_H : tileSize}
-              borderRadius={compact ? 8 : 20}
+              width={tileSize}
+              height={tileSize}
+              borderRadius={20}
             />
 
             <SkeletonPlaceholder.Item
               marginTop={4}
               alignSelf="center"
-              width={compact ? 48 : 45}
+                width={45}
               height={10}
               borderRadius={6}
             />
