@@ -37,7 +37,7 @@ export const resolveAppointmentStatus = (item?: any): string => {
 export const formatAppointmentStatusLabel = (status?: string | null): string => {
   const key = normalizeStatus(status);
   if (!key) return '';
-  if (key === 'cancellation_requested') return 'Cancellation Request';
+  // if (key === 'cancellation_requested') return 'Cancellation Request';
   if (key === 'testing' || key === 'test') return 'Processing';
   if (key === 'pending') return 'Pending';
   const raw = key.replace(/_/g, ' ').trim();
@@ -68,7 +68,7 @@ export const NON_RESCHEDULABLE_STATUSES = [
   'expired',
   'no_show',
   'noshow',
-  'cancellation_requested',
+  // 'cancellation_requested',
   'rejected',
 ];
 
@@ -229,7 +229,7 @@ export const canOfferCancel = (
       'no_show',
       'noshow',
       'rejected',
-      'cancellation_requested',
+      // 'cancellation_requested',
     ].includes(value)
   ) {
     return false;

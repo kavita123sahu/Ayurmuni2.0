@@ -77,12 +77,18 @@ const YogaVideoPlayer = ({
   };
 
   const progress = duration > 0 ? Math.min(1, current / duration) : 0;
+  const showControls = controlsVisible || paused;
+
+  const toggleControls = () => {
+    setControlsVisible(visible => !visible);
+  };
 
   const renderVideo = (isFull: boolean) => (
     <Video
       ref={isFull ? fullRef : inlineRef}
       source={{ uri: videoUri as string }}
       style={styles.video}
+      pointerEvents="none"
       resizeMode={isFull ? 'contain' : 'cover'}
       paused={paused}
       muted={muted}
@@ -109,8 +115,20 @@ const YogaVideoPlayer = ({
     />
   );
 
+  const renderStage = (isFull: boolean) => (
+    <View style={isFull ? styles.fullScreen : styles.frame}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        {renderVideo(isFull)}
+      </View>
+      <Pressable
+        style={[StyleSheet.absoluteFill, styles.tapLayer]}
+        onPress={toggleControls}
+      />
+      {showControls ? renderControls(isFull) : null}
+    </View>
+  );
+
   const renderControls = (isFull: boolean) => {
-    if (!controlsVisible && !paused) return null;
     return (
       <View
         style={[
@@ -215,13 +233,7 @@ const YogaVideoPlayer = ({
 
   return (
     <>
-      <Pressable
-        style={styles.frame}
-        onPress={() => setControlsVisible(v => !v)}
-      >
-        {renderVideo(false)}
-        {renderControls(false)}
-      </Pressable>
+      {renderStage(false)}
 
       <Modal
         visible={fullscreen}
@@ -230,13 +242,7 @@ const YogaVideoPlayer = ({
         onRequestClose={() => setFullscreen(false)}
       >
         <StatusBar hidden />
-        <Pressable
-          style={styles.fullScreen}
-          onPress={() => setControlsVisible(v => !v)}
-        >
-          {renderVideo(true)}
-          {renderControls(true)}
-        </Pressable>
+        {renderStage(true)}
       </Modal>
     </>
   );
@@ -263,8 +269,12 @@ const styles = StyleSheet.create({
   emptyPoster: {
     backgroundColor: '#0F172A',
   },
+  tapLayer: {
+    zIndex: 1,
+  },
   overlay: {
     ...StyleSheet.absoluteFillObject,
+    zIndex: 2,
     justifyContent: 'space-between',
     backgroundColor: 'rgba(0,0,0,0.22)',
     paddingHorizontal: 12,

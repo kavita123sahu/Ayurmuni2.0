@@ -66,7 +66,7 @@ const STATUS_FILTERS = [
   { key: 'cancelled', label: 'Cancelled' },
   { key: 'missed', label: 'Missed' },
   { key: 'reschedule', label: 'Reschedule' },
-  { key: 'cancellation_requested', label: 'Cancellation requested' },
+  // { key: 'cancellation_requested', label: 'Cancellation requested' },
 ] as const;
 
 const UPCOMING_STATUS_FILTERS = STATUS_FILTERS.filter(
