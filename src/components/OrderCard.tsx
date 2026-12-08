@@ -50,7 +50,7 @@ const OrderCard: React.FC<Props> = ({
               <TablerIcon name="receipt" size={18} color="#1B5E54" />
             </View>
           )}
-          {moreCount > 0 && !(medicineNames && medicineNames.length > 1) && (
+          {moreCount > 0 && (
             <View style={styles.moreBadge}>
               <Text style={styles.moreBadgeText}>+{moreCount}</Text>
             </View>
@@ -59,15 +59,16 @@ const OrderCard: React.FC<Props> = ({
 
         <View style={styles.mid}>
           {medicineNames && medicineNames.length > 0 ? (
-            medicineNames.map((name, index) => (
-              <Text
-                key={`${name}-${index}`}
-                style={styles.medicineName}
-                numberOfLines={2}
-              >
-                {name}
+            <>
+              <Text style={styles.medicineName} numberOfLines={2}>
+                {medicineNames[0]}
               </Text>
-            ))
+              {medicineNames.length > 1 ? (
+                <Text style={styles.moreProducts} numberOfLines={1}>
+                  +{medicineNames.length - 1} more
+                </Text>
+              ) : null}
+            </>
           ) : (
             <Text style={styles.title} numberOfLines={2}>
               {title}
@@ -163,10 +164,16 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     fontFamily: Fonts.PoppinsBold,
     color: '#0F172A',
-    marginBottom: 6,
+  },
+  moreProducts: {
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 16,
+    fontFamily: Fonts.PoppinsMedium,
+    color: Colors.primaryColor,
   },
   id: {
-    marginTop: 1,
+    marginTop: 2,
     fontSize: 11,
     fontFamily: Fonts.PoppinsRegular,
     color: Colors.subTextColor,

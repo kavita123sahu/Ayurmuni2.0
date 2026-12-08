@@ -350,8 +350,8 @@ const DoctorProfile = ({ navigation, route }: any) => {
 
     const visibleConditions = showAllConditions
         ? healthDiseases
-        : healthDiseases.slice(0, 8);
-    const hiddenConditions = Math.max(0, healthDiseases.length - 8);
+        : healthDiseases.slice(0, 2);
+    const hiddenConditions = Math.max(0, healthDiseases.length - 2);
 
     const consultFee = resolveConsultationFee(doctor);
     const followupFee = doctor?.followup_fee ?? doctor?.follow_up_fee;
@@ -748,6 +748,38 @@ const DoctorProfile = ({ navigation, route }: any) => {
                     </TouchableOpacity>
                 </View>
 
+                {healthDiseases.length > 0 ? (
+                    <View style={styles.card}>
+                        <View style={styles.sectionTitleRow}>
+                            <View style={[styles.sectionIcon, { backgroundColor: '#EAF8F4' }]}>
+                                <TablerIcon
+                                    name="heart-handshake"
+                                    size={14}
+                                    color={Colors.primaryColor}
+                                />
+                            </View>
+                            <Text style={styles.sectionHeaderInline}>
+                                Treats conditions
+                            </Text>
+                            <Text style={styles.countHint}>{healthDiseases.length}</Text>
+                        </View>
+                        <ConditionGrid items={visibleConditions} />
+                        {hiddenConditions > 0 || showAllConditions ? (
+                            <TouchableOpacity
+                                onPress={() => setShowAllConditions(v => !v)}
+                                style={styles.moreBtn}
+                                activeOpacity={0.8}
+                            >
+                                <Text style={styles.moreBtnText}>
+                                    {showAllConditions
+                                        ? 'Show less'
+                                        : `Show ${hiddenConditions} more`}
+                                </Text>
+                            </TouchableOpacity>
+                        ) : null}
+                    </View>
+                ) : null}
+
                 {/* Availability banner */}
                 {(hasAvailability || slotsCount > 0 || earliestDate) && (
                     <View
@@ -894,37 +926,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
                     </View>
                 ) : null}
 
-                {healthDiseases.length > 0 ? (
-                    <View style={styles.card}>
-                        <View style={styles.sectionTitleRow}>
-                            <View style={[styles.sectionIcon, { backgroundColor: '#EAF8F4' }]}>
-                                <TablerIcon
-                                    name="heart-handshake"
-                                    size={14}
-                                    color={Colors.primaryColor}
-                                />
-                            </View>
-                            <Text style={styles.sectionHeaderInline}>
-                                Treats conditions
-                            </Text>
-                            <Text style={styles.countHint}>{healthDiseases.length}</Text>
-                        </View>
-                        <ConditionGrid items={visibleConditions} />
-                        {hiddenConditions > 0 || showAllConditions ? (
-                            <TouchableOpacity
-                                onPress={() => setShowAllConditions(v => !v)}
-                                style={styles.moreBtn}
-                                activeOpacity={0.8}
-                            >
-                                <Text style={styles.moreBtnText}>
-                                    {showAllConditions
-                                        ? 'Show less'
-                                        : `Show ${hiddenConditions} more`}
-                                </Text>
-                            </TouchableOpacity>
-                        ) : null}
-                    </View>
-                ) : null}
+                
 
                 {socialAccounts.length > 0 ? (
                 <View style={styles.card}>
