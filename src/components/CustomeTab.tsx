@@ -98,8 +98,7 @@ const CustomeTab = (props: any) => {
       style={[styles.wrapper, { paddingBottom: bottomPad }]}
       pointerEvents="box-none"
     >
-      {/* Only cover the safe-area strip under the pill — not a tall empty band */}
-      <View style={[styles.backdrop, { height: bottomPad + 8 }]} />
+      <View style={styles.backdrop} />
 
       <View style={styles.row}>
         <View style={styles.barWrap}>
@@ -145,17 +144,15 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: -8,
+    bottom: 0,
     zIndex: 100,
     elevation: 16,
     paddingHorizontal: 10,
+    backgroundColor: Colors.background,
   },
   backdrop: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    //  backgroundColor: '#868633',
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: Colors.background,
   },
   row: {
     flexDirection: 'row',

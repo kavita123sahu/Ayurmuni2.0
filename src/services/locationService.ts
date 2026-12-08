@@ -1,9 +1,12 @@
 import { Alert, Linking, PermissionsAndroid, Platform } from 'react-native';
 import Geolocation from '@react-native-community/geolocation';
+import { GOOGLE_MAPS_API_KEY } from '../config/Key';
 import {
-  GOOGLE_MAPS_API_KEY,
-  GOOGLE_PLACES_API_KEY,
-} from '../config/Key';
+  composeStreetLine,
+  isIndianPincodeShape,
+  pincodeMatchesResult,
+  withBuildingNumber,
+} from '../utils/addressLines';
 
 export type Coordinates = {
   latitude: number;
@@ -31,17 +34,8 @@ export type PlaceSuggestion = {
   secondary_text: string;
 };
 
-// Geocode / GPS address: maps key only (first key)
-const GOOGLE_GEOCODE_KEYS = [GOOGLE_MAPS_API_KEY].filter(
-  (key, index, arr) => Boolean(key) && arr.indexOf(key) === index,
-);
-
-// Building / POI names need Places API — maps key first, places key fallback
-const GOOGLE_PLACES_KEYS = [GOOGLE_MAPS_API_KEY, GOOGLE_PLACES_API_KEY].filter(
-  (key, index, arr) => Boolean(key) && arr.indexOf(key) === index,
-);
-
-const GOOGLE_KEYS = GOOGLE_GEOCODE_KEYS;
+// One key for geocoding, nearby buildings, and place search.
+const GOOGLE_KEYS = [GOOGLE_MAPS_API_KEY].filter(Boolean);
 
 // Android: use Google Play Services fused provider (not coarse cell tower)
 Geolocation.setRNConfiguration({
@@ -283,15 +277,19 @@ export const getCurrentPosition = (
       watchId = Geolocation.watchPosition(
         position => {
           const next = readGeoPosition(position);
+          const coarse = next.accuracy == null || next.accuracy > 250;
           if (
-            !best ||
-            (next.accuracy != null &&
-              (best.accuracy == null || next.accuracy < best.accuracy))
+            !coarse &&
+            (!best ||
+              best.accuracy == null ||
+              (next.accuracy != null && next.accuracy < best.accuracy))
           ) {
             best = next;
+          } else if (!best) {
+            best = next;
           }
-          // Good enough for pinning a delivery address
-          if (next.accuracy != null && next.accuracy <= 75) {
+          // Stop only on a tight fix so a cell-tower blob cannot win
+          if (next.accuracy != null && next.accuracy <= 40) {
             finish(next);
           }
         },
@@ -307,14 +305,14 @@ export const getCurrentPosition = (
       return;
     }
 
-    // After 8s, keep the best reading; otherwise one-shot
+    // After 12s, keep the tightest reading; otherwise one-shot
     fallbackTimer = setTimeout(() => {
       if (best) {
         finish(best);
         return;
       }
       oneShot();
-    }, 8000);
+    }, 12000);
   });
 
 const scoreGeocodeResult = (result: any, pin?: Coordinates): number => {
@@ -401,24 +399,20 @@ const parseAddressComponents = (
   const zipcode = get('postal_code');
   const country = get('country');
 
-  // Building / POI first, then street, then sector — never only "Sector 99"
-  // when a more specific name exists in the formatted address head.
-  const street = [streetNumber, route].filter(Boolean).join(' ');
   const formattedHead = (formattedAddress.split(',')[0] || '').trim();
-  const addressLine1 =
-    premise ||
-    street ||
-    (formattedHead &&
-    !/^sector\b/i.test(formattedHead) &&
-    formattedHead.length > 2
+  const head =
+    formattedHead && !/^sector\b/i.test(formattedHead) && formattedHead.length > 2
       ? formattedHead
-      : '') ||
-    sublocality ||
-    formattedHead ||
-    '';
+      : '';
+  const addressLine1 = composeStreetLine(
+    streetNumber,
+    premise,
+    route,
+    head || sublocality || formattedHead,
+  );
 
-  const line2Parts = [street && premise ? street : '', sublocality].filter(
-    p => p && p !== addressLine1,
+  const line2Parts = [premise ? route : '', sublocality].filter(
+    p => p && p !== addressLine1 && !addressLine1.includes(p),
   );
 
   return {
@@ -483,45 +477,85 @@ const pickClosestPlaceName = (
 /**
  * Nearest named place (building / clinic / shop) at the pin.
  * Reverse geocode alone often only returns "Sector 99".
- * Uses Places keys (maps first, then placesApiKey) so building names resolve.
+ * Uses the single maps key so building names resolve.
  */
+const placesHeaders = (fieldMask: string) => ({
+  'Content-Type': 'application/json',
+  'X-Goog-Api-Key': GOOGLE_MAPS_API_KEY,
+  'X-Goog-FieldMask': fieldMask,
+});
+
+const mapNewAddressComponents = (components: any[] = []) =>
+  components.map(component => ({
+    long_name: component.longText || component.shortText || '',
+    short_name: component.shortText || component.longText || '',
+    types: component.types || [],
+  }));
+
+const streetNumberFromComponents = (components: any[] = []) =>
+  String(
+    components.find(component => component.types?.includes('street_number'))
+      ?.long_name || '',
+  ).trim();
+
+/** Closest building via Places API (New). The legacy nearby search is disabled on this key. */
 const fetchNearestPlaceName = async (
   coords: Coordinates,
   signal?: AbortSignal,
-): Promise<string | null> => {
-  const queries = [
-    // Closest place of any type
-    (key: string) =>
-      `https://maps.googleapis.com/maps/api/place/nearbysearch/json` +
-      `?location=${coords.latitude},${coords.longitude}` +
-      `&rankby=distance&key=${key}`,
-    // Establishments / businesses within 100m (e.g. Opus Medi)
-    (key: string) =>
-      `https://maps.googleapis.com/maps/api/place/nearbysearch/json` +
-      `?location=${coords.latitude},${coords.longitude}` +
-      `&radius=100&type=establishment&key=${key}`,
-  ];
-
-  for (const buildUrl of queries) {
-    try {
-      const { data } = await tryGoogleRequest(
-        buildUrl,
-        GOOGLE_PLACES_KEYS,
+): Promise<{ name: string; streetNumber: string } | null> => {
+  if (!GOOGLE_MAPS_API_KEY) return null;
+  try {
+    const response = await fetch(
+      'https://places.googleapis.com/v1/places:searchNearby',
+      {
+        method: 'POST',
         signal,
-      );
-      if (data.status && data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
-        console.log('NEARBY_STATUS', data.status, data.error_message);
-        continue;
-      }
-      const places = Array.isArray(data?.results) ? data.results : [];
-      const name = pickClosestPlaceName(places, coords, 120);
-      if (name) return name;
-    } catch (e) {
-      if (isAbortError(e) || signal?.aborted) throw e;
-      console.log('NEAREST_PLACE_LOOKUP_FAILED', e);
-    }
+        headers: placesHeaders(
+          'places.displayName,places.location,places.addressComponents',
+        ),
+        body: JSON.stringify({
+          maxResultCount: 8,
+          rankPreference: 'DISTANCE',
+          locationRestriction: {
+            circle: {
+              center: {
+                latitude: coords.latitude,
+                longitude: coords.longitude,
+              },
+              radius: 120,
+            },
+          },
+        }),
+      },
+    );
+    const data = await response.json();
+    const places = (Array.isArray(data?.places) ? data.places : []).map(
+      (place: any) => ({
+        name: place?.displayName?.text,
+        types: (place?.addressComponents || []).flatMap(
+          (component: any) => component.types || [],
+        ),
+        geometry: {
+          location: {
+            lat: place?.location?.latitude,
+            lng: place?.location?.longitude,
+          },
+        },
+        address_components: mapNewAddressComponents(place?.addressComponents),
+      }),
+    );
+    const name = pickClosestPlaceName(places, coords, 120);
+    if (!name) return null;
+    const match = places.find(place => place.name === name);
+    return {
+      name,
+      streetNumber: streetNumberFromComponents(match?.address_components),
+    };
+  } catch (error) {
+    if (isAbortError(error) || signal?.aborted) throw error;
+    console.log('NEAREST_PLACE_LOOKUP_FAILED', error);
+    return null;
   }
-  return null;
 };
 
 /** Prefer a geocode result whose formatted head is a building, not only Sector N. */
@@ -580,13 +614,19 @@ const attachNearestPlace = async (
     (abortErr as any).name = 'AbortError';
     throw abortErr;
   }
+  const nearest = await fetchNearestPlaceName(coords, signal);
   const placeName =
-    (await fetchNearestPlaceName(coords, signal)) ||
+    nearest?.name ||
     (geocodeHint && !isSectorOnlyLabel(geocodeHint) ? geocodeHint : null);
 
   if (!placeName) return address;
 
   const line1 = address.address_line_1 || '';
+  const houseNumber =
+    nearest?.streetNumber ||
+    (line1.match(/^(\d+[A-Za-z]?(?:[/-]\d+)?)/) || [])[1] ||
+    '';
+  const numberedPlace = withBuildingNumber(placeName, houseNumber);
   const alreadyHas =
     line1.toLowerCase().includes(placeName.toLowerCase()) ||
     placeName.toLowerCase().includes(line1.toLowerCase());
@@ -600,12 +640,12 @@ const attachNearestPlace = async (
 
   return {
     ...address,
-    address_line_1: placeName,
+    address_line_1: numberedPlace,
     address_line_2: [line1, sectorBits]
       .filter(Boolean)
-      .filter((v, i, arr) => arr.indexOf(v) === i && v !== placeName)
+      .filter((v, i, arr) => arr.indexOf(v) === i && v !== numberedPlace && !numberedPlace.includes(v))
       .join(', '),
-    formatted_address: [placeName, address.formatted_address]
+    formatted_address: [numberedPlace, address.formatted_address]
       .filter(Boolean)
       .join(', '),
     latitude: coords.latitude,
@@ -653,18 +693,19 @@ const reverseGeocodeNominatim = async (
     addr.tourism ||
     addr.healthcare ||
     '';
-  const street = [addr.house_number, addr.road].filter(Boolean).join(' ');
-  const line1 =
-    building ||
-    street ||
+  const line1 = composeStreetLine(
+    addr.house_number || '',
+    building,
+    addr.road || '',
     addr.neighbourhood ||
-    addr.suburb ||
-    data.display_name?.split(',')[0] ||
-    '';
+      addr.suburb ||
+      data.display_name?.split(',')[0] ||
+      '',
+  );
 
   return {
     address_line_1: line1,
-    address_line_2: [street && building ? street : '', addr.suburb]
+    address_line_2: [building && addr.road ? addr.road : '', addr.suburb]
       .filter(Boolean)
       .join(', '),
     city,
@@ -675,6 +716,26 @@ const reverseGeocodeNominatim = async (
     latitude: coords.latitude,
     longitude: coords.longitude,
   };
+};
+
+const nearestStreetNumber = (results: any[], coords: Coordinates): string => {
+  let best = '';
+  let bestDist = Infinity;
+  for (const result of results) {
+    const loc = result?.geometry?.location;
+    const number = (result?.address_components || []).find((c: any) =>
+      c.types?.includes('street_number'),
+    )?.long_name;
+    if (!loc || !number) continue;
+    const dist = haversineMeters(coords, {
+      latitude: loc.lat,
+      longitude: loc.lng,
+    });
+    if (dist > 80 || dist >= bestDist) continue;
+    bestDist = dist;
+    best = String(number).trim();
+  }
+  return best;
 };
 
 export const reverseGeocode = async (
@@ -704,6 +765,13 @@ export const reverseGeocode = async (
       result.formatted_address,
       coords,
     );
+    const houseNumber = nearestStreetNumber(results, coords);
+    if (houseNumber) {
+      parsed.address_line_1 = withBuildingNumber(
+        parsed.address_line_1,
+        houseNumber,
+      );
+    }
     const geocodeBuilding = extractBuildingFromGeocodeResults(results, coords);
     // Nearby Places fills building names (e.g. Opus Medi) geocode often misses
     return attachNearestPlace(parsed, coords, geocodeBuilding, signal);
@@ -721,7 +789,7 @@ export const geocodePincode = async (
   pincode: string,
 ): Promise<ParsedAddress | null> => {
   const cleaned = pincode.replace(/[^0-9]/g, '');
-  if (cleaned.length < 6) return null;
+  if (!isIndianPincodeShape(cleaned)) return null;
 
   try {
     const { data } = await tryGoogleRequest(
@@ -736,11 +804,15 @@ export const geocodePincode = async (
     const result = pickBestGeocodeResult(data.results);
 
     const { lat, lng } = result.geometry.location;
-    return parseAddressComponents(
+    const parsed = parseAddressComponents(
       result.address_components,
       result.formatted_address,
       { latitude: lat, longitude: lng },
     );
+    if (!pincodeMatchesResult(cleaned, parsed.zipcode) || (!parsed.city && !parsed.state)) {
+      return geocodePincodeNominatim(cleaned);
+    }
+    return { ...parsed, zipcode: cleaned };
   } catch {
     return geocodePincodeNominatim(cleaned);
   }
@@ -768,6 +840,10 @@ const geocodePincodeNominatim = async (
 
     const item = data[0];
     const addr = item.address || {};
+    const returnedPin = String(addr.postcode || '').replace(/\D/g, '');
+    if (!pincodeMatchesResult(pincode, returnedPin)) {
+      return null;
+    }
     const city =
       addr.city ||
       addr.town ||
@@ -836,50 +912,71 @@ export const enrichAddressWithPincode = async (
 export const searchPlaces = async (
   query: string,
 ): Promise<PlaceSuggestion[]> => {
-  if (!query.trim()) return [];
+  if (!query.trim() || !GOOGLE_MAPS_API_KEY) return [];
 
-  const { data } = await tryGoogleRequest(
-    key =>
-      `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(query)}&components=country:in&key=${key}`,
-    GOOGLE_PLACES_KEYS,
+  const response = await fetch(
+    'https://places.googleapis.com/v1/places:autocomplete',
+    {
+      method: 'POST',
+      headers: placesHeaders(
+        'suggestions.placePrediction.placeId,suggestions.placePrediction.text,suggestions.placePrediction.structuredFormat',
+      ),
+      body: JSON.stringify({
+        input: query.trim(),
+        includedRegionCodes: ['in'],
+      }),
+    },
   );
-
-  if (data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
-    throw new Error(getGoogleApiSetupHint(data.status, data.error_message));
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.error?.message || 'Place search is unavailable.');
   }
 
-  return (data.predictions || []).map((p: any) => ({
-    place_id: p.place_id,
-    description: p.description,
-    main_text: p.structured_formatting?.main_text || p.description,
-    secondary_text: p.structured_formatting?.secondary_text || '',
-  }));
+  return (data.suggestions || [])
+    .map((suggestion: any) => suggestion.placePrediction)
+    .filter(Boolean)
+    .map((prediction: any) => ({
+      place_id: prediction.placeId,
+      description: prediction.text?.text || '',
+      main_text:
+        prediction.structuredFormat?.mainText?.text ||
+        prediction.text?.text ||
+        '',
+      secondary_text: prediction.structuredFormat?.secondaryText?.text || '',
+    }));
 };
 
 export const getPlaceDetails = async (
   placeId: string,
 ): Promise<ParsedAddress> => {
-  const { data } = await tryGoogleRequest(
-    key =>
-      `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=address_component,formatted_address,geometry,name&key=${key}`,
-    GOOGLE_PLACES_KEYS,
+  const response = await fetch(
+    `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`,
+    {
+      headers: placesHeaders(
+        'displayName,formattedAddress,location,addressComponents',
+      ),
+    },
   );
-
-  if (data.status !== 'OK' || !data.result) {
-    throw new Error(getGoogleApiSetupHint(data.status, data.error_message));
+  const result = await response.json();
+  if (!response.ok || !result?.location) {
+    throw new Error(result?.error?.message || 'Could not load this place.');
   }
 
-  const { lat, lng } = data.result.geometry.location;
+  const lat = result.location.latitude;
+  const lng = result.location.longitude;
   const parsed = parseAddressComponents(
-    data.result.address_components,
-    data.result.formatted_address,
+    mapNewAddressComponents(result.addressComponents),
+    result.formattedAddress || '',
     { latitude: lat, longitude: lng },
   );
-  const placeName = String(data.result.name || '').trim();
+  const placeName = String(result.displayName?.text || '').trim();
+  const houseNumber = streetNumberFromComponents(
+    mapNewAddressComponents(result.addressComponents),
+  );
   if (placeName && !isSectorOnlyLabel(placeName)) {
     return {
       ...parsed,
-      address_line_1: placeName,
+      address_line_1: withBuildingNumber(placeName, houseNumber),
       address_line_2: [parsed.address_line_1, parsed.address_line_2]
         .filter(Boolean)
         .filter(v => v !== placeName)

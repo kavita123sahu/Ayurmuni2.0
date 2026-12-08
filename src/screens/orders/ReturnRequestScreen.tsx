@@ -9,10 +9,10 @@ import {
   Image,
   ActivityIndicator,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
   StatusBar,
   Alert,
-  findNodeHandle,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { launchCamera, launchImageLibrary, Asset } from 'react-native-image-picker';
@@ -115,28 +115,52 @@ const ReturnRequestScreen = ({ route, navigation }: any) => {
   const [reasonOptions, setReasonOptions] = useState(RETURN_REASONS);
   const requestRef = useRef(0);
   const selectionTouchedRef = useRef(false);
+  const fieldRefs = useRef<Record<string, View | null>>({});
+  const contentRef = useRef<View>(null);
+  const focusedFieldRef = useRef<string | null>(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-  /** Scroll the focused TextInput into view above the sticky footer / keyboard. */
-  const scrollFieldIntoView = useCallback(
-    (e: { nativeEvent?: { target?: unknown } }) => {
-      const target = e?.nativeEvent?.target;
-      const responder = scrollRef.current as any;
-      if (!target || !responder?.getScrollResponder) return;
-      const scrollResponder = responder.getScrollResponder?.();
-      if (!scrollResponder?.scrollResponderScrollNativeHandleToKeyboard) return;
-      const node = findNodeHandle(target as any);
-      if (!node) return;
-      // Delay so KeyboardAvoidingView has resized before we measure.
-      setTimeout(() => {
-        scrollResponder.scrollResponderScrollNativeHandleToKeyboard(
-          node,
-          SCROLL_FOOTER_GAP + Math.max(insets.bottom, 12),
-          true,
-        );
-      }, Platform.OS === 'ios' ? 80 : 250);
-    },
-    [insets.bottom],
-  );
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, event => {
+      setKeyboardHeight(event.endCoordinates?.height || 0);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  /** Keep the focused field above the keyboard without reloading the form. */
+  const scrollFieldIntoView = useCallback((fieldKey: string) => {
+    focusedFieldRef.current = fieldKey;
+    const run = () => {
+      const field = fieldRefs.current[fieldKey];
+      const content = contentRef.current;
+      if (!field || !content || typeof field.measureLayout !== 'function') {
+        scrollRef.current?.scrollToEnd({ animated: true });
+        return;
+      }
+      field.measureLayout(
+        content,
+        (_x, y) => {
+          scrollRef.current?.scrollTo({
+            y: Math.max(0, y - 16),
+            animated: true,
+          });
+        },
+        () => scrollRef.current?.scrollToEnd({ animated: true }),
+      );
+    };
+    setTimeout(run, Platform.OS === 'ios' ? 80 : 160);
+  }, []);
+
+  useEffect(() => {
+    if (!keyboardHeight || !focusedFieldRef.current) return;
+    scrollFieldIntoView(focusedFieldRef.current);
+  }, [keyboardHeight, scrollFieldIntoView]);
 
   const loadEligibility = useCallback(
     async (code?: string) => {
@@ -468,8 +492,17 @@ const ReturnRequestScreen = ({ route, navigation }: any) => {
     error: string,
     props: Partial<React.ComponentProps<typeof TextInput>> = {},
   ) => (
-    <View style={styles.fieldWrap}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+    <View
+      ref={node => {
+        fieldRefs.current[label] = node;
+      }}
+      style={styles.fieldWrap}
+      collapsable={false}
+    >
+      <Text style={styles.fieldLabel}>
+        {label}
+        <Text style={styles.requiredMark}> *</Text>
+      </Text>
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -478,7 +511,7 @@ const ReturnRequestScreen = ({ route, navigation }: any) => {
         {...props}
         onFocus={e => {
           props.onFocus?.(e);
-          scrollFieldIntoView(e);
+          scrollFieldIntoView(label);
         }}
       />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -492,23 +525,28 @@ const ReturnRequestScreen = ({ route, navigation }: any) => {
 
       <KeyboardAvoidingView
         style={styles.flex1}
-        // Android already resizes via windowSoftInputMode="adjustResize".
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 8 : 0}
       >
         <ScrollView
           ref={scrollRef}
           style={styles.scrollView}
           contentContainerStyle={[
             styles.scroll,
-            { paddingBottom: SCROLL_FOOTER_GAP + Math.max(insets.bottom, 12) },
+            {
+              paddingBottom:
+                SCROLL_FOOTER_GAP +
+                Math.max(insets.bottom, 12) +
+                keyboardHeight,
+            },
           ]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="none"
           showsVerticalScrollIndicator={false}
           nestedScrollEnabled
-          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+          automaticallyAdjustKeyboardInsets={false}
         >
+          <View ref={contentRef} collapsable={false}>
           <View style={styles.orderStrip}>
             <TablerIcon name="receipt" size={16} color={Colors.primaryColor} />
             <View style={styles.flex1}>
@@ -555,6 +593,12 @@ const ReturnRequestScreen = ({ route, navigation }: any) => {
               );
             })}
             {reasonCode ? (
+              <View
+                ref={node => {
+                  fieldRefs.current.reason = node;
+                }}
+                collapsable={false}
+              >
               <TextInput
                 value={reasonText}
                 onChangeText={setReasonText}
@@ -563,9 +607,10 @@ const ReturnRequestScreen = ({ route, navigation }: any) => {
                 multiline
                 maxLength={300}
                 textAlignVertical="top"
-                onFocus={scrollFieldIntoView}
+                onFocus={() => scrollFieldIntoView('reason')}
                 style={[styles.input, styles.textArea, !!err('reason') && styles.inputError]}
               />
+              </View>
             ) : null}
             {err('reason') ? <Text style={styles.errorText}>{err('reason')}</Text> : null}
           </View>
@@ -708,9 +753,16 @@ const ReturnRequestScreen = ({ route, navigation }: any) => {
               After approval we'll schedule a pickup. Keep the items in their original packaging.
             </Text>
           </View>
+          </View>
         </ScrollView>
 
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View
+          style={[
+            styles.footer,
+            { paddingBottom: Math.max(insets.bottom, 12) },
+            keyboardHeight > 0 && styles.footerHidden,
+          ]}
+        >
           <View style={styles.flex1}>
             <Text style={styles.footerLabel}>
               {selectedIds.length
@@ -937,16 +989,19 @@ const styles = StyleSheet.create({
 
   fieldWrap: { gap: 4 },
   fieldLabel: { fontSize: 11.5, color: '#475569', fontFamily: Fonts.PoppinsMedium },
+  requiredMark: { color: '#EF4444', fontFamily: Fonts.PoppinsSemiBold },
   input: {
     borderWidth: 1,
     borderColor: '#E2E8F0',
     borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: Platform.OS === 'ios' ? 11 : 8,
-    fontSize: 13,
+    minHeight: 48,
+    paddingVertical: 12,
+    fontSize: 14,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsRegular,
     backgroundColor: '#FFFFFF',
+    textAlignVertical: 'center',
   },
   inputError: { borderColor: '#F87171' },
   textArea: { minHeight: 72, marginTop: 4 },
@@ -993,6 +1048,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: '#E8EEF0',
+  },
+  footerHidden: {
+    display: 'none',
   },
   footerLabel: { fontSize: 11.5, color: '#64748B', fontFamily: Fonts.PoppinsMedium },
   footerAmount: { fontSize: 14, color: '#0F172A', fontFamily: Fonts.PoppinsSemiBold },

@@ -65,6 +65,8 @@ const VerifyPresciption = (props: any) => {
   );
 
   const rotateAnim = useRef(new Animated.Value(0)).current;
+  const scrollRef = useRef<ScrollView>(null);
+  const notesOffset = useRef(0);
 
   const rotate = rotateAnim.interpolate({
     inputRange: [0, 1],
@@ -308,9 +310,10 @@ const VerifyPresciption = (props: any) => {
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 24}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 72 : 24}
       >
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustContentInsets={false}
@@ -450,7 +453,12 @@ const VerifyPresciption = (props: any) => {
         {!requestId ? (
           <>
             <Text style={styles.sectionTitle}>Notes for pharmacist</Text>
-            <View style={styles.inputBox}>
+            <View
+              style={styles.inputBox}
+              onLayout={event => {
+                notesOffset.current = event.nativeEvent.layout.y;
+              }}
+            >
               <TextInput
                 value={notes}
                 onChangeText={setNotes}
@@ -459,6 +467,14 @@ const VerifyPresciption = (props: any) => {
                 style={styles.notesInput}
                 multiline
                 textAlignVertical="top"
+                onFocus={() => {
+                  setTimeout(() => {
+                    scrollRef.current?.scrollTo({
+                      y: Math.max(notesOffset.current - 16, 0),
+                      animated: true,
+                    });
+                  }, 120);
+                }}
               />
             </View>
 

@@ -52,8 +52,8 @@ const userSignature = (profile: any) => {
     if (!profile) return '';
     const diseases = Array.isArray(profile.health_diseases)
         ? profile.health_diseases
-              .map((item: any) => item?.id ?? item?.name ?? item)
-              .join(',')
+            .map((item: any) => item?.id ?? item?.name ?? item)
+            .join(',')
         : '';
     return [
         profile.id ?? profile.customer_id ?? '',
@@ -85,7 +85,6 @@ const accountMenu: MenuEntry[] = [
 const preferenceMenu: MenuEntry[] = [
     { id: 11, title: 'Payments', icon: 'credit-card' },
     { id: 12, title: 'Settings', icon: 'settings' },
-    { id: 13, title: 'Privacy Center', icon: 'shield' },
     { id: 14, title: 'Need help?', icon: 'help' },
 ];
 
@@ -309,9 +308,9 @@ const ProfilePage = ({ navigation }: any) => {
                 case 'Settings':
                     openScreen('Settings');
                     break;
-                case 'Privacy Center':
-                    openScreen('PrivacyCenter');
-                    break;
+                // case 'Privacy Center':
+                //     openScreen('PrivacyCenter');
+                //     break;
                 case 'Feedback & Information':
                     openScreen('FeedbackInformation');
                     break;
@@ -480,7 +479,7 @@ const ProfilePage = ({ navigation }: any) => {
                                         style={[
                                             styles.guestStepRow,
                                             index < unlockSteps.length - 1 &&
-                                                styles.guestStepDivider,
+                                            styles.guestStepDivider,
                                         ]}
                                     >
                                         <View style={styles.guestStepIcon}>

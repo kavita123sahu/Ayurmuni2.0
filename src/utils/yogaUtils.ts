@@ -51,6 +51,18 @@ export const resolveYogaThumbnailUri = (item?: any): string => {
   return '';
 };
 
+/** Hide a second label when the API repeats the session title as the description. */
+export const yogaCardSubtitle = (
+  title?: string | null,
+  description?: string | null,
+): string => {
+  const head = String(title || '').trim();
+  const body = String(description || '').trim();
+  if (!body) return '';
+  if (head && body.toLowerCase() === head.toLowerCase()) return '';
+  return body;
+};
+
 export const mapYogaSessionForList = (item: any) => {
   if (!item || typeof item !== 'object') return null;
   const id = item.id ?? item.session_id;

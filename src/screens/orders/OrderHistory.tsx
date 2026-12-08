@@ -677,6 +677,7 @@ const OrderHistory = (props: any) => {
               amount={item.amount}
               image={item.image}
               moreCount={item.moreCount}
+              medicineNames={item.medicineNames}
               onPress={() =>
                 props.navigation.navigate('OrderDetailsScreen', {
                   order: item.raw,

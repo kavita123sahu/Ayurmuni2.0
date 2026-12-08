@@ -17,6 +17,7 @@ import { Colors } from '../../common/Colors';
 import AppHeader from '../../components/AppHeader';
 import TablerIcon, { TablerIconName } from '../../components/TablerIcon';
 import { RupeeAmount } from '../../utils/currencyUtils';
+import { formatClockTime } from '../../utils/appointmentUtils';
 import { useMyPackages } from '../../hooks/usePackagePlans';
 import { useDebounce } from '../../hooks/useDebaunce';
 import {
@@ -63,7 +64,7 @@ const formatTime = (value: string | null) => {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+  return formatClockTime(date);
 };
 
 /** Calendar-day remaining from backend `expires_at` (avoids Math.ceil → 91 for a 90-day plan). */

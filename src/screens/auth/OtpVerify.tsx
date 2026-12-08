@@ -127,6 +127,7 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
   const otpInputRefs = useRef<(TextInput | null)[]>([]);
   const phoneNumber = props.route?.params?.phone;
   const NEW_CUSTOMER = props.route?.params?.customer;
+  const accountDeleted = Boolean(props.route?.params?.accountDeleted);
 
   const recordPolicyAcceptance = async () => {
     try {
@@ -172,7 +173,12 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
 
   useFocusEffect(
     useCallback(() => {
-      const onBackPress = () => true;
+      const onBackPress = () => {
+        if (props.navigation?.canGoBack?.()) {
+          props.navigation.goBack();
+        }
+        return true;
+      };
       const subscription = BackHandler.addEventListener(
         'hardwareBackPress',
         onBackPress,
@@ -667,10 +673,9 @@ if (!isNotificationEnabled) {
       /**
        * 1️⃣ Existing Login API
        */
-      const response: any =
-        await _AUTH_SERVICE.verify_otp_login(
-          send_data,
-        );
+      const response: any = accountDeleted
+        ? await _PROFILE_SERVICES.recoverAccount(send_data)
+        : await _AUTH_SERVICE.verify_otp_login(send_data);
 
       console.log(
         'LOGIN API RESPONSE:',
@@ -720,6 +725,10 @@ if (!isNotificationEnabled) {
           '_REFRESH_TOKEN',
           response?.data?.refresh,
         );
+
+        if (accountDeleted) {
+          await Utils.removeData('_DELETED_ACCOUNT_HOLD');
+        }
 
         if (userId) {
           // Push setup can wait on an APNs token that never arrives
@@ -908,7 +917,8 @@ if (!isNotificationEnabled) {
   };
 
   const otpComplete = otp.join('').length === OTP_LEN;
-  const onVerify = NEW_CUSTOMER ? LoginVerfiyOTP : handleVerifyOTP;
+  const onVerify =
+    accountDeleted || NEW_CUSTOMER ? LoginVerfiyOTP : handleVerifyOTP;
 
   return (
     <View style={styles.container}>
@@ -947,6 +957,15 @@ if (!isNotificationEnabled) {
               style={StyleSheet.absoluteFillObject}
               pointerEvents="none"
             />
+
+            <TouchableOpacity
+              style={[styles.backBtn, { top: Math.max(insets.top, 10) + 8 }]}
+              onPress={changeMobileNumber}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel="Go back"
+            >
+              <AntDesign name="arrow-left" size={18} color="#FFFFFF" />
+            </TouchableOpacity>
 
             <View
               style={[styles.logoBadge, { top: Math.max(insets.top, 10) + 6 }]}
@@ -1125,6 +1144,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#1A4A40',
   },
 
+  backBtn: {
+    position: 'absolute',
+    left: 16,
+    zIndex: 12,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(15, 61, 52, 0.45)',
+  },
   logoBadge: {
     position: 'absolute',
     left: 0,

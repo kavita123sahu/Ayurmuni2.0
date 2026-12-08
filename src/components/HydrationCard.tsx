@@ -71,7 +71,7 @@ const HydrationCard = ({
 
         <View style={[styles.action, goalReached && styles.actionDone]}>
           <Text style={[styles.actionText, goalReached && styles.actionTextDone]}>
-            {goalReached ? 'Done' : 'Log'}
+            {goalReached ? 'Goal done' : 'Log water'}
           </Text>
         </View>
       </TouchableOpacity>

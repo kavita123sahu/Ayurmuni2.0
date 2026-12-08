@@ -103,7 +103,6 @@ const WelcomeScreen = ({ navigation }: any) => {
   const [index, setIndex] = useState(0);
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
-  const [videoKey, setVideoKey] = useState(0);
 
   const fadeIn = useRef(new Animated.Value(0)).current;
   const rise = useRef(new Animated.Value(24)).current;
@@ -156,13 +155,9 @@ const WelcomeScreen = ({ navigation }: any) => {
 
   const goTo = useCallback((next: number) => {
     const clamped = ((next % STORIES.length) + STORIES.length) % STORIES.length;
-    if (clamped === videoIndex) {
-      setVideoReady(false);
-      setVideoKey(k => k + 1);
-    }
     listRef.current?.scrollToIndex({ index: clamped, animated: true });
     setIndex(clamped);
-  }, [videoIndex]);
+  }, []);
 
   // Auto-scroll images only — never skip the video before it finishes
   useEffect(() => {
@@ -180,10 +175,6 @@ const WelcomeScreen = ({ navigation }: any) => {
     autoTimer.current = setInterval(() => {
       setIndex(prev => {
         const next = (prev + 1) % STORIES.length;
-        if (next === videoIndex) {
-          setVideoReady(false);
-          setVideoKey(k => k + 1);
-        }
         listRef.current?.scrollToIndex({ index: next, animated: true });
         return next;
       });
@@ -196,6 +187,12 @@ const WelcomeScreen = ({ navigation }: any) => {
       }
     };
   }, [index, videoFailed, videoIndex]);
+
+  useEffect(() => {
+    if (index !== videoIndex || videoFailed || videoReady) return;
+    const timer = setTimeout(() => setVideoFailed(true), 4000);
+    return () => clearTimeout(timer);
+  }, [index, videoFailed, videoIndex, videoReady]);
 
   const onVideoEnd = useCallback(() => {
     if (indexRef.current !== videoIndex) {
@@ -210,10 +207,6 @@ const WelcomeScreen = ({ navigation }: any) => {
     const x = e.nativeEvent.contentOffset.x;
     const next = Math.round(x / SW);
     if (next !== index && next >= 0 && next < STORIES.length) {
-      if (next === videoIndex && index !== videoIndex) {
-        setVideoReady(false);
-        setVideoKey(k => k + 1);
-      }
       setIndex(next);
     }
   };
@@ -247,11 +240,12 @@ const WelcomeScreen = ({ navigation }: any) => {
     <View style={[styles.slide, { width: SW, height: SH, backgroundColor: '#04201A' }]}>
       {item.kind === 'video' && !videoFailed ? (
         <>
-          {!videoReady && (
-            <View style={[styles.slideMedia, { width: SW, height: SH, backgroundColor: '#04201A' }]} />
-          )}
+          <Image
+            source={Images.journeyConsult}
+            style={[styles.slideMedia, { width: SW, height: SH }]}
+            resizeMode="cover"
+          />
           <Video
-            key={`welcome-video-${videoKey}`}
             source={Videos.welcome}
             style={[styles.slideMedia, { width: SW, height: SH, opacity: videoReady ? 1 : 0 }]}
             resizeMode="cover"
@@ -260,10 +254,11 @@ const WelcomeScreen = ({ navigation }: any) => {
             paused={index !== videoIndex}
             playInBackground={false}
             playWhenInactive={false}
-            ignoreSilentSwitch="obey"
+            ignoreSilentSwitch="ignore"
             controls={false}
             disableFocus
             shutterColor="transparent"
+            onLoad={() => setVideoReady(true)}
             onReadyForDisplay={() => setVideoReady(true)}
             onEnd={onVideoEnd}
             onError={() => setVideoFailed(true)}

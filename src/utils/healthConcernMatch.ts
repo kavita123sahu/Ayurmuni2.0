@@ -46,20 +46,30 @@ export const itemMatchesHealthConcern = (
   pushName(item?.disease_name);
   pushName(item?.health_disease_name);
 
+  const collectOne = (entry: any) => {
+    if (entry == null) return;
+    if (typeof entry === 'string' || typeof entry === 'number') {
+      pushId(entry);
+      pushName(entry);
+      return;
+    }
+    pushId(entry?.id);
+    pushId(entry?.health_category_id);
+    pushId(entry?.health_disease_id);
+    pushId(entry?.category_id);
+    pushId(entry?.disease_id);
+    pushName(entry?.name);
+    pushName(entry?.title);
+    pushName(entry?.health_category_name);
+    pushName(entry?.disease_name);
+  };
+
   const collect = (list: unknown) => {
-    if (!Array.isArray(list)) return;
-    list.forEach((entry: any) => {
-      if (typeof entry === 'string' || typeof entry === 'number') {
-        pushId(entry);
-        pushName(entry);
-        return;
-      }
-      pushId(entry?.id);
-      pushId(entry?.health_category_id);
-      pushId(entry?.health_disease_id);
-      pushName(entry?.name);
-      pushName(entry?.title);
-    });
+    if (Array.isArray(list)) {
+      list.forEach(collectOne);
+      return;
+    }
+    if (list && typeof list === 'object') collectOne(list);
   };
 
   collect(item?.health_categories);

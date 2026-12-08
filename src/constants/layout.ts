@@ -59,8 +59,12 @@ export const HOME_STICKY_TOP_GAP = 8;
 export const HOME_HEADER_SEARCH_GAP = 8;
 /** Equal gap under header row / above categories */
 export const HOME_CATEGORY_GAP = 8;
-/** Blinkit-style category row (icon + label) */
-export const HOME_CATEGORY_ROW_HEIGHT = 58;
+/**
+ * Icon + label row. iPhone needs the full tile height reserved so the icons
+ * stay inside the header instead of painting over the brands underneath.
+ * Android already fits the shorter row.
+ */
+export const HOME_CATEGORY_ROW_HEIGHT = Platform.OS === 'ios' ? 78 : 58;
 /** Equal bottom padding under category row in header chrome */
 export const HOME_HEADER_BOTTOM_GAP = 8;
 

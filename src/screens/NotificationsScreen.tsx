@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
     View,
     Text,
@@ -14,6 +14,7 @@ import {
     ScrollView,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { Fonts } from '../common/Fonts';
 import AppHeader from '../components/AppHeader';
 import { useNotifications, NotificationItem } from '../hooks/useNotification';
@@ -30,6 +31,7 @@ import { getDetailBottomPadding } from '../constants/layout';
 import SectionHeader from '../components/SectionHeader';
 import { formatCancellationReasonLabel } from '../components/CancelAppointModal';
 import CommonModal from '../components/LogoutModal';
+import { notificationMatchesType } from '../utils/notificationFilters';
 
 const getNotificationImageSource = (image: unknown) => {
     if (!image) return null;
@@ -522,6 +524,17 @@ const NotificationsScreen = (props: any) => {
     const [selectedItem, setSelectedItem] = useState<NotificationItem | null>(null);
     const [modalVisible, setModalVisible] = useState(false);
     const [clearConfirmVisible, setClearConfirmVisible] = useState(false);
+    const skippedFirstFocus = useRef(false);
+
+    useFocusEffect(
+        useCallback(() => {
+            if (!skippedFirstFocus.current) {
+                skippedFirstFocus.current = true;
+                return;
+            }
+            refreshNotifications();
+        }, [refreshNotifications]),
+    );
 
     const openDetail = (item: NotificationItem) => {
         if (!item.isRead) {
@@ -725,11 +738,13 @@ const NotificationsScreen = (props: any) => {
                 title: section.title,
                 data: (notifications ?? []).filter(
                     (n: NotificationItem) =>
-                        n.section === section.key && n.title && n.description,
+                        n.section === section.key &&
+                        !!n.title &&
+                        notificationMatchesType(n, typeFilter),
                 ),
             }))
             .filter(section => section.data.length > 0);
-    }, [notifications]);
+    }, [notifications, typeFilter]);
 
     return (
         <SafeAreaView style={styles.container}>
@@ -764,6 +779,7 @@ const NotificationsScreen = (props: any) => {
 
             <SectionList
                 sections={sections}
+                extraData={`${filter}:${typeFilter}:${notifications.length}`}
                 keyExtractor={(item) => item.id.toString()}
                 renderItem={({ item }) => (
                     <NotificationCard

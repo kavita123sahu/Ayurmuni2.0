@@ -1,4 +1,5 @@
 import { pollOrderTracking } from "../services/OrderService";
+import { formatClockTime } from "./appointmentUtils";
 
 export type OrderTrackingStep = {
   key: string;
@@ -353,14 +354,12 @@ export const formatOrderDateTime = (value?: string | null) => {
   if (!value) return '—';
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString('en-IN', {
+  const datePart = parsed.toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
   });
+  return `${datePart}, ${formatClockTime(parsed)}`;
 };
 
 // ── Order refund progress (matches website) ─────────────────────────────────

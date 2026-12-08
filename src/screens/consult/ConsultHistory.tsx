@@ -41,6 +41,7 @@ import {
   resolveAppointmentLookupId,
 } from '../../utils/appointmentUtils';
 import { useDebounce } from '../../hooks/useDebaunce';
+import { isWithinConsultPeriod } from '../../utils/consultPeriod';
 import { getScreenPaddingH, SPACING } from '../../constants/responsive';
 
 type ActionKey =
@@ -178,6 +179,14 @@ const ConsultHistory = (props: any) => {
         });
     }, [history, debouncedSearch, searchText]);
 
+    const visibleHistory = useMemo(
+        () =>
+            filteredHistory.filter((item: any) =>
+                isWithinConsultPeriod(item, activeTab),
+            ),
+        [filteredHistory, activeTab],
+    );
+
     useEffect(() => {
         pageRef.current = 1;
         hasMoreRef.current = true;
@@ -266,7 +275,7 @@ const ConsultHistory = (props: any) => {
 
             {showSkeleton ? (
                 <AppointmentSkeletonList />
-            ) : filteredHistory?.length === 0 ? (
+            ) : visibleHistory?.length === 0 ? (
                 <EmptyState
                     title={history?.length === 0 ? 'No Appointments Yet' : 'Appointment Not Found'}
                     subtitle={
@@ -277,7 +286,7 @@ const ConsultHistory = (props: any) => {
                 />
             ) : (
                 <FlatList
-                    data={filteredHistory}
+                    data={visibleHistory}
                     renderItem={renderItem}
                     keyExtractor={(item, index) =>
                         String(
@@ -327,9 +336,9 @@ const styles = StyleSheet.create({
         paddingHorizontal: getScreenPaddingH(),
     },
     filtersBlock: {
-        marginTop: 2,
-        marginBottom: 4,
-        gap: 6,
+        marginTop: 8,
+        marginBottom: 10,
+        gap: 12,
     },
     tabs: {
         marginTop: 0,

@@ -305,7 +305,11 @@ export const useNotifications = () => {
             if (filter === "read") params.is_read = true;
             if (filter === "unread") params.is_read = false;
 
-            if (typeFilter !== "all") params.notification_type = typeFilter;
+            // Follow-ups are filtered on device. The API type key does not match
+            // every spelling, and sending it either returns every row or none.
+            if (typeFilter !== "all" && typeFilter !== "follow_up") {
+                params.notification_type = typeFilter;
+            }
 
             return params;
         },

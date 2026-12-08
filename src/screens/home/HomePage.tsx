@@ -58,6 +58,7 @@ import {
   RefreshControl,
   Modal,
   Image,
+  Platform,
 } from 'react-native';
 import * as _PROFILE_SERVICES from '../../services/ProfileServices';
 import { Colors } from '../../common/Colors';
@@ -87,6 +88,7 @@ import {
   HORIZONTAL_SCROLL_CONTENT,
 } from '../../constants/layout';
 import { useHomeData } from '../../hooks/UseHomeData';
+import { sortDoctorsByAvailability } from '../../utils/doctorUtils';
 import { HomeCategorySkeleton, HorizontalAppointmentSkeleton, TopDoctorsCardSkeleton, TopSellingListSkeleton } from '../../simmerScreen/ShimmerHook';
 import HomeJoinAppointmentsSection from '../../components/HomeJoinAppointmentsSection';
 import CategoryList from '../../components/CategoryList';
@@ -117,6 +119,11 @@ import { mapBrandItem } from '../../utils/orderUtils';
 import PackagePlansSection from '../../components/packages/PackagePlansSection';
 import PanchakarmaSection from '../../components/home/PanchakarmaSection';
 import OrangeLabHomeSection from '../../components/home/OrangeLabHomeSection';
+import {
+  isPrakritiAssessmentDone,
+  isVikritiAssessmentDone,
+  shouldPromptPrakritiAssessment,
+} from '../../utils/assessmentPrompt';
 
 let prakritiModalShownThisSession = false;
 let diseaseModalShownThisSession = false;
@@ -251,6 +258,15 @@ const HomePage: React.FC = (props: any) => {
   const hasHomeCategories =
     loadingCategories || (Array.isArray(categories) && categories.length > 0);
   const headerTotalHeight = getHomeHeaderTotalHeight(insets, hasHomeCategories);
+  const [iosHeaderHeight, setIosHeaderHeight] = useState(0);
+  const listTopInset =
+    Platform.OS === 'ios' && iosHeaderHeight > 0
+      ? iosHeaderHeight
+      : headerTotalHeight;
+  const suggestedDoctors = useMemo(
+    () => sortDoctorsByAvailability(Array.isArray(SuggestDoctor) ? SuggestDoctor : []),
+    [SuggestDoctor],
+  );
   const bottomPadding = getScreenBottomPadding(insets);
 
   useEffect(() => {
@@ -351,13 +367,19 @@ const HomePage: React.FC = (props: any) => {
       customerData?.user_id ||
       '',
     ).trim();
-    if (profileKey && profileKey !== lastAssessmentProfileKey) {
-      lastAssessmentProfileKey = profileKey;
+    if (
+      profileKey &&
+      lastAssessmentProfileKey &&
+      profileKey !== lastAssessmentProfileKey
+    ) {
       prakritiModalShownThisSession = false;
       diseaseModalShownThisSession = false;
       setShowPrakritiModal(false);
       setShowDiseaseModal(false);
       setActiveHomeModal('none');
+    }
+    if (profileKey) {
+      lastAssessmentProfileKey = profileKey;
     }
 
     if (activeHomeModal !== 'none') {
@@ -379,24 +401,19 @@ const HomePage: React.FC = (props: any) => {
       return;
     }
 
-    // 3rd modal: prakriti — only when progress is known and incomplete
-    const prakritiProgress = Number(customerData?.prakriti_progress);
-    const prakritiIncomplete =
-      Number.isFinite(prakritiProgress) && prakritiProgress < 100;
-    const prakritiComplete =
-      Number.isFinite(prakritiProgress) && prakritiProgress >= 100;
-    const vikritiProgress = Number(
-      customerData?.vikriti_progress ?? customerData?.medical_history_progress,
-    );
+    // 3rd modal: prakriti — only while it is still unfinished
     const assessmentsComplete =
-      prakritiComplete &&
-      (!Number.isFinite(vikritiProgress) || vikritiProgress >= 100);
+      isPrakritiAssessmentDone(customerData) &&
+      isVikritiAssessmentDone(customerData);
 
-    if (assessmentsComplete) {
+    if (assessmentsComplete || isPrakritiAssessmentDone(customerData)) {
       return;
     }
 
-    if (prakritiIncomplete && !prakritiModalShownThisSession) {
+    if (
+      shouldPromptPrakritiAssessment(customerData) &&
+      !prakritiModalShownThisSession
+    ) {
       prakritiModalShownThisSession = true;
       setActiveHomeModal('prakriti');
       setShowPrakritiModal(true);
@@ -486,7 +503,7 @@ const HomePage: React.FC = (props: any) => {
   }, [YogaSession?.length, dietProducts?.length]);
 
   return (
-    <SafeAreaView style={styles.container} edges={[]}>
+    <SafeAreaView style={styles.container} >
       <StatusBar
         backgroundColor={SCREEN_THEME.statusBarBackground}
         barStyle={SCREEN_THEME.statusBarStyle}
@@ -501,6 +518,14 @@ const HomePage: React.FC = (props: any) => {
           },
           headerShellAnimatedStyle,
         ]}
+        onLayout={
+          Platform.OS === 'ios'
+            ? event => {
+                const next = Math.round(event.nativeEvent.layout.height);
+                if (next > 0 && next !== iosHeaderHeight) setIosHeaderHeight(next);
+              }
+            : undefined
+        }
       >
 
         <Animated.View style={headerContentAnimatedStyle}>
@@ -555,11 +580,11 @@ const HomePage: React.FC = (props: any) => {
             onRefresh={onRefresh}
             tintColor={Colors.primaryColor}
             colors={[Colors.primaryColor]}
-            progressViewOffset={headerTotalHeight}
+            progressViewOffset={listTopInset}
           />
         }
         contentContainerStyle={{
-          paddingTop: headerTotalHeight,
+          paddingTop: listTopInset,
           paddingBottom: bottomPadding,
         }}
         nestedScrollEnabled
@@ -572,7 +597,7 @@ const HomePage: React.FC = (props: any) => {
               <View style={styles.bannerSection}>
                 <Detailimages
                   images={homeBannerImages}
-                  DynamicResize="contain"
+                  DynamicResize="cover"
                   autoSlide
                   embedded
                   mode="banner"
@@ -713,7 +738,7 @@ const HomePage: React.FC = (props: any) => {
                   }
                 />
                 <TopDoctorsCard
-                  data={Array.isArray(SuggestDoctor) ? SuggestDoctor : []}
+                  data={suggestedDoctors}
                   navigation={props.navigation}
                   layout="grid"
                   limit={4}
@@ -978,6 +1003,7 @@ const styles = StyleSheet.create({
 
   container: {
     flex: 1,
+
     // backgroundColor: '#F4F1EA',
     backgroundColor: Colors.background,
   },
@@ -1084,12 +1110,12 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.headerBackground,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: '#E2E8F0',
-    overflow: 'visible',
+    overflow: Platform.OS === 'ios' ? 'hidden' : 'visible',
     justifyContent: 'flex-start',
   },
   categoryDock: {
     ...getHorizontalScrollBleedStyle(),
-    marginTop: HOME_HEADER_SEARCH_GAP,
+    marginTop: Platform.OS === 'ios' ? 0 : HOME_HEADER_SEARCH_GAP,
   },
   searchDock: {
     width: '100%',

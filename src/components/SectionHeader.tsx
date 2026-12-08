@@ -2,10 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Pressable } from 'react-native-gesture-handler';
 import { Fonts } from '../common/Fonts';
-import {
-  HOME_SECTION_HEADER_MB,
-  HOME_SECTION_HEADER_MT,
-} from '../constants/layout';
+import { HOME_SECTION_HEADER_MT } from '../constants/layout';
 import { Colors } from '../common/Colors';
 
 interface Props {
@@ -41,16 +38,15 @@ export default React.memo(SectionHeader);
 const styles = StyleSheet.create({
   container: {
     marginTop: HOME_SECTION_HEADER_MT,
-    marginBottom: HOME_SECTION_HEADER_MB,
+    marginBottom: 8,
     flexDirection: 'row',
-    paddingHorizontal: 4,
+    paddingHorizontal: 0,
     justifyContent: 'space-between',
     alignItems: 'center',
     minHeight: 24,
   },
   containerHome: {
     paddingHorizontal: 0,
-    /** Parent `sections` gap owns spacing — avoid double gap vs rest of home */
     marginTop: 0,
     marginBottom: 8,
   },

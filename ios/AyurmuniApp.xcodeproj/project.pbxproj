@@ -7,8 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0C80B921A6F3F58F76C31292 /* libPods-AyurmuniApp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-AyurmuniApp.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+		2322012C9E093E9CFEA6BC40 /* libPods-Ayurmuni.a in Frameworks */ = {isa = PBXBuildFile; fileRef = BBF21810127F31A1C70676A4 /* libPods-Ayurmuni.a */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		A7E1C0022CA45674006654F1 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1C0012CA45674006654F1 /* SceneDelegate.swift */; };
@@ -22,10 +22,12 @@
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = AyurmuniApp/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-AyurmuniApp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-AyurmuniApp.debug.xcconfig"; path = "Target Support Files/Pods-AyurmuniApp/Pods-AyurmuniApp.debug.xcconfig"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-AyurmuniApp.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-AyurmuniApp.release.xcconfig"; path = "Target Support Files/Pods-AyurmuniApp/Pods-AyurmuniApp.release.xcconfig"; sourceTree = "<group>"; };
-		5DCACB8F33CDC322A6C60F78 /* libPods-AyurmuniApp.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-AyurmuniApp.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = AyurmuniApp/AppDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = AyurmuniApp/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		A7E1C0012CA45674006654F1 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = AyurmuniApp/SceneDelegate.swift; sourceTree = "<group>"; };
+		B80B5F13D4B5BD3033D2D13B /* Pods-Ayurmuni.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Ayurmuni.debug.xcconfig"; path = "Target Support Files/Pods-Ayurmuni/Pods-Ayurmuni.debug.xcconfig"; sourceTree = "<group>"; };
+		BBF21810127F31A1C70676A4 /* libPods-Ayurmuni.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Ayurmuni.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		D48CD2EF2BB1A3FF299B1500 /* Pods-Ayurmuni.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Ayurmuni.release.xcconfig"; path = "Target Support Files/Pods-Ayurmuni/Pods-Ayurmuni.release.xcconfig"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -34,7 +36,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0C80B921A6F3F58F76C31292 /* libPods-AyurmuniApp.a in Frameworks */,
+				2322012C9E093E9CFEA6BC40 /* libPods-Ayurmuni.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -58,7 +60,7 @@
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
-				5DCACB8F33CDC322A6C60F78 /* libPods-AyurmuniApp.a */,
+				BBF21810127F31A1C70676A4 /* libPods-Ayurmuni.a */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -97,6 +99,8 @@
 			children = (
 				3B4392A12AC88292D35C810B /* Pods-AyurmuniApp.debug.xcconfig */,
 				5709B34CF0A7D63546082F79 /* Pods-AyurmuniApp.release.xcconfig */,
+				B80B5F13D4B5BD3033D2D13B /* Pods-Ayurmuni.debug.xcconfig */,
+				D48CD2EF2BB1A3FF299B1500 /* Pods-Ayurmuni.release.xcconfig */,
 			);
 			path = Pods;
 			sourceTree = "<group>";
@@ -115,6 +119,7 @@
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				00EEFC60759A1932668264C0 /* [CP] Embed Pods Frameworks */,
 				E235C05ADACE081382539298 /* [CP] Copy Pods Resources */,
+				A1D5YM002CA45674006654F2 /* Copy Vendor dSYMs */,
 				EE7309970CBA4D8EBC999868 /* Upload Debug Symbols to Sentry */,
 			);
 			buildRules = (
@@ -122,7 +127,7 @@
 			dependencies = (
 			);
 			name = Ayurmuni;
-			productName = AyurmuniApp;
+			productName = Ayurmuni;
 			productReference = 13B07F961A680F5B00A75B9A /* Ayurmuni.app */;
 			productType = "com.apple.product-type.application";
 		};
@@ -193,20 +198,34 @@
 			files = (
 			);
 			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-AyurmuniApp/Pods-AyurmuniApp-frameworks-${CONFIGURATION}-input-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-Ayurmuni/Pods-Ayurmuni-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
 			inputPaths = (
 			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-AyurmuniApp/Pods-AyurmuniApp-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-Ayurmuni/Pods-Ayurmuni-frameworks-${CONFIGURATION}-output-files.xcfilelist",
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-AyurmuniApp/Pods-AyurmuniApp-frameworks.sh\"\n";
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Ayurmuni/Pods-Ayurmuni-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
+		};
+		A1D5YM002CA45674006654F2 /* Copy Vendor dSYMs */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Vendor dSYMs";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"${CONFIGURATION}\" != \"Release\" ]; then\n  exit 0\nfi\nif [ -z \"${DWARF_DSYM_FOLDER_PATH}\" ]; then\n  echo \"warning: DWARF_DSYM_FOLDER_PATH is empty; skipping vendor dSYMs\"\n  exit 0\nfi\nmkdir -p \"${DWARF_DSYM_FOLDER_PATH}\"\n\nif [ -n \"${PODS_ROOT}\" ] && [ -d \"${PODS_ROOT}\" ]; then\n  find \"${PODS_ROOT}\" -path \"*/ios-arm64/dSYMs/*.dSYM\" -type d | while read -r dsym; do\n    name=\"$(basename \"${dsym}\")\"\n    dest=\"${DWARF_DSYM_FOLDER_PATH}/${name}\"\n    if [ ! -d \"${dest}\" ]; then\n      cp -R \"${dsym}\" \"${dest}\"\n    fi\n  done\nfi\n\nAPP_DIR=\"${TARGET_BUILD_DIR}/${WRAPPER_NAME}\"\nif [ ! -d \"${APP_DIR}\" ]; then\n  exit 0\nfi\n\nfind \"${APP_DIR}\" -type d -name \"*.framework\" | while read -r fw; do\n  base=\"$(basename \"${fw}\" .framework)\"\n  binary=\"${fw}/${base}\"\n  dest=\"${DWARF_DSYM_FOLDER_PATH}/${base}.framework.dSYM\"\n  if [ ! -f \"${binary}\" ] || [ -d \"${dest}\" ]; then\n    continue\n  fi\n  dsymutil \"${binary}\" -o \"${dest}\" || echo \"warning: dsymutil failed for ${base}\"\ndone\n";
 		};
 		C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -223,7 +242,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-AyurmuniApp-checkManifestLockResult.txt",
+				"$(DERIVED_FILE_DIR)/Pods-Ayurmuni-checkManifestLockResult.txt",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -236,19 +255,19 @@
 			files = (
 			);
 			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-AyurmuniApp/Pods-AyurmuniApp-resources-${CONFIGURATION}-input-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-Ayurmuni/Pods-Ayurmuni-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
 			inputPaths = (
 			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-AyurmuniApp/Pods-AyurmuniApp-resources-${CONFIGURATION}-output-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-Ayurmuni/Pods-Ayurmuni-resources-${CONFIGURATION}-output-files.xcfilelist",
 			);
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-AyurmuniApp/Pods-AyurmuniApp-resources.sh\"\n";
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Ayurmuni/Pods-Ayurmuni-resources.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
 		EE7309970CBA4D8EBC999868 /* Upload Debug Symbols to Sentry */ = {
@@ -282,24 +301,25 @@
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 3B4392A12AC88292D35C810B /* Pods-AyurmuniApp.debug.xcconfig */;
+			baseConfigurationReference = B80B5F13D4B5BD3033D2D13B /* Pods-Ayurmuni.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 3JFS7CPTKF;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = AyurmuniApp/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ayurmuni;
-				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				INFOPLIST_KEY_CFBundleName = Ayurmuni;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.5;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -319,23 +339,25 @@
 		};
 		13B07F951A680F5B00A75B9A /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 5709B34CF0A7D63546082F79 /* Pods-AyurmuniApp.release.xcconfig */;
+			baseConfigurationReference = D48CD2EF2BB1A3FF299B1500 /* Pods-Ayurmuni.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 5;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 3JFS7CPTKF;
 				INFOPLIST_FILE = AyurmuniApp/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ayurmuni;
-				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				INFOPLIST_KEY_CFBundleName = Ayurmuni;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.5;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",

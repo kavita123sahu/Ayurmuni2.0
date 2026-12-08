@@ -768,6 +768,7 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
       <AppHeader title="Order Details" onLeftPress={goBack} />
 
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={[
           styles.scroll,
           { paddingHorizontal: hPad, paddingBottom: bottomPadding },
@@ -804,7 +805,21 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
             </View>
           </View>
 
-          {/* Invoice / Return stay in hero — Cancel is sticky footer on iOS */}
+          {Platform.OS === 'ios' && canCancel ? (
+            <TouchableOpacity
+              style={[styles.cancelBarBtn, styles.cancelInHero]}
+              onPress={() => setShowCancelModal(true)}
+              disabled={cancelLoading}
+              activeOpacity={0.88}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel order"
+            >
+              <TablerIcon name="x" size={16} color="#DC2626" />
+              <Text style={styles.cancelBarText}>Cancel</Text>
+            </TouchableOpacity>
+          ) : null}
+
+          {/* Invoice / Return stay in hero — Cancel is sticky footer on Android */}
           {(canInvoice || canReturn || latestReturn) && (
             <View style={styles.heroActions}>
               {canInvoice && (
@@ -1141,7 +1156,7 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
       </ScrollView>
 
       {/* Sticky Cancel — always clear of home indicator on iOS */}
-      {canCancel ? (
+      {canCancel && Platform.OS !== 'ios' ? (
         <View
           style={[
             styles.cancelBar,

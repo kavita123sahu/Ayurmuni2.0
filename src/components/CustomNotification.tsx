@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Images } from '../common/Images';
 import { Fonts } from '../common/Fonts';
+import { formatClockTime } from '../utils/appointmentUtils';
 
 /** In-app banner only — auto-hides. Device tray notifications stay until swipe. */
 const AUTO_HIDE_MS = 5000;
@@ -52,10 +53,7 @@ type Props = {
 
 const formatNow = () => {
   try {
-    return new Date().toLocaleTimeString('en-IN', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatClockTime(new Date());
   } catch {
     return 'now';
   }

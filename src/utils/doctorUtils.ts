@@ -254,6 +254,30 @@ export const getDoctorAvailabilityLabel = (
   return 'Unavailable';
 };
 
+/** True when the doctor can take a booking now. */
+export const isDoctorAvailable = (item: any): boolean => {
+  if (!item) return false;
+  if (item.has_availability === true || item.is_available === true) return true;
+  if (Number(item.available_slots_count) > 0) return true;
+  const raw = String(item.availability_status || item.availability || '')
+    .trim()
+    .toLowerCase();
+  return raw === 'available' || raw === 'online';
+};
+
+/** Available doctors first, then the ones with the most open slots. */
+export const sortDoctorsByAvailability = <T,>(doctors: T[]): T[] => {
+  if (!Array.isArray(doctors) || doctors.length < 2) return doctors;
+  return [...doctors].sort((a, b) => {
+    const rankA = isDoctorAvailable(a) ? 0 : 1;
+    const rankB = isDoctorAvailable(b) ? 0 : 1;
+    if (rankA !== rankB) return rankA - rankB;
+    const slotsA = Number((a as any)?.available_slots_count) || 0;
+    const slotsB = Number((b as any)?.available_slots_count) || 0;
+    return slotsB - slotsA;
+  });
+};
+
 /** Flatten doctor specializations from any API shape (including doctor-added). */
 export const resolveDoctorSpecializationLabels = (doctor: any): string[] => {
   if (!doctor || typeof doctor !== 'object') return [];

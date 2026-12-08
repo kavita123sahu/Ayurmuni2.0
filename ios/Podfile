@@ -16,7 +16,7 @@ end
 
 use_modular_headers!
 
-target 'AyurmuniApp' do
+target 'Ayurmuni' do
   config = use_native_modules!
 
   use_react_native!(

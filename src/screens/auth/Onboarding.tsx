@@ -686,6 +686,8 @@ const Onboarding = (props: any) => {
                                     <Text
                                         style={styles.changeNumberChipText}
                                         numberOfLines={1}
+                                        adjustsFontSizeToFit
+                                        minimumFontScale={0.85}
                                     >
                                         Change number
                                     </Text>
@@ -1066,11 +1068,10 @@ const styles = StyleSheet.create({
     },
 
     changeNumberChip: {
-        flexShrink: 1,
-        minWidth: 0,
+        flexShrink: 0,
         backgroundColor: 'rgba(255,255,255,0.18)',
         borderRadius: 999,
-        paddingHorizontal: 12,
+        paddingHorizontal: Platform.OS === 'ios' ? 10 : 12,
         paddingVertical: 6,
     },
 
@@ -1079,7 +1080,6 @@ const styles = StyleSheet.create({
         fontSize: 12,
         lineHeight: 16,
         fontFamily: Fonts.PoppinsSemiBold,
-        flexShrink: 1,
     },
 
     stepPillText: {

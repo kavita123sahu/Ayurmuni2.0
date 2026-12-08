@@ -72,6 +72,8 @@ export const orderItemName = (item, index = 0) => {
       product.name,
       product.title,
       item?.product_name,
+      item?.product_title,
+      item?.medicine_name,
       item?.item_name,
       item?.itemName,
       item?.name,

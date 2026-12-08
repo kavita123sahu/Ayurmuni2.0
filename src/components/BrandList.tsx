@@ -6,8 +6,8 @@ import {
   Image,
   StyleSheet,
   ImageSourcePropType,
-  TouchableOpacity,
 } from 'react-native';
+import { TouchableOpacity } from 'react-native-gesture-handler';
 import { Fonts } from '../common/Fonts';
 import TablerIcon, { TablerIconName } from './TablerIcon';
 import { CARD_RADIUS_LG } from '../constants/cardStyles';
@@ -38,6 +38,7 @@ const BrandList: React.FC<Props> = ({ data = [] }) => {
       scrollEnabled={safeData.length > 3}
       showsHorizontalScrollIndicator={false}
       contentInsetAdjustmentBehavior="never"
+      style={styles.list}
       keyExtractor={(item, index) => String(item?.id ?? index)}
       contentContainerStyle={styles.listContent}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -82,6 +83,9 @@ const BrandList: React.FC<Props> = ({ data = [] }) => {
 export default React.memo(BrandList);
 
 const styles = StyleSheet.create({
+  list: {
+    height: 90,
+  },
   listContent: {
     paddingBottom: 0,
     paddingRight: 4,

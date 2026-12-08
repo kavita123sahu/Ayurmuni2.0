@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   Linking,
   useWindowDimensions,
+  Platform,
 } from 'react-native';
 import { Colors } from '../common/Colors';
 import { Fonts } from '../common/Fonts';
@@ -72,8 +73,9 @@ const Detailimages: React.FC<Props> = ({
 }) => {
   const isBanner = mode === 'banner';
   const isProductFullBleed = fullBleed && !isBanner;
-  const resizeMode =
-    DynamicResize ?? (isProductFullBleed ? 'contain' : 'cover');
+  const resizeMode = isBanner
+    ? 'cover'
+    : (DynamicResize ?? (isProductFullBleed ? 'contain' : 'cover'));
   const allowPreview = enablePreview ?? !isBanner;
 
   const { width: windowWidth } = useWindowDimensions();
@@ -125,10 +127,17 @@ const Detailimages: React.FC<Props> = ({
       if (typeof item === 'number') return item;
 
       if (typeof item === 'string' && item.length > 0) {
-        return { uri: item };
+        return {
+          uri: item,
+          ...(Platform.OS === 'ios' ? { cache: 'force-cache' as const } : null),
+        };
       }
 
-      if (item?.uri) return item;
+      if (item?.uri) {
+        return Platform.OS === 'ios'
+          ? { ...item, cache: item.cache || 'force-cache' }
+          : item;
+      }
 
       const uri =
         item?.image_url ||
@@ -138,7 +147,12 @@ const Detailimages: React.FC<Props> = ({
         item?.image ||
         item?.url;
 
-      return uri ? { uri: String(uri) } : null;
+      return uri
+        ? {
+            uri: String(uri),
+            ...(Platform.OS === 'ios' ? { cache: 'force-cache' as const } : null),
+          }
+        : null;
     },
     [],
   );
@@ -281,7 +295,6 @@ const Detailimages: React.FC<Props> = ({
           style={styles.image}
           resizeMode={resizeMode}
           fadeDuration={0}
-          progressiveRenderingEnabled
         />
       </TouchableOpacity>
     ),
@@ -528,7 +541,11 @@ const styles = StyleSheet.create({
     marginTop: 0,
   },
   indicatorBanner: {
-    bottom: 12,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 8,
+    marginTop: 0,
   },
   indicatorEmbedded: {
     bottom: 28,

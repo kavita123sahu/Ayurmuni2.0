@@ -383,7 +383,7 @@ export const TIME_PRESETS = [
 ] as const;
 
 export const formatTimeRangeLabel = (start: string, end: string) =>
-  `${start}–${end}`;
+  `${formatTo12Hour(start)}–${formatTo12Hour(end)}`;
 
 export const getTimeWindowLabel = (start?: string, end?: string) => {
   if (!start || !end) return '';

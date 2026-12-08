@@ -3,9 +3,7 @@
 import React from 'react';
 import {
   Modal,
-  Pressable,
   Text,
-  TouchableOpacity,
   View,
   ActivityIndicator,
   StyleSheet,
@@ -13,6 +11,7 @@ import {
   ScrollView,
   Platform,
 } from 'react-native';
+import { Pressable as GesturePressable } from 'react-native-gesture-handler';
 import LinearGradient from 'react-native-linear-gradient';
 import { Fonts } from '../common/Fonts';
 
@@ -64,8 +63,9 @@ const CommonModal = ({
       animationType="fade"
       statusBarTranslucent
     >
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable
+      <View style={styles.overlay}>
+        <GesturePressable style={styles.backdrop} onPress={onClose} />
+        <View
           style={[
             styles.modalContainer,
             {
@@ -75,7 +75,6 @@ const CommonModal = ({
               maxHeight: screenH * 0.86,
             },
           ]}
-          onPress={e => e?.stopPropagation?.()}
         >
           <View style={styles.iconWrapper}>
             <Text style={styles.icon}>{icon}</Text>
@@ -110,18 +109,14 @@ const CommonModal = ({
               useStack && styles.buttonStack,
             ]}
           >
-            <TouchableOpacity
-              activeOpacity={0.8}
+            <GesturePressable
               style={[
                 styles.cancelBtn,
                 Platform.OS === 'ios' && styles.cancelBtnIOS,
                 useStack ? styles.btnFull : styles.btnHalfLeft,
               ]}
-              onPress={e => {
-                e?.stopPropagation?.();
-                onClose();
-              }}
-              disabled={loading}
+              onPress={onClose}
+              enabled={!loading}
             >
               <Text
                 style={[styles.cancelText, { fontSize: btnFont }]}
@@ -129,15 +124,11 @@ const CommonModal = ({
               >
                 {cancelText}
               </Text>
-            </TouchableOpacity>
+            </GesturePressable>
 
-            <TouchableOpacity
-              activeOpacity={0.9}
-              onPress={e => {
-                e?.stopPropagation?.();
-                onConfirm();
-              }}
-              disabled={loading}
+            <GesturePressable
+              onPress={onConfirm}
+              enabled={!loading}
               style={[
                 styles.confirmBtnWrapper,
                 useStack ? styles.btnFull : styles.btnHalfRight,
@@ -172,10 +163,10 @@ const CommonModal = ({
                   </Text>
                 )}
               </LinearGradient>
-            </TouchableOpacity>
+            </GesturePressable>
           </View>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 };
@@ -190,8 +181,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
   },
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+  },
 
   modalContainer: {
+    zIndex: 2,
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
     alignItems: 'center',

@@ -908,7 +908,10 @@ const CategoryProductsScreen = (props: any) => {
   const productGridRef = useRef<FlatList>(null);
 
   const handleRefresh = useCallback(async () => {
-    // Keep selected filters — only refresh catalog data
+    // Header refresh resets the shop page back to All with no filters.
+    clearFilters();
+    setSelectedCategoryId('all');
+    setSelectedSubcategoryId(null);
     bothAllServiceLockRef.current = null;
     productGridRef.current?.scrollToOffset?.({ offset: 0, animated: true });
     refreshTopCategories();
@@ -922,6 +925,7 @@ const CategoryProductsScreen = (props: any) => {
     }
     await refresh();
   }, [
+    clearFilters,
     refreshTopCategories,
     refreshSubcategories,
     refresh,

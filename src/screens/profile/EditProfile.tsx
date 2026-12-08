@@ -985,6 +985,7 @@ const styles = StyleSheet.create({
         fontSize: 14,
         color: '#0F172A',
         fontFamily: Fonts.PoppinsMedium,
+        textAlign: 'center',
     },
 
     button: {

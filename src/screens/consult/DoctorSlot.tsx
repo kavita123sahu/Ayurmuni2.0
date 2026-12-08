@@ -37,6 +37,7 @@ import { requireAuth } from '../../services/guestAuth';
 import UploadRecordModal from '../../components/UploadRecordModal';
 import AppHeader from '../../components/AppHeader';
 import { showSuccessToast } from '../../config/Key';
+import { formatAppointmentTimeLabel } from '../../utils/appointmentUtils';
 import { RupeeAmount } from '../../utils/currencyUtils';
 import {
     getDoctorDisplayName,
@@ -180,6 +181,7 @@ const DoctorSlot = (props: any) => {
     const mainScrollRef = useRef<ScrollView>(null);
     const concernSectionY = useRef(0);
     const pendingConcernScrollRef = useRef(false);
+    const concernFocusedRef = useRef(false);
     const isFirstRender = useRef(true);
     const doctorIdParam = doctorDetails?.id;
 
@@ -249,10 +251,10 @@ const DoctorSlot = (props: any) => {
     }, [DAYS]);
 
     const fetchSlotsForDate = useCallback(
-        async (date: string) => {
+        async (date: string, opts?: { silent?: boolean }) => {
             if (!doctorIdParam || !date) return;
             try {
-                setLoadingSlots(true);
+                if (!opts?.silent) setLoadingSlots(true);
                 const resp = await getDoctorSlots({
                     id: doctorIdParam,
                     date,
@@ -282,7 +284,8 @@ const DoctorSlot = (props: any) => {
                 isFirstRender.current = false;
                 return;
             }
-            fetchSlotsForDate(selectedDate);
+            if (concernFocusedRef.current) return;
+            fetchSlotsForDate(selectedDate, { silent: true });
         }, [selectedDate, fetchSlotsForDate]),
     );
 
@@ -303,7 +306,7 @@ const DoctorSlot = (props: any) => {
     );
 
     useEffect(() => {
-        if (loadingSlots) return;
+        if (loadingSlots || concernFocusedRef.current) return;
 
         const slots = slotsData?.slots || [];
         if (!slots.length) {
@@ -420,8 +423,9 @@ const DoctorSlot = (props: any) => {
         !!selectedSlot &&
         isSlotBookable(withSlotDate(selectedSlot, selectedDate));
 
-    const selectedTimeLabel =
-        selectedSlot?.displayTime || selectedSlot?.start_time || '';
+    const selectedTimeLabel = formatAppointmentTimeLabel(
+        selectedSlot?.displayTime || selectedSlot?.start_time || '',
+    );
 
     return (
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -434,7 +438,8 @@ const DoctorSlot = (props: any) => {
 
             <KeyboardAvoidingView
                 style={styles.flex}
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
             >
                 <ScrollView
                     ref={mainScrollRef}
@@ -909,6 +914,19 @@ const DoctorSlot = (props: any) => {
                             placeholderTextColor="#94A3B8"
                             style={styles.input}
                             textAlignVertical="top"
+                            onFocus={() => {
+                                concernFocusedRef.current = true;
+                                pendingConcernScrollRef.current = false;
+                                requestAnimationFrame(() => {
+                                    mainScrollRef.current?.scrollTo({
+                                        y: Math.max(0, concernSectionY.current - 24),
+                                        animated: true,
+                                    });
+                                });
+                            }}
+                            onBlur={() => {
+                                concernFocusedRef.current = false;
+                            }}
                         />
 
                         <Text style={[styles.sectionHint, { marginTop: 12, marginBottom: 6 }]}>

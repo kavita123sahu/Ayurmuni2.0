@@ -204,9 +204,6 @@ const HelpCenterScreen = (props: any) => {
             <Text style={styles.sectionTitle} numberOfLines={1}>
               {selectedCategory ? `${selectedLabel} FAQs` : 'Popular Questions'}
             </Text>
-            <Text style={styles.countText}>
-              {loading ? '…' : `${filteredFaqs.length}`}
-            </Text>
           </View>
 
           {loading && !refreshing ? (

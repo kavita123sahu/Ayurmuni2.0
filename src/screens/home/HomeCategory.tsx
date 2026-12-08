@@ -4,9 +4,10 @@ import {
   View,
   Text,
   StyleSheet,
-  Pressable,
   Image,
+  Platform,
 } from 'react-native';
+import { Pressable } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -15,7 +16,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Fonts } from '../../common/Fonts';
 import { Colors } from '../../common/Colors';
 import TablerIcon, { TablerIconName } from '../../components/TablerIcon';
-import { SCREEN, SCREEN_PADDING_H } from '../../constants/layout';
+import { HOME_CATEGORY_ROW_HEIGHT, SCREEN, SCREEN_PADDING_H } from '../../constants/layout';
 import { resolveServiceCategoryKey } from '../../utils/serviceCategoryUtils';
 
 const ITEM_GAP = 4;
@@ -103,6 +104,15 @@ const getContentWidth = () =>
 const getItemWidth = (count: number) => {
   const contentW = getContentWidth();
   if (count <= 0) return 56;
+  // iPhone: only whole tiles. A fractional peek was slicing the last label.
+  if (Platform.OS === 'ios') {
+    const minTile = 64;
+    const fit = Math.max(
+      1,
+      Math.min(count, Math.floor((contentW + ITEM_GAP) / (minTile + ITEM_GAP))),
+    );
+    return Math.floor((contentW - ITEM_GAP * Math.max(fit - 1, 0)) / fit);
+  }
   // Fit every tile when the set is small — no harsh mid-label clip on iOS.
   if (count <= 6) {
     return Math.floor(
@@ -196,7 +206,10 @@ const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
     () => getItemWidth(listData.length),
     [listData.length],
   );
-  const scrollEnabled = listData.length > 6;
+  const rowWidth =
+    itemWidth * listData.length + ITEM_GAP * Math.max(listData.length - 1, 0);
+  const scrollEnabled =
+    Platform.OS === 'ios' ? rowWidth > getContentWidth() + 1 : listData.length > 6;
 
   const handlePress = useCallback(
     (item: Category) => {
@@ -226,12 +239,12 @@ const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
     ({ item }: { item: Category }) => (
       <CategoryTile
         item={item}
-        active={false}
+        active={item.id === activeId}
         width={itemWidth}
         onPress={() => handlePress(item)}
       />
     ),
-    [handlePress, itemWidth],
+    [activeId, handlePress, itemWidth],
   );
 
   if (!services.length) {
@@ -263,8 +276,10 @@ export default React.memo(HomeCategory);
 
 const styles = StyleSheet.create({
   wrapper: {
+    height: HOME_CATEGORY_ROW_HEIGHT,
     marginTop: 0,
     marginBottom: 0,
+    overflow: 'hidden',
   },
   wrapperSticky: {
     marginTop: 0,
@@ -287,7 +302,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tileActive: {
-    opacity: 1,
+    borderRadius: 14,
+    backgroundColor: 'rgba(165, 34, 56, 0.14)',
   },
   label: {
     marginTop: 3,
@@ -302,7 +318,7 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   labelActive: {
-    color: Colors.primaryColor,
+    color: Colors.bottomActive,
     fontFamily: Fonts.PoppinsSemiBold,
   },
   activeIndicator: {
@@ -310,7 +326,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 3,
     borderRadius: 999,
-    backgroundColor: Colors.primaryColor,
+    backgroundColor: Colors.bottomActive,
   },
   activeIndicatorSpacer: {
     marginTop: 3,

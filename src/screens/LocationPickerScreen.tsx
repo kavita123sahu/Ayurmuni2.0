@@ -37,6 +37,7 @@ import {
   showLocationPermissionAlert,
 } from '../services/locationService';
 import { useDebounce } from '../hooks/useDebaunce';
+import { isIndianPincodeShape } from '../utils/addressLines';
 import { useLocation } from '../context/LocationContext';
 import { safeGoBack } from '../navigation/navigationUtils';
 
@@ -77,7 +78,17 @@ const LocationPickerScreen = () => {
 
   const [pincodeInput, setPincodeInput] = useState('');
   const [pincodeLoading, setPincodeLoading] = useState(false);
+  const [pincodeRejected, setPincodeRejected] = useState(false);
   const lastPincodeLookupRef = useRef('');
+  /** True only after the user types a pincode. GPS must not jump to that centroid. */
+  const pincodeEditedByUserRef = useRef(false);
+  /** Ignore map echoes right after we place the GPS pin. */
+  const gpsLockUntilRef = useRef(0);
+  const lastAppliedRef = useRef<Coordinates>(
+    initialCoords
+      ? { latitude: initialCoords.latitude, longitude: initialCoords.longitude }
+      : getDefaultRegion(),
+  );
 
   const debouncedQuery = useDebounce(searchQuery, 400);
   const debouncedPincode = useDebounce(pincodeInput, 500);
@@ -88,6 +99,10 @@ const LocationPickerScreen = () => {
 
   const applyParsedAddress = useCallback((parsed: ParsedAddress, zoom?: number) => {
     setAddress(parsed);
+    lastAppliedRef.current = {
+      latitude: parsed.latitude,
+      longitude: parsed.longitude,
+    };
     setMarker({
       latitude: parsed.latitude,
       longitude: parsed.longitude,
@@ -95,11 +110,11 @@ const LocationPickerScreen = () => {
     });
     if (parsed.zipcode) {
       const zip = parsed.zipcode.replace(/[^0-9]/g, '').slice(0, 6);
-      setPincodeInput(zip);
-      // Already have coords for this zip — skip pincode→centroid snap
       if (zip.length === 6) {
         lastPincodeLookupRef.current = zip;
       }
+      pincodeEditedByUserRef.current = false;
+      setPincodeInput(zip);
     }
   }, []);
 
@@ -136,12 +151,11 @@ const LocationPickerScreen = () => {
       });
       if (enriched.zipcode) {
         const zip = enriched.zipcode.replace(/[^0-9]/g, '').slice(0, 6);
-        setPincodeInput(zip);
-        // Critical: reverse-geocode zip must NOT trigger geocodePincode
-        // which would yank the pin to the postal-code centroid.
         if (zip.length === 6) {
           lastPincodeLookupRef.current = zip;
         }
+        pincodeEditedByUserRef.current = false;
+        setPincodeInput(zip);
       }
     } catch (error: any) {
       if (controller.signal.aborted || isAbortError(error)) return;
@@ -159,7 +173,13 @@ const LocationPickerScreen = () => {
   /** Map moves are debounced so dragging doesn't hammer the geocoder. */
   const handleMapMove = useCallback(
     (coords: Coordinates) => {
+      if (Date.now() < gpsLockUntilRef.current) return;
+      const driftLat = Math.abs(coords.latitude - lastAppliedRef.current.latitude);
+      const driftLng = Math.abs(coords.longitude - lastAppliedRef.current.longitude);
+      // Opening the map reports its own center. That is not a user drag.
+      if (driftLat < 0.00045 && driftLng < 0.00045) return;
       userPinnedRef.current = true;
+      lastAppliedRef.current = coords;
       setMarker(coords);
       if (moveTimerRef.current) {
         clearTimeout(moveTimerRef.current);
@@ -206,6 +226,13 @@ const LocationPickerScreen = () => {
       if (userPinnedRef.current) return;
 
       // Zoom in so the GPS pin is clearly where you are (map enforces ≥17)
+      gpsLockUntilRef.current = Date.now() + 2500;
+      userPinnedRef.current = false;
+      pincodeEditedByUserRef.current = false;
+      lastAppliedRef.current = {
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+      };
       setMarker({
         latitude: coords.latitude,
         longitude: coords.longitude,
@@ -277,6 +304,7 @@ const LocationPickerScreen = () => {
   useEffect(() => {
     const lookupByPincode = async () => {
       const cleaned = debouncedPincode.replace(/[^0-9]/g, '');
+      if (!pincodeEditedByUserRef.current) return;
       if (cleaned.length !== 6 || cleaned === lastPincodeLookupRef.current) {
         return;
       }
@@ -286,37 +314,28 @@ const LocationPickerScreen = () => {
       try {
         const parsed = await geocodePincode(cleaned);
         if (!parsed) {
-          setLocationError('Invalid pincode. Please check and try again.');
+          lastPincodeLookupRef.current = cleaned;
+          setPincodeRejected(true);
+          setLocationError('Invalid pincode. This address cannot be saved.');
           return;
         }
 
+        setPincodeRejected(false);
         lastPincodeLookupRef.current = cleaned;
-        // Manual pincode entry only — never override a pin the user just dropped
-        if (userPinnedRef.current) {
-          setAddress(prev =>
-            prev
-              ? {
-                  ...prev,
-                  city: parsed.city || prev.city,
-                  state: parsed.state || prev.state,
-                  zipcode: cleaned,
-                  country: parsed.country || prev.country,
-                }
-              : parsed,
-          );
-          return;
-        }
-        setAddress(prev => ({
+        // A typed pincode replaces the GPS pin so both locations are not kept.
+        userPinnedRef.current = false;
+        setAddress({
           ...parsed,
-          address_line_1: prev?.address_line_1 || parsed.address_line_1,
-          address_line_2: prev?.address_line_2 || parsed.address_line_2,
+          zipcode: cleaned,
           formatted_address:
             parsed.formatted_address ||
             [parsed.city, parsed.state, cleaned].filter(Boolean).join(', '),
-        }));
+        });
         setMarker({ latitude: parsed.latitude, longitude: parsed.longitude });
       } catch {
-        setLocationError('Could not fetch address for this pincode.');
+        lastPincodeLookupRef.current = cleaned;
+        setPincodeRejected(true);
+        setLocationError('Could not verify this pincode. Address cannot be saved.');
       } finally {
         setPincodeLoading(false);
       }
@@ -345,6 +364,23 @@ const LocationPickerScreen = () => {
   const handleContinue = async () => {
     if (!address) {
       Alert.alert('Select location', 'Move the map or search to pick your address.');
+      return;
+    }
+
+    const pin = String(pincodeInput || address.zipcode || '').replace(/\D/g, '');
+    const typedPinPending =
+      pincodeEditedByUserRef.current &&
+      pin !== lastPincodeLookupRef.current;
+    if (
+      !isIndianPincodeShape(pin) ||
+      pincodeRejected ||
+      pincodeLoading ||
+      typedPinPending
+    ) {
+      Alert.alert(
+        'Invalid pincode',
+        'Enter a valid 6-digit pincode before creating this address.',
+      );
       return;
     }
 
@@ -395,7 +431,12 @@ const LocationPickerScreen = () => {
         contentContainerStyle={styles.scroll}
       >
 
-        <View style={styles.pincodeWrap}>
+        <View
+          style={[
+            styles.pincodeWrap,
+            pincodeRejected && styles.pincodeWrapError,
+          ]}
+        >
           <TablerIcon name="map-pin" size={18} color="#64748B" />
           <TextInput
             style={styles.pincodeInput}
@@ -403,6 +444,8 @@ const LocationPickerScreen = () => {
             placeholderTextColor="#94A3B8"
             value={pincodeInput}
             onChangeText={text => {
+              pincodeEditedByUserRef.current = true;
+              setPincodeRejected(false);
               const cleaned = text.replace(/[^0-9]/g, '').slice(0, 6);
               if (cleaned !== pincodeInput) {
                 lastPincodeLookupRef.current = '';
@@ -470,7 +513,7 @@ const LocationPickerScreen = () => {
             <>
               <TablerIcon name="map-pin" size={20} color={Colors.primaryColor} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.addressText} numberOfLines={2}>
+                <Text style={styles.addressText}>
                   {address?.address_line_1 ||
                     address?.formatted_address ||
                     'Move map, search, or enter pincode'}
@@ -531,6 +574,9 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     paddingVertical: 0,
   },
+  pincodeWrapError: {
+    borderColor: '#EF4444',
+  },
   pincodeWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -545,6 +591,7 @@ const styles = StyleSheet.create({
   },
   pincodeInput: {
     flex: 1,
+    minWidth: 0,
     fontSize: 14,
     fontFamily: Fonts.PoppinsRegular,
     color: '#0F172A',
@@ -566,7 +613,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
   },
-  suggestionText: { flex: 1 },
+  suggestionText: { flex: 1, minWidth: 0 },
   suggestionMain: {
     fontSize: 14,
     fontFamily: Fonts.PoppinsMedium,
@@ -635,6 +682,7 @@ const styles = StyleSheet.create({
   },
   addressText: {
     flex: 1,
+    minWidth: 0,
     fontSize: 13,
     fontFamily: Fonts.PoppinsMedium,
     color: '#334155',

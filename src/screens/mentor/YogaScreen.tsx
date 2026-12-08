@@ -24,6 +24,7 @@ import {
   normalizeYogaSessionList,
   resolveYogaThumbnailUri,
   resolveYogaVideoUri,
+  yogaCardSubtitle,
 } from '../../utils/yogaUtils';
 import { itemMatchesHealthConcern } from '../../utils/healthConcernMatch';
 
@@ -100,7 +101,7 @@ const YogaScreen = (props: any) => {
       healthDiseaseId: routeHealthDiseaseId || null,
       categoryName: routeCategoryName || null,
       diseaseName: routeHealthDiseaseId ? routeCategoryName || null : null,
-      strict: Boolean(routeHealthCategoryId || routeHealthDiseaseId),
+      strict: Boolean(routeHealthDiseaseId),
     }),
     [routeHealthCategoryId, routeHealthDiseaseId, routeCategoryName],
   );
@@ -164,9 +165,9 @@ const YogaScreen = (props: any) => {
             {item.title || item.name}
           </Text>
           {!!meta && <Text style={styles.subtitle}>{meta}</Text>}
-          {!!item.short_description && (
+          {!!yogaCardSubtitle(item.title || item.name, item.short_description) && (
             <Text numberOfLines={1} style={styles.desc}>
-              {item.short_description}
+              {yogaCardSubtitle(item.title || item.name, item.short_description)}
             </Text>
           )}
         </View>

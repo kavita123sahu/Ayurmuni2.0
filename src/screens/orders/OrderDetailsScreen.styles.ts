@@ -42,6 +42,7 @@ export const styles = StyleSheet.create({
   },
   returnPillText: { fontSize: 10, fontFamily: Fonts.PoppinsSemiBold },
 
+  scrollView: { flex: 1 },
   scroll: { paddingTop: 8 },
 
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -188,6 +189,11 @@ export const styles = StyleSheet.create({
       },
       android: { elevation: 8 },
     }),
+  },
+
+  cancelInHero: {
+    marginTop: 12,
+    alignSelf: 'stretch',
   },
 
   cancelBarBtn: {
@@ -438,8 +444,8 @@ export const styles = StyleSheet.create({
   itemCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
-    padding: 10,
-    marginBottom: 8,
+    padding: 12,
+    marginBottom: 12,
     borderWidth: 1,
     borderColor: '#E8EEF0',
   },
@@ -470,9 +476,10 @@ export const styles = StyleSheet.create({
   itemName: {
     fontSize: 14,
     color: '#0F172A',
-    fontFamily: Fonts.PoppinsSemiBold,
+    fontFamily: Fonts.PoppinsBold,
     lineHeight: 20,
     alignSelf: 'stretch',
+    marginBottom: 4,
   },
 
   itemMeta: {

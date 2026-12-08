@@ -88,7 +88,19 @@ export const getPoliciesList = (response: any) => {
         item[0]?.content != null ||
         item[0]?.name != null
       ) {
-        return item;
+        const seen = new Set<string>();
+        return item.filter((entry: any) => {
+          const doc = entry?.policy ?? entry;
+          const key = String(
+            doc?.policy_type || doc?.id || doc?.title || doc?.name || '',
+          )
+            .trim()
+            .toLowerCase();
+          if (!key) return true;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
       }
     }
   }

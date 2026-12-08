@@ -209,10 +209,23 @@ export const getMedicineUnitPrice = (medicine: any): number | null =>
 
 /** "10 tablets" / "2" / 2 → 2; missing → 1. */
 export const getMedicineQuantity = (medicine: any): number => {
-  const raw = medicine?.quantity ?? medicine?.qty;
-  const match = String(raw ?? '').match(/\d+(\.\d+)?/);
-  const num = match ? Number(match[0]) : NaN;
-  return Number.isFinite(num) && num > 0 ? num : 1;
+  const sources = [
+    medicine?.quantity,
+    medicine?.qty,
+    medicine?.prescribed_quantity,
+    medicine?.medicine_quantity,
+    medicine?.dose_quantity,
+    medicine?.units,
+    medicine?.variant?.quantity,
+    medicine?.product?.quantity,
+  ];
+  for (const raw of sources) {
+    if (raw == null || raw === '') continue;
+    const match = String(raw).match(/\d+(\.\d+)?/);
+    const num = match ? Number(match[0]) : NaN;
+    if (Number.isFinite(num) && num > 0) return num;
+  }
+  return 1;
 };
 
 /** Prefer selling / unit / mrp style fields from medicine item. */
@@ -593,6 +606,10 @@ export const getFollowUpInfo = (
   const followUp = rxFollowUp || apptFollowUp || null;
 
   const explicitlyOff =
+    prescription?.schedule_follow_up === false ||
+    prescription?.schedule_followup === false ||
+    prescription?.is_follow_up_scheduled === false ||
+    prescription?.follow_up_scheduled === false ||
     followUp?.schedule === false ||
     followUp?.scheduled === false ||
     followUp?.follow_up_active === false ||
@@ -771,7 +788,6 @@ export const buildPrescriptionDownloadText = (data: any): string => {
   const familyHistory = getFamilyHistoryText(prescription);
   const personalHistory = getPersonalHistoryLines(prescription);
   const gynaecological = getGynaecologicalLines(prescription);
-  const clinical = getClinicalAdvisory(prescription);
   const diagnosis = getDiagnosisText(prescription);
 
   const sections: string[] = [
@@ -804,9 +820,6 @@ export const buildPrescriptionDownloadText = (data: any): string => {
   }
   sections.push(...lineList('Personal history', personalHistory));
   sections.push(...lineList('Gynaecological history', gynaecological));
-  if (clinical) {
-    sections.push('Clinical notes', `  ${clinical}`, '');
-  }
 
   if (medicines.length) {
     sections.push('Medicines');

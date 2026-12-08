@@ -36,7 +36,11 @@ import {
 
 type RefundStage = 0 | 1 | 2;
 
-const REFUND_STAGES = ['Return Approved', 'Refund Initiated', 'Credited'] as const;
+const REFUND_STAGES = [
+  'Return\nApproved',
+  'Refund\nInitiated',
+  'Credited',
+] as const;
 
 const statusIcon = (status: string): TablerIconName => {
   if (status === 'rejected' || status === 'cancelled') return 'x';
@@ -218,7 +222,7 @@ const ReturnDetailsScreen = ({ route, navigation }: any) => {
               <TablerIcon name="receipt" size={16} color={Colors.primaryColor} />
             </View>
             <View style={styles.flex1}>
-              <Text style={styles.orderCode} numberOfLines={2}>
+              <Text style={styles.orderCode}>
                 Order #{formatOrderId(data.orderCode || data.orderId)}
               </Text>
               <Text style={styles.orderDate}>
@@ -314,7 +318,6 @@ const ReturnDetailsScreen = ({ route, navigation }: any) => {
                             styles.refundStageText,
                             reached && styles.refundStageTextOn,
                           ]}
-                          numberOfLines={2}
                         >
                           {label}
                         </Text>
@@ -438,7 +441,17 @@ const ReturnDetailsScreen = ({ route, navigation }: any) => {
             {data.items.map((item, idx) => {
               const line = findLine(item.orderItemId, item.variantId);
               const img = line ? resolveProductImageUri(line) : '';
-              const name = line?.variant?.variant_title || line?.product_name || item.skuCode || 'Item';
+              const name =
+                line?.product_name ||
+                line?.product?.name ||
+                line?.product?.product_name ||
+                line?.variant?.product?.product_name ||
+                line?.variant?.product?.name ||
+                line?.variant?.variant_title ||
+                line?.name ||
+                item.productName ||
+                item.skuCode ||
+                'Item';
               return (
                 <View key={item.id} style={[styles.itemRow, idx > 0 && styles.itemRowBorder]}>
                   <View style={styles.thumb}>
@@ -449,7 +462,7 @@ const ReturnDetailsScreen = ({ route, navigation }: any) => {
                     )}
                   </View>
                   <View style={styles.flex1}>
-                    <Text style={styles.itemName} numberOfLines={2}>
+                    <Text style={styles.itemName}>
                       {name}
                     </Text>
                     <Text style={styles.itemMeta}>
@@ -666,8 +679,8 @@ const styles = StyleSheet.create({
   },
   refundStage: {
     flex: 1,
-    minWidth: 0,
     alignItems: 'center',
+    paddingHorizontal: 2,
   },
   refundDot: {
     width: 18,
@@ -693,7 +706,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
   },
   refundBar: {
-    width: 18,
+    width: 10,
     flexGrow: 0,
     flexShrink: 0,
     height: 2,

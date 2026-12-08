@@ -460,8 +460,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   metaPill: {
-    flexShrink: 1,
-    minWidth: 0,
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.16)',
@@ -472,7 +471,6 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.22)',
   },
   metaPillText: {
-    flexShrink: 1,
     color: '#FFFFFF',
     fontSize: 11,
     lineHeight: 14,

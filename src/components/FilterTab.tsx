@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { TABS } from "../common/DataInterface";
+import { TABS, formatTo12Hour } from "../common/DataInterface";
 import { Ionicons } from "../common/Vector";
 import { Fonts } from "../common/Fonts";
 import { Colors } from "../common/Colors";
@@ -233,7 +233,7 @@ const FilterTabs = React.memo((props: FilterTabsProps) => {
                   <Text style={styles.optionText} numberOfLines={2}>
                     {item.label}
                     {item.start && item.end
-                      ? `  (${item.start}–${item.end})`
+                      ? `  (${formatTo12Hour(item.start)}–${formatTo12Hour(item.end)})`
                       : ""}
                   </Text>
                 </TouchableOpacity>

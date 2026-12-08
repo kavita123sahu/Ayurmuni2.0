@@ -18,6 +18,7 @@ import TablerIcon from './TablerIcon';
 import {
   resolveYogaThumbnailUri,
   resolveYogaVideoUri,
+  yogaCardSubtitle,
 } from '../utils/yogaUtils';
 
 import { formatDietPlanRatingBadgeText } from '../utils/dietPlanUtils';
@@ -411,10 +412,9 @@ const SuggestedCard: React.FC<Props> = ({
   /* ------------------------------------------------------------------------ */
 
   const renderYogaCard = (item: SuggestedItem) => {
-    console.log("yogadataaaaaaaaaaaaa", item)
     const title = item?.title || item?.name || '';
 
-    const short_description = item?.short_description;
+    const short_description = yogaCardSubtitle(title, item?.short_description);
 
     const difficulty = String(
       item?.difficulty || '',

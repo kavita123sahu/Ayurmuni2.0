@@ -876,6 +876,16 @@ export const formatAppointmentDateFull = (dateStr?: string): string => {
   });
 };
 
+/** 12-hour clock from a Date. Does not follow the phone's 24-hour setting. */
+export const formatClockTime = (date: Date): string => {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
+  const hours = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const meridiem = hours >= 12 ? 'PM' : 'AM';
+  const hour12 = hours % 12 || 12;
+  return `${hour12}:${minutes} ${meridiem}`;
+};
+
 /** Always 12-hour wall clock, e.g. `10:30 AM` (never 24-hour `22:30`). */
 export const formatAppointmentTimeLabel = (timeStr?: string) => {
   if (!timeStr) {

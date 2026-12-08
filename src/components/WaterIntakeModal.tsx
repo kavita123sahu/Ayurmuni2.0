@@ -17,6 +17,7 @@ import {
   WATER_LITER_ML,
   formatWaterLiters,
   getWaterGlassCount,
+  waterLiterRowLabel,
 } from '../utils/dietPlanUtils';
 import { BUTTON, RADIUS, TYPO } from '../constants/responsive';
 
@@ -190,7 +191,9 @@ const WaterIntakeModal = ({
               return (
                 <View key={`liter-${group.liter}`} style={styles.literRow}>
                   <View style={styles.literMeta}>
-                    <Text style={styles.literLabel}>{group.liter} L</Text>
+                    <Text style={styles.literLabel}>
+                      {waterLiterRowLabel(group.glasses[group.glasses.length - 1])}
+                    </Text>
                     <Text style={styles.literCount}>
                       {literFilled}/{group.glasses.length}
                     </Text>

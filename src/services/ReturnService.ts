@@ -100,6 +100,7 @@ export type ReturnRequest = {
     orderItemId: string;
     quantity: number;
     skuCode: string;
+    productName: string;
     variantId: string;
     sellingPrice: number;
   }[];
@@ -333,6 +334,13 @@ export const normalizeReturnRequest = (raw: any): ReturnRequest => ({
     orderItemId: str(item?.order_item_id),
     quantity: num(item?.quantity, 1),
     skuCode: str(item?.sku_code),
+    productName: str(
+      item?.product_name,
+      item?.name,
+      item?.variant_title,
+      item?.product?.product_name,
+      item?.product?.name,
+    ),
     variantId: str(item?.variant_id),
     sellingPrice: num(item?.selling_price),
   })),

@@ -14,12 +14,14 @@ import {
     isAppointmentInPast,
     normalizeAppointmentListItem,
     sortAppointmentsByDateTime,
+    formatAppointmentTimeLabel,
 } from '../utils/appointmentUtils';
 import {
     getHealthCategories,
     mapProductCategory,
     normalizeApiList,
 } from '../services/ProductServices';
+import { sortDoctorsByAvailability } from '../utils/doctorUtils';
 
 export type SlotItem = {
     id: string;
@@ -228,17 +230,7 @@ export const groupSlotsByTime = (
                     ?.split(':')[0],
             );
 
-            const formattedTime =
-                new Date(
-                    `2026-01-01T${item?.start_time}`,
-                ).toLocaleTimeString(
-                    'en-US',
-                    {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: true,
-                    },
-                );
+            const formattedTime = formatAppointmentTimeLabel(item?.start_time);
 
             const slotData = {
                 ...item,
@@ -354,7 +346,7 @@ export const useAllDoctors = (selectedFilters: DoctorListFilters = {}) => {
 
             if (reqId !== requestIdRef.current) return;
 
-            setDoctorData(res?.data?.results || []);
+            setDoctorData(sortDoctorsByAvailability(res?.data?.results || []));
         } catch (e) {
             if (reqId !== requestIdRef.current) return;
             console.log('ALL_DOCTOR_ERROR', e);

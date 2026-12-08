@@ -20,6 +20,7 @@ type Props = {
   amount: string;
   image?: string | null;
   moreCount?: number;
+  medicineNames?: string[];
   onPress?: () => void;
 };
 
@@ -31,6 +32,7 @@ const OrderCard: React.FC<Props> = ({
   amount,
   image,
   moreCount = 0,
+  medicineNames,
   onPress,
 }) => {
   const isDelivered =
@@ -48,7 +50,7 @@ const OrderCard: React.FC<Props> = ({
               <TablerIcon name="receipt" size={18} color="#1B5E54" />
             </View>
           )}
-          {moreCount > 0 && (
+          {moreCount > 0 && !(medicineNames && medicineNames.length > 1) && (
             <View style={styles.moreBadge}>
               <Text style={styles.moreBadgeText}>+{moreCount}</Text>
             </View>
@@ -56,9 +58,21 @@ const OrderCard: React.FC<Props> = ({
         </View>
 
         <View style={styles.mid}>
-          <Text style={styles.title} numberOfLines={1}>
-            {title}
-          </Text>
+          {medicineNames && medicineNames.length > 0 ? (
+            medicineNames.map((name, index) => (
+              <Text
+                key={`${name}-${index}`}
+                style={styles.medicineName}
+                numberOfLines={2}
+              >
+                {name}
+              </Text>
+            ))
+          ) : (
+            <Text style={styles.title} numberOfLines={2}>
+              {title}
+            </Text>
+          )}
           <Text style={styles.id} numberOfLines={1}>
             #{id}
           </Text>
@@ -143,6 +157,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: Fonts.PoppinsSemiBold,
     color: Colors.textColor,
+  },
+  medicineName: {
+    fontSize: 14,
+    lineHeight: 19,
+    fontFamily: Fonts.PoppinsBold,
+    color: '#0F172A',
+    marginBottom: 6,
   },
   id: {
     marginTop: 1,

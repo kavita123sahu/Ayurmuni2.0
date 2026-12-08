@@ -10,6 +10,7 @@ export type OrderListItem = {
   amount: string;
   image?: string;
   moreCount?: number;
+  medicineNames?: string[];
   raw: any;
 };
 
@@ -45,14 +46,21 @@ export const formatOrderStatus = (
 export const mapOrderToListItem = (order: any): OrderListItem => {
   const items = Array.isArray(order?.items) ? order.items : [];
   const firstItem = items[0];
-  const firstTitle =
-    firstItem?.variant?.variant_title ??
-    firstItem?.product_name ??
-    'Medicines Order';
+  const medicineNames = items
+    .map((item: any) =>
+      String(
+        item?.variant?.variant_title ??
+          item?.product_name ??
+          item?.product_title ??
+          item?.medicine_name ??
+          '',
+      ).trim(),
+    )
+    .filter(Boolean);
+  const firstTitle = medicineNames[0] || 'Medicines Order';
   const moreCount = Math.max(0, items.length - 1);
 
-  const title =
-    moreCount > 0 ? `${firstTitle} +${moreCount} more` : firstTitle;
+  const title = medicineNames.length > 0 ? medicineNames.join(', ') : firstTitle;
 
   return {
     id: String(order?.id ?? order?.order_code ?? ''),
@@ -63,6 +71,7 @@ export const mapOrderToListItem = (order: any): OrderListItem => {
     amount: String(order?.total_amount ?? '0.00'),
     image: resolveProductImageUri(firstItem),
     moreCount,
+    medicineNames,
     raw: order,
   };
 };

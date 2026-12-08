@@ -26,6 +26,7 @@ import { showSuccessToast } from '../config/Key';
 import { ADDRESS_UPDATED, AddressEvents } from '../common/Utils';
 import TablerIcon, { TablerIconName } from './TablerIcon';
 import { geocodePincode, savedAddressToParsed } from '../services/locationService';
+import { isIndianPincodeShape } from '../utils/addressLines';
 import { useLocation } from '../context/LocationContext';
 import {
     popToScreen,
@@ -93,16 +94,27 @@ const AddEditAddress = ({ navigation, route }: any) => {
         );
 
     const [pincodeLoading, setPincodeLoading] = useState(false);
+    const [pincodeStatus, setPincodeStatus] = useState<'idle' | 'valid' | 'invalid'>(
+        'idle',
+    );
     const lastPincodeLookupRef = useRef('');
     // City/state locked after GPS or pincode autofill (and when editing saved address)
     const [cityStateLocked, setCityStateLocked] = useState(
         Boolean(editData?.city && editData?.state),
     );
 
+    const originalPin = String(editData?.zipcode || '').replace(/\D/g, '');
+    const pinAccepted =
+        isIndianPincodeShape(zip) &&
+        !pincodeLoading &&
+        (pincodeStatus === 'valid' ||
+            (pincodeStatus !== 'invalid' &&
+                originalPin === zip.replace(/\D/g, '') &&
+                isIndianPincodeShape(originalPin)));
     const isDisabled =
         !address1 ||
         !city ||
-        !zip ||
+        !pinAccepted ||
         !stateValue;
 
     // AUTO-FILL FORM FROM LOCATION PICKER
@@ -122,23 +134,33 @@ const AddEditAddress = ({ navigation, route }: any) => {
     useEffect(() => {
         const lookupPincode = async () => {
             const cleaned = zip.replace(/[^0-9]/g, '');
-            if (cleaned.length !== 6 || cleaned === lastPincodeLookupRef.current) {
+            if (!isIndianPincodeShape(cleaned)) {
+                if (cleaned.length === 6) setPincodeStatus('invalid');
+                else setPincodeStatus('idle');
+                return;
+            }
+            if (cleaned === lastPincodeLookupRef.current) {
                 return;
             }
 
             setPincodeLoading(true);
             try {
                 const result = await geocodePincode(cleaned);
-                if (result) {
+                if (!result) {
                     lastPincodeLookupRef.current = cleaned;
-                    setCity(result.city || '');
-                    setStateValue(result.state || '');
-                    if (result.city || result.state) {
-                        setCityStateLocked(true);
-                    }
-                    if (!address1.trim()) {
-                        setAddress1(result.address_line_1 || '');
-                    }
+                    setPincodeStatus('invalid');
+                    setCityStateLocked(false);
+                    return;
+                }
+                lastPincodeLookupRef.current = cleaned;
+                setPincodeStatus('valid');
+                setCity(result.city || '');
+                setStateValue(result.state || '');
+                if (result.city || result.state) {
+                    setCityStateLocked(true);
+                }
+                if (!address1.trim()) {
+                    setAddress1(result.address_line_1 || '');
                 }
             } finally {
                 setPincodeLoading(false);
@@ -197,6 +219,13 @@ const AddEditAddress = ({ navigation, route }: any) => {
     };
 
     const handleSubmit = async () => {
+        if (!pinAccepted) {
+            showSuccessToast(
+                'Enter a valid 6-digit pincode before saving this address.',
+                'error',
+            );
+            return;
+        }
 
         try {
 
@@ -433,6 +462,7 @@ const AddEditAddress = ({ navigation, route }: any) => {
                                         />
 
                                         <Text
+                                            numberOfLines={1}
                                             style={[
                                                 styles.typeText,
 
@@ -469,7 +499,6 @@ const AddEditAddress = ({ navigation, route }: any) => {
 
                     <Text style={styles.label}>
                         Address Line 2
-                        <Text style={styles.requiredMark}> *</Text>
                     </Text>
 
                     <TextInput
@@ -522,6 +551,7 @@ const AddEditAddress = ({ navigation, route }: any) => {
                                             text.replace(/[^0-9]/g, '').slice(0, 6);
                                         if (cleanedText !== zip) {
                                             lastPincodeLookupRef.current = '';
+                                            setPincodeStatus('idle');
                                         }
                                         // Unlock city/state only when user edits away from a full pincode
                                         if (zip.length === 6 && cleanedText.length < 6) {
@@ -533,7 +563,11 @@ const AddEditAddress = ({ navigation, route }: any) => {
                                     keyboardType="number-pad"
                                     placeholder="122001"
                                     placeholderTextColor="#98A2B3"
-                                    style={[styles.input, styles.zipInput]}
+                                    style={[
+                                        styles.input,
+                                        styles.zipInput,
+                                        pincodeStatus === 'invalid' && styles.inputError,
+                                    ]}
                                 />
                                 {pincodeLoading && (
                                     <View style={styles.pinLoader} pointerEvents="none">
@@ -548,6 +582,11 @@ const AddEditAddress = ({ navigation, route }: any) => {
                         </View>
 
                     </View>
+                    {pincodeStatus === 'invalid' ? (
+                        <Text style={styles.pinError}>
+                            This pincode is not valid. Address cannot be saved until it matches a real PIN code.
+                        </Text>
+                    ) : null}
 
                     {/* STATE */}
 
@@ -629,6 +668,7 @@ const styles = StyleSheet.create({
 
     flex: {
         flex: 1,
+        minWidth: 0,
     },
 
     container: {
@@ -737,6 +777,7 @@ const styles = StyleSheet.create({
 
     typeCard: {
         flex: 1,
+        minWidth: 0,
 
         height: 58,
 
@@ -771,10 +812,10 @@ const styles = StyleSheet.create({
 
     typeText: {
         fontSize: 12,
-
         color: '#6B7280',
-
         fontFamily: Fonts.PoppinsMedium,
+        textAlign: 'center',
+        alignSelf: 'stretch',
     },
 
     activeTypeText: {
@@ -799,6 +840,23 @@ const styles = StyleSheet.create({
         color: '#111827',
 
         fontFamily: Fonts.PoppinsMedium,
+        ...(Platform.OS === 'ios'
+            ? { paddingTop: 0, paddingBottom: 0 }
+            : { textAlignVertical: 'center' as const }),
+    },
+
+    inputError: {
+        borderColor: '#EF4444',
+        marginBottom: 6,
+    },
+
+    pinError: {
+        marginTop: 0,
+        marginBottom: 14,
+        fontSize: 12,
+        lineHeight: 17,
+        color: '#DC2626',
+        fontFamily: Fonts.PoppinsRegular,
     },
 
     inputLocked: {

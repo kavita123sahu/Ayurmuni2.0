@@ -3,6 +3,9 @@
  */
 
 import { isDietPlanAssignmentReviewed } from './reviewedDietPlans';
+import { formatWaterAmountLabel, waterLiterRowLabel } from './waterLabels';
+
+export { formatWaterAmountLabel, waterLiterRowLabel };
 
 export type DietMeal = {
   id: string;

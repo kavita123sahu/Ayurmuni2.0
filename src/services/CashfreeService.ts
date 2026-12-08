@@ -362,6 +362,7 @@ export const openCashfreePayment = (
     CFSession,
     CFEnvironment,
     CFThemeBuilder,
+    CFDropCheckoutPayment,
     CFUPIIntentCheckoutPayment,
   } = require('cashfree-pg-api-contract');
 
@@ -525,6 +526,24 @@ export const openCashfreePayment = (
           .build();
         CFPaymentGatewayService.doUPIPayment(
           new CFUPIIntentCheckoutPayment(cfSession, theme),
+        );
+        return;
+      }
+
+      // iPhone: native drop checkout opens immediately. The web checkout
+      // waits on a full page and is what made Paytm look missing.
+      // Android keeps the existing web checkout.
+      if (Platform.OS === 'ios') {
+        const theme = new CFThemeBuilder()
+          .setNavigationBarBackgroundColor(Colors.primaryColor || '#0D614E')
+          .setNavigationBarTextColor('#FFFFFF')
+          .setButtonBackgroundColor(Colors.primaryColor || '#0D614E')
+          .setButtonTextColor('#FFFFFF')
+          .setPrimaryTextColor('#111827')
+          .setSecondaryTextColor('#64748B')
+          .build();
+        CFPaymentGatewayService.doPayment(
+          new CFDropCheckoutPayment(cfSession, null, theme),
         );
         return;
       }

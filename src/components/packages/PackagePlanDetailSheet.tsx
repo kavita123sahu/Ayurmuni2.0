@@ -7,9 +7,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { Pressable as GesturePressable } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import { Fonts } from '../../common/Fonts';
@@ -100,13 +100,16 @@ export default function PackagePlanDetailSheet({
   ];
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.root}>
       <Pressable style={styles.backdrop} onPress={onClose} />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }]}>
         <View style={styles.handle} />
         <ScrollView
+          style={styles.scrollView}
           showsVerticalScrollIndicator={false}
           contentInsetAdjustmentBehavior="never"
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scroll}
         >
           {/* View sizes head — absolute gradient avoids iOS badge/text clip */}
@@ -228,9 +231,8 @@ export default function PackagePlanDetailSheet({
               </Text>
             ) : null}
           </View>
-          <TouchableOpacity
-            activeOpacity={0.85}
-            disabled={processing}
+          <GesturePressable
+            enabled={!processing}
             onPress={() => onCta(plan)}
             style={[styles.cta, { backgroundColor: theme.accent }]}
           >
@@ -241,16 +243,21 @@ export default function PackagePlanDetailSheet({
                 {getPlanCtaLabel(plan, owned)}
               </Text>
             )}
-          </TouchableOpacity>
+          </GesturePressable>
         </View>
+      </View>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
+  root: {
     flex: 1,
+    justifyContent: 'flex-end',
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.4)',
   },
   sheet: {
@@ -260,6 +267,11 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingHorizontal: 18,
     paddingTop: 8,
+    zIndex: 2,
+  },
+  scrollView: {
+    flexGrow: 0,
+    flexShrink: 1,
   },
   handle: {
     alignSelf: 'center',

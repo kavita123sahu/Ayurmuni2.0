@@ -24,8 +24,7 @@ const { width } = Dimensions.get('window');
 const CATEGORY_TILE_WIDTH = Math.min(75, Math.round(width / 3.15));
 const CONCERN_TILE_WIDTH = Math.min(96, Math.round(width / 5));
 const CIRCLE_RATIO = 0.78;
-const AUTO_STEP_PX = 0.7;
-const AUTO_TICK_MS = 20;
+const AUTO_STEP_MS = 2800;
 const RESUME_AFTER_MS = 1800;
 
 interface Category {
@@ -211,35 +210,29 @@ const CategoryList = ({
   useEffect(() => {
     if (!enableAuto || list.length < 3) return undefined;
 
+    const stride = itemWidth + 4;
     const tick = setInterval(() => {
       if (pausedRef.current || draggingRef.current) return;
       const contentW = contentWidthRef.current;
       if (contentW <= 0 || !listRef.current) return;
 
-      // Max offset is content width minus the visible viewport — once we
-      // pass it there's nothing left to scroll, so snap back to the start.
       const maxOffset = Math.max(contentW - width, 0);
+      if (maxOffset <= 0) return;
 
-      offsetRef.current += AUTO_STEP_PX;
-      if (offsetRef.current >= maxOffset) {
-        offsetRef.current = 0;
-        listRef.current.scrollToOffset({
-          offset: 0,
-          animated: false,
-        });
-        return;
-      }
+      const next = offsetRef.current + stride;
+      const wrapped = next >= maxOffset;
+      offsetRef.current = wrapped ? 0 : next;
       listRef.current.scrollToOffset({
         offset: offsetRef.current,
-        animated: false,
+        animated: !wrapped,
       });
-    }, AUTO_TICK_MS);
+    }, AUTO_STEP_MS);
 
     return () => {
       clearInterval(tick);
       if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
     };
-  }, [enableAuto, list.length]);
+  }, [enableAuto, itemWidth, list.length]);
 
   const onContentSizeChange = useCallback(
     (w: number) => {
@@ -293,6 +286,11 @@ const CategoryList = ({
     return null;
   }
 
+  // iOS nested horizontal lists collapse and paint over the next section.
+  const listHeight = isConcern
+    ? circleSize + 46
+    : circleSize + 52;
+
   return (
     <FlatList
       ref={listRef}
@@ -300,6 +298,7 @@ const CategoryList = ({
       data={scrollData}
       nestedScrollEnabled
       scrollEnabled
+      style={Platform.OS === 'ios' ? { height: listHeight } : undefined}
       contentInsetAdjustmentBehavior="never"
       keyExtractor={(item, index) =>
         `${String(item?._homeLoopKey ?? item?.id ?? index)}-${index}`

@@ -8,6 +8,7 @@ import {
     StatusBar,
     RefreshControl,
     Linking,
+    Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
@@ -627,7 +628,6 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                             name="star-filled"
                                             size={11}
                                             color="#FFFFFF"
-                                            style={{ marginTop: -0.5 }}
                                         />
                                         <Text style={styles.ratingText}>
                                             {ratingValue.toFixed(1)}
@@ -724,6 +724,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                                     styles.modeChipText,
                                                     { color: "#475569" },
                                                 ]}
+                                                numberOfLines={1}
                                             >
                                                 Video Consult
                                             </Text>
@@ -1194,7 +1195,8 @@ const styles = StyleSheet.create({
     feeStrip: {
         marginTop: 14,
         flexDirection: 'row',
-        alignItems: 'center',
+        flexWrap: Platform.OS === 'ios' ? 'wrap' : 'nowrap',
+        alignItems: Platform.OS === 'ios' ? 'flex-start' : 'center',
         backgroundColor: '#FFFFFF',
         borderRadius: 12,
         borderWidth: 1,

@@ -869,6 +869,26 @@ const Checkout: React.FC = (props: any) => {
                         </View>
                     ) : null}
 
+                    {feesReady ? (
+                        <SummaryRow
+                            label={
+                                feeBreakdown.freeDelivery
+                                    ? `Delivery · free above ${formatRupee(
+                                          feeBreakdown.freeDeliveryMinimum,
+                                      )}`
+                                    : 'Delivery'
+                            }
+                            value={
+                                isFreeShip
+                                    ? 'FREE'
+                                    : formatRupee(shippingFee, {
+                                          decimals: 2,
+                                      })
+                            }
+                            success={isFreeShip}
+                        />
+                    ) : null}
+
                     {billExpanded && feesReady ? (
                         <>
                             <SummaryRow
@@ -900,23 +920,6 @@ const Checkout: React.FC = (props: any) => {
                                 />
                             ) : null}
 
-                            <SummaryRow
-                                label={
-                                    feeBreakdown.freeDelivery
-                                        ? `Delivery · free above ${formatRupee(
-                                              feeBreakdown.freeDeliveryMinimum,
-                                          )}`
-                                        : 'Delivery'
-                                }
-                                value={
-                                    isFreeShip
-                                        ? 'FREE'
-                                        : formatRupee(shippingFee, {
-                                              decimals: 2,
-                                          })
-                                }
-                                success={isFreeShip}
-                            />
                             {selectedMethod === 'cod' ? (
                                 <SummaryRow
                                     label="COD charges"
@@ -1447,7 +1450,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 12,
-        overflow: 'hidden',
+        overflow: 'visible',
         position: 'relative',
         backgroundColor: '#ECFDF5',
     },

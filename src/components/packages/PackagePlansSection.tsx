@@ -76,7 +76,7 @@ const PackagePlansSection = ({ navigation, home = false, title = 'Care Plans' }:
   const [railWidth, setRailWidth] = useState(0);
   const available = railWidth > 0 ? railWidth : Math.max(screenWidth - 48, 240);
   // iOS: slightly narrower for a cleaner peek of the next card.
-  const widthRatio = Platform.OS === 'ios' ? 0.76 : 0.82;
+  const widthRatio = Platform.OS === 'ios' ? 0.9 : 0.82;
   const cardWidth = Math.round(
     Math.min(Math.max(available * widthRatio, Platform.OS === 'ios' ? 168 : 176), 280),
   );
@@ -215,7 +215,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F2F8F5',
     borderRadius: 18,
     paddingTop: BAND_PAD,
-    paddingBottom: Platform.OS === 'ios' ? 12 : BAND_PAD,
+    paddingBottom: Platform.OS === 'ios' ? 16 : BAND_PAD,
+    marginBottom: Platform.OS === 'ios' ? 6 : 0,
     paddingHorizontal: BAND_PAD,
     borderWidth: 1,
     borderColor: '#E1EEE8',

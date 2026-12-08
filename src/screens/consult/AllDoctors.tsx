@@ -39,6 +39,7 @@ import {
     TIME_PRESETS,
     getTimeWindowLabel,
     isValidTimeWindow,
+    formatTo12Hour,
 } from '../../common/DataInterface';
 import { useAllDoctors, useConsultData } from '../../hooks/useConsultData';
 import EmptyState from '../../components/EmptyState';
@@ -739,7 +740,7 @@ const AllDoctors = (props: any) => {
                                 >
                                     <Text style={styles.timeFieldLabel}>From</Text>
                                     <Text style={styles.timeFieldValue}>
-                                        {tempFromTime || 'HH:mm'}
+                                        {tempFromTime ? formatTo12Hour(tempFromTime) : '9:00 AM'}
                                     </Text>
                                 </TouchableOpacity>
 
@@ -753,7 +754,7 @@ const AllDoctors = (props: any) => {
                                 >
                                     <Text style={styles.timeFieldLabel}>To</Text>
                                     <Text style={styles.timeFieldValue}>
-                                        {tempToTime || 'HH:mm'}
+                                        {tempToTime ? formatTo12Hour(tempToTime) : '12:00 PM'}
                                     </Text>
                                 </TouchableOpacity>
                             </View>
@@ -767,7 +768,7 @@ const AllDoctors = (props: any) => {
                                     }
                                     mode="time"
                                     display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                                    is24Hour
+                                    is24Hour={false}
                                     onChange={(_event, date) => {
                                         if (!date) {
                                             if (Platform.OS === 'android') {
