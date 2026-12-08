@@ -174,6 +174,7 @@ import {
   resolveCurrentDayKey,
   buildWaterProgressPatch,
   getDietListStatus,
+  readDietAssignmentId,
   getWaterIntakeForDay,
   getWaterGoalMl,
   WATER_LITER_STEP_ML,
@@ -1192,7 +1193,12 @@ export const useDietPlans = (options: Options = {}) => {
             const otherActive = await resolveActiveAssignment();
             return {
               conflict: true as const,
-              activePlan: otherActive,
+              activePlan: otherActive
+                ? {
+                    ...otherActive,
+                    patient_diet_plan_id: readDietAssignmentId(otherActive),
+                  }
+                : { name: 'Your current plan', patient_diet_plan_id: '' },
             };
           }
           showSuccessToast(
@@ -1265,7 +1271,15 @@ export const useDietPlans = (options: Options = {}) => {
           if (isAlreadyActiveDietPlanError(errMsg)) {
             await loadList();
             const otherActive = await resolveActiveAssignment();
-            return { conflict: true as const, activePlan: otherActive };
+            return {
+              conflict: true as const,
+              activePlan: otherActive
+                ? {
+                    ...otherActive,
+                    patient_diet_plan_id: readDietAssignmentId(otherActive),
+                  }
+                : { name: 'Your current plan', patient_diet_plan_id: '' },
+            };
           }
 
           if (lower.includes('not available')) {
@@ -1300,7 +1314,15 @@ export const useDietPlans = (options: Options = {}) => {
         if (isAlreadyActiveDietPlanError(errMsg)) {
           await loadList();
           const otherActive = await resolveActiveAssignment();
-          return { conflict: true as const, activePlan: otherActive };
+          return {
+            conflict: true as const,
+            activePlan: otherActive
+              ? {
+                  ...otherActive,
+                  patient_diet_plan_id: readDietAssignmentId(otherActive),
+                }
+              : { name: 'Your current plan', patient_diet_plan_id: '' },
+          };
         }
         showSuccessToast(
           `${errMsg} Pull to refresh, then try Start again.`,
@@ -1992,7 +2014,7 @@ export const useDietPlans = (options: Options = {}) => {
         ? activePlan
         : null;
 
-    if (otherActive?.patient_diet_plan_id) {
+    if (otherActive) {
       return {
         needsConfirm: true as const,
         canResume: true as const,
@@ -2019,11 +2041,7 @@ export const useDietPlans = (options: Options = {}) => {
         String(activePlan.id) !== String(catalogId)
         ? activePlan
         : null;
-    const activeAssignmentId = String(
-      otherActive?.patient_diet_plan_id || '',
-    ).trim();
-
-    if (otherActive && activeAssignmentId) {
+    if (otherActive) {
       return {
         needsConfirm: true as const,
         canStart: true as const,
@@ -2080,11 +2098,7 @@ export const useDietPlans = (options: Options = {}) => {
         String(activePlan.patient_diet_plan_id || '') !== String(completedId)
         ? activePlan
         : null;
-    const activeAssignmentId = String(
-      otherActive?.patient_diet_plan_id || '',
-    ).trim();
-
-    if (otherActive && activeAssignmentId) {
+    if (otherActive) {
       return {
         needsConfirm: true as const,
         canRepeat: true as const,
@@ -2129,7 +2143,7 @@ export const useDietPlans = (options: Options = {}) => {
           ? activePlan
           : null;
 
-      if (otherActive?.patient_diet_plan_id) {
+      if (otherActive) {
         return {
           canSelect: true as const,
           needsConfirm: true as const,

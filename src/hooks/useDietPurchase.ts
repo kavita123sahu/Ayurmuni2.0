@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { requireAuth } from '../services/guestAuth';
 import { getPayerDetails } from '../services/PayerDetails';
 import { showSuccessToast } from '../config/Key';
+import { readDietAssignmentId } from '../utils/dietPlanUtils';
 import {
   buildDietVerifyPayload,
   clearDietPaymentSettled,
@@ -102,7 +103,7 @@ export const useDietPurchase = ({
             result.activePlan?.name ||
             result.activePlan?.title ||
             'Your current plan',
-          activeId: result.activePlan?.patient_diet_plan_id || '',
+          activeId: readDietAssignmentId(result.activePlan),
           activePlanId: String(
             result.activePlan?.diet_plan_id || result.activePlan?.id || '',
           ).trim(),

@@ -814,9 +814,32 @@ export const getDietListStatus = (plan?: any): DietListStatus => {
   ) {
     return 'active';
   }
+  if (plan?.is_active === true || plan?.is_current === true) {
+    return 'active';
+  }
   // Assignment id alone without status is not enough to treat as paused —
   // that left users stuck on Resume with nothing to start.
   return 'not_started';
+};
+
+/** Assignment id used to pause / resume / stop. Catalog `id` is not this. */
+export const readDietAssignmentId = (plan?: any): string => {
+  if (!plan || typeof plan !== 'object') return '';
+  const raw = [
+    plan.patient_diet_plan_id,
+    plan.patient_assignment_id,
+    plan.assignment_id,
+    plan.patient_diet_assignment_id,
+    plan.current_assignment_id,
+    plan.activeId,
+    plan.assignment?.id,
+    plan.assignment?.patient_diet_plan_id,
+    plan.patient_diet_plan?.id,
+    plan.patient_diet_plan?.patient_diet_plan_id,
+    plan.active_assignment?.id,
+    plan.active_assignment?.patient_diet_plan_id,
+  ].find(value => value != null && String(value).trim() !== '');
+  return raw != null ? String(raw).trim() : '';
 };
 
 /** Backend said another diet plan is already active (cannot start/repeat yet). */
@@ -834,7 +857,9 @@ export const isAlreadyActiveDietPlanError = (resOrMessage: any): boolean => {
     msg.includes('already has an active') ||
     (msg.includes('already') && msg.includes('active')) ||
     (msg.includes('active diet') && msg.includes('already')) ||
-    (msg.includes('only one') && msg.includes('active'))
+    (msg.includes('only one') && msg.includes('active')) ||
+    (msg.includes('active') &&
+      (msg.includes('pause') || msg.includes('exist') || msg.includes('another')))
   );
 };
 
@@ -975,7 +1000,7 @@ export const mapDietPlanSummary = (item: any): DietPlanSummary => {
     short_description:
       guidance || diseaseNames || item?.season || item?.prakriti || '',
     health_diseases: diseases,
-    patient_diet_plan_id: item?.patient_diet_plan_id ?? null,
+    patient_diet_plan_id: readDietAssignmentId(item) || null,
     patient_assignment_status:
       item?.patient_assignment_status ??
       item?.assignment_status ??

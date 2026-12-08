@@ -35,6 +35,7 @@ import {
   getDietRepeatSummary,
   canShowDietPlanRateButton,
   normalizeDietPlanList,
+  readDietAssignmentId,
   resolveDietImage,
 } from '../../utils/dietPlanUtils';
 import * as _PATIENT from '../../services/PatientServices';
@@ -763,39 +764,27 @@ const DietScreen = (props: any) => {
   const openActiveConflict = useCallback(
     (
       mode: 'resume' | 'start' | 'repeat' | 'switch',
-      active: { name?: string; patient_diet_plan_id?: string | number | null; id?: string | number } | null | undefined,
+      active: { name?: string; title?: string; patient_diet_plan_id?: string | number | null; id?: string | number } | null | undefined,
       targetId: string,
     ) => {
-      const activeId = String(active?.patient_diet_plan_id || '').trim();
-      if (!activeId || !targetId) {
-        const activeName = active?.name || 'another diet plan';
-        const actionLabel =
-          mode === 'repeat'
-            ? 'Repeat'
-            : mode === 'resume'
-              ? 'Resume'
-              : mode === 'switch'
-                ? 'Open'
-                : 'Start';
+      const target = String(targetId || '').trim();
+      if (!target) {
         showSuccessToast(
-          `${activeName} is already active. Open that plan, tap Pause, then ${actionLabel} this one.`,
+          'Open a diet plan from the list first, then try again.',
           'error',
         );
-        if (active?.id) {
-          selectPlan(String(active.id));
-        }
         return false;
       }
       setSwitchConflict({
         mode,
-        activeName: active?.name || 'your active plan',
-        activeId,
-        targetId: String(targetId),
+        activeName: active?.name || active?.title || 'your active plan',
+        activeId: readDietAssignmentId(active),
+        targetId: target,
       });
       setSwitchModalVisible(true);
       return true;
     },
-    [selectPlan],
+    [],
   );
 
   const purchasePlanId = String(
@@ -933,11 +922,23 @@ const DietScreen = (props: any) => {
 
   const onConfirmSwitchPlan = useCallback(async () => {
     if (!switchConflict) return;
+    let activeId = String(switchConflict.activeId || '').trim();
+    if (!activeId) {
+      const resolved = await resolveActiveAssignment();
+      activeId = readDietAssignmentId(resolved);
+    }
+    if (!activeId) {
+      showSuccessToast(
+        'Could not find the active plan to pause. Open it and tap Pause, then try again.',
+        'error',
+      );
+      return;
+    }
     if (switchConflict.mode === 'start') {
       setSwitchModalVisible(false);
       pendingStartRef.current = {
         mode: 'switch',
-        activeId: switchConflict.activeId,
+        activeId,
         catalogId: switchConflict.targetId,
       };
       setStartWaterModalVisible(true);
@@ -945,20 +946,11 @@ const DietScreen = (props: any) => {
     }
     let ok = false;
     if (switchConflict.mode === 'resume') {
-      ok = await pauseActiveAndResume(
-        switchConflict.activeId,
-        switchConflict.targetId,
-      );
+      ok = await pauseActiveAndResume(activeId, switchConflict.targetId);
     } else if (switchConflict.mode === 'repeat') {
-      ok = await pauseActiveAndRepeat(
-        switchConflict.activeId,
-        switchConflict.targetId,
-      );
+      ok = await pauseActiveAndRepeat(activeId, switchConflict.targetId);
     } else if (switchConflict.mode === 'switch') {
-      ok = await pauseActiveAndSelect(
-        switchConflict.activeId,
-        switchConflict.targetId,
-      );
+      ok = await pauseActiveAndSelect(activeId, switchConflict.targetId);
     }
     if (ok) {
       setSwitchModalVisible(false);
@@ -969,6 +961,7 @@ const DietScreen = (props: any) => {
     }
   }, [
     switchConflict,
+    resolveActiveAssignment,
     pauseActiveAndResume,
     pauseActiveAndRepeat,
     pauseActiveAndSelect,
@@ -1831,37 +1824,10 @@ const DietScreen = (props: any) => {
         <CommonModal
           visible={switchModalVisible}
           icon="??"
-          title={
-            switchConflict?.mode === 'resume'
-              ? 'Pause active plan to resume?'
-              : switchConflict?.mode === 'repeat'
-                ? 'Pause active plan to repeat?'
-                : switchConflict?.mode === 'switch'
-                  ? 'Pause active plan to switch?'
-                  : 'Pause active plan to start?'
-          }
-          subtitle={
-            switchConflict
-              ? switchConflict.mode === 'resume'
-                ? `"${switchConflict.activeName}" is currently active. Pause it to resume this plan? Only one diet can be active at a time.`
-                : switchConflict.mode === 'repeat'
-                  ? `"${switchConflict.activeName}" is currently active. Pause it to repeat this completed plan from Day 1?`
-                  : switchConflict.mode === 'switch'
-                    ? `"${switchConflict.activeName}" is currently active. Pause it to open the other plan? You can start or repeat it after switching.`
-                    : `"${switchConflict.activeName}" is currently active. Pause it to start this plan? Only one diet can be active at a time.`
-              : 'Only one diet can be active at a time.'
-          }
-          cancelText="Keep current"
-          confirmText={
-            switchConflict?.mode === 'start'
-              ? 'Pause & start'
-              : switchConflict?.mode === 'repeat'
-                ? 'Pause & repeat'
-                : switchConflict?.mode === 'switch'
-                  ? 'Pause & switch'
-                  : 'Pause & resume'
-          }
-          stackButtons
+          title="Pause this active plan?"
+          subtitle="Tracking will pause and your progress is saved. You can resume this plan anytime, or start another plan after pausing."
+          cancelText="Cancel"
+          confirmText="Pause plan"
           loading={updatingStatus || starting}
           onClose={() => {
             if (updatingStatus || starting) return;
@@ -2361,37 +2327,10 @@ const DietScreen = (props: any) => {
       <CommonModal
         visible={switchModalVisible}
         icon="??"
-        title={
-          switchConflict?.mode === 'resume'
-            ? 'Pause active plan to resume?'
-            : switchConflict?.mode === 'repeat'
-              ? 'Pause active plan to repeat?'
-              : switchConflict?.mode === 'switch'
-                ? 'Pause active plan to switch?'
-                : 'Pause active plan to start?'
-        }
-        subtitle={
-          switchConflict
-            ? switchConflict.mode === 'resume'
-              ? `"${switchConflict.activeName}" is currently active. Pause it to resume this plan? Only one diet can be active at a time.`
-              : switchConflict.mode === 'repeat'
-                ? `"${switchConflict.activeName}" is currently active. Pause it to repeat this completed plan from Day 1?`
-                : switchConflict.mode === 'switch'
-                  ? `"${switchConflict.activeName}" is currently active. Pause it to open the other plan? You can start or repeat it after switching.`
-                  : `"${switchConflict.activeName}" is currently active. Pause it to start this plan? Only one diet can be active at a time.`
-            : 'Only one diet can be active at a time.'
-        }
-        cancelText="Keep current"
-        confirmText={
-          switchConflict?.mode === 'start'
-            ? 'Pause & start'
-            : switchConflict?.mode === 'repeat'
-              ? 'Pause & repeat'
-              : switchConflict?.mode === 'switch'
-                ? 'Pause & switch'
-                : 'Pause & resume'
-        }
-        stackButtons
+        title="Pause this active plan?"
+        subtitle="Tracking will pause and your progress is saved. You can resume this plan anytime, or start another plan after pausing."
+        cancelText="Cancel"
+        confirmText="Pause plan"
         loading={updatingStatus || starting}
         onClose={() => {
           if (updatingStatus || starting) return;

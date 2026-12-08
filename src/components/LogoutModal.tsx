@@ -10,8 +10,8 @@ import {
   useWindowDimensions,
   ScrollView,
   Platform,
+  Pressable,
 } from 'react-native';
-import { Pressable as GesturePressable } from 'react-native-gesture-handler';
 import LinearGradient from 'react-native-linear-gradient';
 import { Fonts } from '../common/Fonts';
 
@@ -64,7 +64,10 @@ const CommonModal = ({
       statusBarTranslucent
     >
       <View style={styles.overlay}>
-        <GesturePressable style={styles.backdrop} onPress={onClose} />
+        <Pressable
+          style={styles.backdrop}
+          onPress={loading ? undefined : onClose}
+        />
         <View
           style={[
             styles.modalContainer,
@@ -109,14 +112,14 @@ const CommonModal = ({
               useStack && styles.buttonStack,
             ]}
           >
-            <GesturePressable
+            <Pressable
               style={[
                 styles.cancelBtn,
                 Platform.OS === 'ios' && styles.cancelBtnIOS,
                 useStack ? styles.btnFull : styles.btnHalfLeft,
               ]}
               onPress={onClose}
-              enabled={!loading}
+              disabled={loading}
             >
               <Text
                 style={[styles.cancelText, { fontSize: btnFont }]}
@@ -124,17 +127,18 @@ const CommonModal = ({
               >
                 {cancelText}
               </Text>
-            </GesturePressable>
+            </Pressable>
 
-            <GesturePressable
+            <Pressable
               onPress={onConfirm}
-              enabled={!loading}
+              disabled={loading}
               style={[
                 styles.confirmBtnWrapper,
                 useStack ? styles.btnFull : styles.btnHalfRight,
               ]}
             >
               <LinearGradient
+                pointerEvents="none"
                 colors={['#0D614E', '#159B7E']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
@@ -163,7 +167,7 @@ const CommonModal = ({
                   </Text>
                 )}
               </LinearGradient>
-            </GesturePressable>
+            </Pressable>
           </View>
         </View>
       </View>
@@ -183,10 +187,12 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
+    zIndex: 0,
   },
 
   modalContainer: {
     zIndex: 2,
+    elevation: 8,
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
     alignItems: 'center',
