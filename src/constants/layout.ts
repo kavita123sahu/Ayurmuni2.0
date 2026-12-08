@@ -50,8 +50,8 @@ export const FILTER_CHIP_PADDING_V = 8;
 export const CARD_PADDING = 14;
 export const CARD_RADIUS = 16;
 
-/** Profile row (~50 ring) + equal vertical padding (8+8) */
-export const HOME_HEADER_CONTENT_HEIGHT = 66;
+/** Profile row: paddingTop 8 + avatar ring 42 */
+export const HOME_HEADER_CONTENT_HEIGHT = 50;
 export const HOME_SEARCH_BAR_HEIGHT = 44;
 /** Gap below status bar when search sticks on scroll */
 export const HOME_STICKY_TOP_GAP = 8;
@@ -59,13 +59,10 @@ export const HOME_STICKY_TOP_GAP = 8;
 export const HOME_HEADER_SEARCH_GAP = 8;
 /** Equal gap under header row / above categories */
 export const HOME_CATEGORY_GAP = 8;
-/**
- * Icon + label row. iPhone reserves the full chip and label so text is not
- * clipped. Android keeps the shorter row it already fits.
- */
-export const HOME_CATEGORY_ROW_HEIGHT = Platform.OS === 'ios' ? 88 : 58;
-/** Equal bottom padding under category row in header chrome */
-export const HOME_HEADER_BOTTOM_GAP = 8;
+/** Service row: 48 tile + 2 gap + 14 label */
+export const HOME_CATEGORY_ROW_HEIGHT = 64;
+/** Breathing room under service category before banner */
+export const HOME_HEADER_BOTTOM_GAP = 14;
 
 const homeStickyChromeHeight =
   HOME_STICKY_TOP_GAP +

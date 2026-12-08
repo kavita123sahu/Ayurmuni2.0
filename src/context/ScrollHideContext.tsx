@@ -8,14 +8,11 @@ import {
   interpolate,
   Extrapolation,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   HOME_HEADER_CONTENT_HEIGHT,
   HOME_SEARCH_BAR_HEIGHT,
   HOME_HEADER_SEARCH_GAP,
   HOME_CATEGORY_GAP,
-  HOME_CATEGORY_ROW_HEIGHT,
-  HOME_HEADER_BOTTOM_GAP,
   HOME_STICKY_TOP_GAP,
   TAB_BAR_HEIGHT,
 } from '../constants/layout';
@@ -47,7 +44,6 @@ const springConfig = {
 export const ScrollHideProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const insets = useSafeAreaInsets();
   const lastY = useRef(0);
   const visible = useSharedValue(1);
   const scrollY = useSharedValue(0);
@@ -108,32 +104,15 @@ export const ScrollHideProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const categoryAnimatedStyle = useAnimatedStyle(() => ({}));
 
-  const headerShellAnimatedStyle = useAnimatedStyle(() => {
-    const headerH = interpolate(
-      scrollY.value,
-      [0, COLLAPSE_DISTANCE],
-      [HOME_HEADER_CONTENT_HEIGHT, 0],
-      Extrapolation.CLAMP,
-    );
-    const stickyTopGap = interpolate(
-      scrollY.value,
-      [0, COLLAPSE_DISTANCE],
-      [HOME_CATEGORY_GAP, HOME_STICKY_TOP_GAP],
-      Extrapolation.CLAMP,
-    );
-
-    // Total chrome: safe-area + header + always-visible search + categories (if any)
-    return {
-      height:
-        (insets.top || 0) +
-        headerH +
-        stickyTopGap +
-        HOME_SEARCH_BAR_HEIGHT +
-        HOME_HEADER_SEARCH_GAP +
-        HOME_CATEGORY_ROW_HEIGHT * hasHomeCategories.value +
-        HOME_HEADER_BOTTOM_GAP,
-    };
-  });
+  /**
+   * Don’t force an explicit shell height — a fixed height taller than the
+   * real profile/search/category stack left a white band above the banner.
+   * Height follows children; collapse still runs via header/search styles.
+   */
+  const headerShellAnimatedStyle = useAnimatedStyle(() => ({
+    // Keep background solid while profile row collapses
+    overflow: 'hidden' as const,
+  }));
 
   const tabBarAnimatedStyle = useAnimatedStyle(() => {
     const scrollHide = interpolate(

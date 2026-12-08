@@ -81,8 +81,10 @@ import {
   getHomeHeaderTotalHeight,
   getScreenBottomPadding,
   HOME_CATEGORY_GAP,
+  HOME_HEADER_BOTTOM_GAP,
   HOME_HEADER_SEARCH_GAP,
   HOME_SECTION_GAP,
+  SCREEN,
   SCREEN_PADDING_H,
   getHorizontalScrollBleedStyle,
   HORIZONTAL_SCROLL_CONTENT,
@@ -259,10 +261,10 @@ const HomePage: React.FC = (props: any) => {
     loadingCategories || (Array.isArray(categories) && categories.length > 0);
   const headerTotalHeight = getHomeHeaderTotalHeight(insets, hasHomeCategories);
   const [iosHeaderHeight, setIosHeaderHeight] = useState(0);
+  // Prefer measured header height so list content sits flush under categories
+  // (no reserved empty band between service row and banner).
   const listTopInset =
-    Platform.OS === 'ios' && iosHeaderHeight > 0
-      ? iosHeaderHeight
-      : headerTotalHeight;
+    iosHeaderHeight > 0 ? iosHeaderHeight : headerTotalHeight;
   const suggestedDoctors = useMemo(
     () => sortDoctorsByAvailability(Array.isArray(SuggestDoctor) ? SuggestDoctor : []),
     [SuggestDoctor],
@@ -503,7 +505,7 @@ const HomePage: React.FC = (props: any) => {
   }, [YogaSession?.length, dietProducts?.length]);
 
   return (
-    <SafeAreaView style={styles.container} >
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
       <StatusBar
         backgroundColor={SCREEN_THEME.statusBarBackground}
         barStyle={SCREEN_THEME.statusBarStyle}
@@ -518,14 +520,10 @@ const HomePage: React.FC = (props: any) => {
           },
           headerShellAnimatedStyle,
         ]}
-        onLayout={
-          Platform.OS === 'ios'
-            ? event => {
-                const next = Math.round(event.nativeEvent.layout.height);
-                if (next > 0 && next !== iosHeaderHeight) setIosHeaderHeight(next);
-              }
-            : undefined
-        }
+        onLayout={event => {
+          const next = Math.round(event.nativeEvent.layout.height);
+          if (next > 0 && next !== iosHeaderHeight) setIosHeaderHeight(next);
+        }}
       >
 
         <Animated.View style={headerContentAnimatedStyle}>
@@ -1014,13 +1012,17 @@ const styles = StyleSheet.create({
   sections: {
     alignSelf: 'stretch',
     gap: HOME_SECTION_GAP,
-    paddingTop: 4,
+    paddingTop: 0,
     paddingBottom: 8,
   },
   bannerSection: {
-    ...getHorizontalScrollBleedStyle(SCREEN_PADDING_H),
+    // Full-bleed past list padding on iOS + Android
+    width: SCREEN.width,
+    marginLeft: -SCREEN_PADDING_H,
+    alignSelf: 'flex-start',
     overflow: 'hidden',
     borderRadius: 0,
+    marginTop: 0,
     marginBottom: 0,
   },
   homeSection: {
@@ -1108,18 +1110,22 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 20,
     backgroundColor: Colors.headerBackground,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E2E8F0',
+    // No bottom hairline — it showed as a dark strip above the banner
+    borderBottomWidth: 0,
     overflow: Platform.OS === 'ios' ? 'hidden' : 'visible',
     justifyContent: 'flex-start',
   },
   categoryDock: {
     ...getHorizontalScrollBleedStyle(),
     marginTop: Platform.OS === 'ios' ? 0 : HOME_HEADER_SEARCH_GAP,
+    paddingBottom: HOME_HEADER_BOTTOM_GAP,
+    marginBottom: 0,
   },
   searchDock: {
     width: '100%',
-    marginTop: HOME_CATEGORY_GAP,
+    // Animated search style owns vertical gaps — avoid double margin strip
+    marginTop: 0,
+    marginBottom: 0,
   },
   homeSearchBar: {
     height: 44,

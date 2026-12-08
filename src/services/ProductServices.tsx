@@ -592,7 +592,7 @@ export const getHealthDiseases = async (params?: {
 
 export const getProductCategories = async () => {
   try {
-    const response = await apiClient('customers/product-categories', { method: 'GET' });
+    const response = await apiClient('customers/product-categories/', { method: 'GET' });
     console.log('getProductCategoriesresponse', response);
     return response;
   } catch (error) {
