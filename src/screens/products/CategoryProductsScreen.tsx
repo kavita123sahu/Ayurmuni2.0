@@ -82,9 +82,11 @@ import { getServiceCategoryId } from '../../utils/serviceCategoryUtils';
 const { width: SCREEN_W } = Dimensions.get('window');
 const CATEGORY_PANEL_WIDTH = 78;
 const CONTENT_PADDING = 14;
+const PANEL_PAD_LEFT = 6;
 const GRID_GAP = 8;
 const PRODUCT_PANEL_WIDTH = SCREEN_W - CATEGORY_PANEL_WIDTH;
-const GRID_CARD_WIDTH = (PRODUCT_PANEL_WIDTH - CONTENT_PADDING - GRID_GAP) / 2;
+const GRID_CARD_WIDTH =
+  (PRODUCT_PANEL_WIDTH - PANEL_PAD_LEFT - CONTENT_PADDING - GRID_GAP) / 2;
 
 type CategoryRail = 'product' | 'health';
 
@@ -1312,7 +1314,7 @@ const styles = StyleSheet.create({
   },
   productPanel: {
     flex: 1,
-    paddingLeft: 6,
+    paddingLeft: PANEL_PAD_LEFT,
     marginTop: 5,
     paddingRight: CONTENT_PADDING,
   },
@@ -1457,12 +1459,13 @@ const styles = StyleSheet.create({
   },
   columnWrap: {
     gap: GRID_GAP,
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
   },
   cardWrap: {
-    flex: 1,
-    flexShrink: 1,
-    minWidth: 0,
+    width: GRID_CARD_WIDTH,
+    maxWidth: GRID_CARD_WIDTH,
+    flexGrow: 0,
+    flexShrink: 0,
     marginBottom: GRID_GAP,
   },
   loader: {
