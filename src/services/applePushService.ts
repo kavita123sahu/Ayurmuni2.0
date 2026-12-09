@@ -8,6 +8,7 @@ import {
 
 type ApplePushNative = {
   requestPermission: () => Promise<boolean>;
+  registerIfAllowed: () => Promise<boolean>;
   getToken: () => Promise<string>;
 };
 
@@ -55,14 +56,14 @@ export const sendIosFcmToken = async (token: string): Promise<boolean> => {
 
 const readTokenWithRetry = async (): Promise<string | null> => {
   if (!native?.getToken) return null;
-  for (let attempt = 0; attempt < 6; attempt += 1) {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
     try {
       const token = await native.getToken();
       if (token) return token;
     } catch {
       // APNs registration can finish a moment after permission is granted.
     }
-    await wait(800);
+    await wait(1000);
   }
   return null;
 };
@@ -76,6 +77,32 @@ const attachRefreshListener = () => {
     if (!token || token === lastSentToken) return;
     void sendIosFcmToken(token);
   });
+};
+
+/**
+ * iPhone only, no permission dialog. Used when the user already allowed notifications.
+ * Android push is left on its current path.
+ */
+export const registerIosFirebasePushIfAllowed = async (): Promise<string | null> => {
+  if (Platform.OS !== 'ios' || !native?.registerIfAllowed) {
+    return null;
+  }
+  attachRefreshListener();
+  try {
+    const allowed = await native.registerIfAllowed();
+    if (!allowed) {
+      return null;
+    }
+    const token = await readTokenWithRetry();
+    if (!token) {
+      return null;
+    }
+    await sendIosFcmToken(token);
+    return token;
+  } catch (error) {
+    console.warn('[APNs] existing permission registration failed', error);
+    return null;
+  }
 };
 
 /**

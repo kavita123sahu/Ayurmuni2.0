@@ -346,6 +346,7 @@ const NotificationDetailModal = ({
     if (!item) return null;
 
     const isUnread = !item.isRead;
+    const accent = getTypeAccent(item.type ?? item.notificationType ?? item.eventType);
     const patient = item.patientName ?? item?.rawData?.data?.patient_name;
     const doctor = item.doctorName ?? item?.rawData?.data?.doctor_name;
     const data = item?.rawData?.data ?? {};
@@ -371,11 +372,12 @@ const NotificationDetailModal = ({
                         bounces={false}
                         contentContainerStyle={styles.modalScrollContent}
                     >
-                        <View style={styles.modalHeaderRow}>
-                            <View style={[styles.modalIconBox, { backgroundColor: item.iconBg }]}>
+                        <View style={[styles.modalHero, { backgroundColor: accent.bg }]}>
+                            <View style={[styles.modalIconBox, { backgroundColor: '#FFFFFF' }]}>
                                 {item.icon}
                             </View>
-                            <View style={{ flex: 1 }}>
+                            <View style={styles.modalHeroText}>
+                                <Text style={styles.modalKicker}>Ayurmuni</Text>
                                 <Text style={styles.modalTitle} numberOfLines={2}>{item.title}</Text>
                                 <Text style={styles.modalMetaText}>{item.time}</Text>
                             </View>
@@ -1215,16 +1217,31 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingBottom: 8,
     },
-    modalHeaderRow: {
+    modalHero: {
         flexDirection: 'row',
         alignItems: 'flex-start',
-        gap: 10,
-        marginBottom: 10,
+        gap: 12,
+        marginHorizontal: -16,
+        marginBottom: 14,
+        paddingHorizontal: 16,
+        paddingTop: 8,
+        paddingBottom: 14,
+    },
+    modalHeroText: {
+        flex: 1,
+        minWidth: 0,
+    },
+    modalKicker: {
+        fontSize: 11,
+        letterSpacing: 0.4,
+        color: '#0D614E',
+        fontFamily: Fonts.PoppinsSemiBold,
+        marginBottom: 2,
     },
     modalIconBox: {
-        height: 34,
-        width: 34,
-        borderRadius: 10,
+        height: 52,
+        width: 52,
+        borderRadius: 16,
         alignItems: 'center',
         justifyContent: 'center',
     },

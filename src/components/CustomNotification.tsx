@@ -1,6 +1,7 @@
 import React, {
   forwardRef,
   useCallback,
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
@@ -15,9 +16,9 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Images } from '../common/Images';
 import { Fonts } from '../common/Fonts';
 import { formatClockTime } from '../utils/appointmentUtils';
+import TablerIcon, { TablerIconName } from './TablerIcon';
 
 /** In-app banner only — auto-hides. Device tray notifications stay until swipe. */
 const AUTO_HIDE_MS = 5000;
@@ -57,6 +58,84 @@ const formatNow = () => {
   } catch {
     return 'now';
   }
+};
+
+type IconLook = {
+  name: TablerIconName;
+  tint: string;
+  wash: string;
+};
+
+const pickIcon = (data: NotificationData): IconLook => {
+  const blob = `${data.type ?? ''} ${data.title ?? ''} ${data.headings ?? ''} ${data.message ?? ''} ${data.contents ?? ''}`.toLowerCase();
+  if (blob.includes('appoint') || blob.includes('consult') || blob.includes('video')) {
+    return { name: 'consult', tint: '#0D614E', wash: '#E7F4EF' };
+  }
+  if (blob.includes('order') || blob.includes('deliver') || blob.includes('ship')) {
+    return { name: 'orders', tint: '#1D4ED8', wash: '#E8F1FF' };
+  }
+  if (blob.includes('pay') || blob.includes('refund') || blob.includes('wallet')) {
+    return { name: 'payment', tint: '#047857', wash: '#E7F8F1' };
+  }
+  if (blob.includes('prescription') || blob.includes('medicine') || blob.includes('pill')) {
+    return { name: 'prescription', tint: '#15803D', wash: '#E9F8EE' };
+  }
+  if (blob.includes('yoga') || blob.includes('diet') || blob.includes('leaf')) {
+    return { name: 'leaf', tint: '#0F766E', wash: '#E6F7F4' };
+  }
+  return { name: 'notification', tint: '#A52238', wash: '#F8E8EB' };
+};
+
+const remoteImageUri = (image: unknown) => {
+  if (typeof image !== 'string') return '';
+  const uri = image.trim();
+  if (!uri.startsWith('http')) return '';
+  return uri;
+};
+
+/** Soft looping halo so the icon feels like a small GIF without a second banner. */
+const LiveIcon = ({ look }: { look: IconLook }) => {
+  const pulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(pulse, {
+        toValue: 1,
+        duration: 1400,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+
+  const scale = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.85, 1.55],
+  });
+  const ringOpacity = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.38, 0],
+  });
+
+  return (
+    <View style={styles.iconWrap}>
+      <Animated.View
+        style={[
+          styles.pulse,
+          {
+            backgroundColor: look.tint,
+            opacity: ringOpacity,
+            transform: [{ scale }],
+          },
+        ]}
+      />
+      <View style={[styles.iconDisc, { backgroundColor: look.wash }]}>
+        <TablerIcon name={look.name} size={26} color={look.tint} />
+      </View>
+    </View>
+  );
 };
 
 const CustomNotification = forwardRef<CustomNotificationRef, Props>(
@@ -159,13 +238,16 @@ const CustomNotification = forwardRef<CustomNotificationRef, Props>(
       setTimeout(() => onPress?.(data), 220);
     };
 
+    const look = pickIcon(notification);
+    const picture = remoteImageUri(notification.image);
+
     return (
       <Animated.View
         pointerEvents="box-none"
         style={[
           styles.overlay,
           {
-            top: Math.max(insets.top, 8) + 8,
+            top: Math.max(insets.top, 8) + 6,
             opacity,
             transform: [{ translateY }],
           },
@@ -175,7 +257,12 @@ const CustomNotification = forwardRef<CustomNotificationRef, Props>(
           onPress={handlePress}
           style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
         >
-          <Image source={Images.logoRound} style={styles.logo} />
+          <View style={[styles.accent, { backgroundColor: look.tint }]} />
+          {picture ? (
+            <Image source={{ uri: picture }} style={styles.picture} />
+          ) : (
+            <LiveIcon look={look} />
+          )}
 
           <View style={styles.textBlock}>
             <View style={styles.topRow}>
@@ -185,10 +272,10 @@ const CustomNotification = forwardRef<CustomNotificationRef, Props>(
               <Text style={styles.time}>{shownAt}</Text>
             </View>
 
-            <Text style={styles.headings} numberOfLines={1}>
+            <Text style={styles.headings} numberOfLines={2}>
               {headings}
             </Text>
-            <Text style={styles.contents} numberOfLines={2}>
+            <Text style={styles.contents} numberOfLines={3}>
               {contents}
             </Text>
           </View>
@@ -212,25 +299,54 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
+    backgroundColor: '#FFFcf8',
+    borderRadius: 22,
+    paddingVertical: 14,
+    paddingLeft: 16,
+    paddingRight: 14,
     borderWidth: 1,
-    borderColor: '#E8ECE9',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.14,
-    shadowRadius: 16,
+    borderColor: '#F3E6D8',
+    overflow: 'hidden',
+    shadowColor: '#7A3E2E',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.16,
+    shadowRadius: 18,
     elevation: 12,
   },
   cardPressed: {
     opacity: 0.94,
   },
-  logo: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+  accent: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 5,
+  },
+  iconWrap: {
+    width: 54,
+    height: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pulse: {
+    position: 'absolute',
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+  },
+  iconDisc: {
+    width: 46,
+    height: 46,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  picture: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: '#F3E6D8',
   },
   textBlock: {
     flex: 1,
@@ -254,16 +370,16 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsRegular,
   },
   headings: {
-    fontSize: 14,
-    lineHeight: 18,
-    color: '#0F172A',
+    fontSize: 15,
+    lineHeight: 20,
+    color: '#1C1917',
     fontFamily: Fonts.PoppinsSemiBold,
   },
   contents: {
     marginTop: 2,
     fontSize: 12,
-    lineHeight: 16,
-    color: '#64748B',
+    lineHeight: 17,
+    color: '#57534E',
     fontFamily: Fonts.PoppinsRegular,
   },
 });

@@ -76,6 +76,7 @@ import {
     clearCashfreePending,
     enrichCashfreeVerifyPayload,
     harvestCashfreeGateway,
+    isCashfreePaymentVerified,
     openCashfreePayment,
     readCashfreePending,
     saveCashfreePending,
@@ -1219,7 +1220,13 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                     });
                 }
 
-                const cfResult = await openCashfreePayment(cfSession);
+                const cfResult = await openCashfreePayment(cfSession, {
+                    onReturned: status => {
+                        if (status === 'success') {
+                            setIsVerifyingPayment(true);
+                        }
+                    },
+                });
                 console.warn('[PAY] cashfree result', cfResult);
 
                 if (cfResult.status === 'cancelled') {
@@ -1310,8 +1317,12 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                 logPayStep('5. cashfree verify', verifyResponse);
                 setIsVerifyingPayment(false);
 
-                if (verifyResponse?.success) {
+                if (
+                    verifyResponse?.success ||
+                    isCashfreePaymentVerified(verifyResponse)
+                ) {
                     await clearCashfreePending();
+                    setIsVerifyingPayment(false);
                     await onBookingSuccess(
                         verifyResponse?.data,
                         currentSlotId,

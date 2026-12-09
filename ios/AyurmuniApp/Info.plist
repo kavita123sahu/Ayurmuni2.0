@@ -39,6 +39,8 @@
 	<string>5</string>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
+	<key>OneSignal_disable_swizzling</key>
+	<true/>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>paytmmp</string>
@@ -100,6 +102,17 @@
 	<array>
 		<string>remote-notification</string>
 		<string>processing</string>
+	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Poppins-Regular.ttf</string>
+		<string>Poppins-Medium.ttf</string>
+		<string>Poppins-SemiBold.ttf</string>
+		<string>Poppins-Bold.ttf</string>
+		<string>Poppins-ExtraBold.ttf</string>
+		<string>Poppins-Black.ttf</string>
+		<string>Poppins-Italic.ttf</string>
+		<string>Poppins-BoldItalic.ttf</string>
 	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>

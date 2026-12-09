@@ -300,17 +300,25 @@ export const fetchCashfreeCfPaymentId = async (args: {
       await new Promise(r => setTimeout(r, 900));
     }
     try {
-      const response = await fetch(
-        `${base}/orders/${encodeURIComponent(orderId)}/payments`,
-        {
-          method: 'GET',
-          headers: {
-            'x-api-version': '2023-08-01',
-            'x-client-id': appId,
-            'x-client-secret': appSecret,
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      let response: Response;
+      try {
+        response = await fetch(
+          `${base}/orders/${encodeURIComponent(orderId)}/payments`,
+          {
+            method: 'GET',
+            headers: {
+              'x-api-version': '2023-08-01',
+              'x-client-id': appId,
+              'x-client-secret': appSecret,
+            },
+            signal: controller.signal,
           },
-        },
-      );
+        );
+      } finally {
+        clearTimeout(timer);
+      }
       const json: any = await response.json().catch(() => null);
       const id = pickCfPaymentId(json);
       logCf('Get Payments', {
@@ -408,7 +416,10 @@ export const openCashfreePayment = (
       if (settled) return;
       settled = true;
 
-      // Checkout is visible again before cf_payment_id lookup finishes.
+      // The Cashfree success sheet (business name + Payment Successful)
+      // stays on top until it is dismissed. Close it before verify.
+      await dismissIosCheckout();
+
       try {
         opts?.onReturned?.(result.status);
       } catch {
@@ -462,6 +473,22 @@ export const openCashfreePayment = (
             cf_payment_id: id || undefined,
           });
           if (id) capturedCfPaymentId = id;
+          const name = String(eventName || '').toLowerCase();
+          const paid =
+            name.includes('payment_success') ||
+            name.includes('paymentsuccess') ||
+            name.includes('order_paid');
+          if (!paid) return;
+          // Drop checkout can leave its success sheet up and never call onVerify.
+          setTimeout(() => {
+            if (settled) return;
+            void finish({
+              status: 'success',
+              orderId: session.orderId,
+              gatewayPaymentId: capturedCfPaymentId,
+              message: 'Payment successful',
+            });
+          }, 800);
         },
       });
     } catch (error) {
@@ -613,6 +640,19 @@ const CASHFREE_PENDING_KEY = 'CASHFREE_PENDING_VERIFY';
 const PENDING_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+/** Cashfree's own success sheet stays above the app until it is dismissed. */
+const dismissIosCheckout = async () => {
+  if (Platform.OS !== 'ios') return;
+  const native = NativeModules.ApplePushToken as
+    | { dismissPresented?: () => Promise<boolean> }
+    | undefined;
+  if (!native?.dismissPresented) return;
+  await Promise.race([
+    native.dismissPresented().catch(() => false),
+    sleep(700),
+  ]);
+};
 
 const statusValues = (response: any): string[] => {
   const nodes = [

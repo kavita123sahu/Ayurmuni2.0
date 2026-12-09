@@ -22,6 +22,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     }
     UNUserNotificationCenter.current().delegate = self
     Messaging.messaging().delegate = self
+    registerForRemoteNotificationsIfAllowed(application)
 
     let delegate = ReactNativeDelegate()
     let factory = RCTReactNativeFactory(delegate: delegate)
@@ -41,22 +42,44 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     return true
   }
 
+  private func registerForRemoteNotificationsIfAllowed(_ application: UIApplication) {
+    UNUserNotificationCenter.current().getNotificationSettings { settings in
+      switch settings.authorizationStatus {
+      case .authorized, .provisional, .ephemeral:
+        DispatchQueue.main.async {
+          application.registerForRemoteNotifications()
+        }
+      default:
+        break
+      }
+    }
+  }
+
   func application(
     _ application: UIApplication,
     didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
   ) {
-#if DEBUG
-    Messaging.messaging().setAPNSToken(deviceToken, type: .sandbox)
-#else
-    Messaging.messaging().setAPNSToken(deviceToken, type: .prod)
-#endif
+    // Match the signed aps-environment instead of forcing sandbox on every Debug run.
+    Messaging.messaging().setAPNSToken(deviceToken, type: .unknown)
+    AyurmuniDeliverAPNsToken(deviceToken)
+    NSLog("[APNs] device token received (%lu bytes) and handed to Firebase and OneSignal", deviceToken.count)
   }
 
   func application(
     _ application: UIApplication,
     didFailToRegisterForRemoteNotificationsWithError error: Error
   ) {
+    AyurmuniDeliverAPNsFailure(error)
     NSLog("[APNs] registration failed: %@", error.localizedDescription)
+  }
+
+  func application(
+    _ application: UIApplication,
+    didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+    fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+  ) {
+    let payload = userInfo as? [String: Any] ?? [:]
+    AyurmuniDeliverRemoteNotification(payload, completionHandler)
   }
 
   func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
@@ -74,7 +97,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
+    let payload = notification.request.content.userInfo as? [String: Any] ?? [:]
+    AyurmuniDeliverWillPresent(payload)
     completionHandler([.banner, .list, .sound, .badge])
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    AyurmuniDeliverNotificationResponse(response)
+    completionHandler()
   }
 }
 
