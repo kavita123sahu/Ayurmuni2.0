@@ -36,26 +36,52 @@ const AyurmuniCloseCard = ({ style }: Props) => {
       </View>
       <Text style={styles.deliveryNote}>*Same-day delivery where available.</Text>
 
-      <LinearGradient
-        colors={['#0D614E', '#14937A']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.balance, Platform.OS === 'ios' && styles.balanceIos]}
-      >
-        <View style={styles.copy}>
-          <Text style={styles.kicker}>Ayurmuni</Text>
-          <Text style={[styles.headline, Platform.OS === 'ios' && styles.headlineIos]}>
-            Bringing balance{'\n'}back to your life
-          </Text>
-        </View>
-        <View style={[styles.logoPlate, Platform.OS === 'ios' && styles.logoPlateIos]}>
-          <Image
-            source={Images.logoRound}
-            style={[styles.logo, Platform.OS === 'ios' && styles.logoIos]}
-            resizeMode="contain"
+      {Platform.OS === 'ios' ? (
+        <View style={styles.balanceShellIos}>
+          <LinearGradient
+            colors={['#0D614E', '#14937A']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.balanceFillIos}
           />
+          <View style={styles.balanceRowIos}>
+            <View style={styles.copyIos}>
+              <Text style={styles.kicker}>Ayurmuni</Text>
+              <Text style={styles.headline}>
+                Bringing balance{'\n'}back to your life
+              </Text>
+            </View>
+            <View style={styles.logoPlateIos}>
+              <Image
+                source={Images.logoRound}
+                style={styles.logoIos}
+                resizeMode="contain"
+              />
+            </View>
+          </View>
         </View>
-      </LinearGradient>
+      ) : (
+        <LinearGradient
+          colors={['#0D614E', '#14937A']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.balance}
+        >
+          <View style={styles.copy}>
+            <Text style={styles.kicker}>Ayurmuni</Text>
+            <Text style={styles.headline}>
+              Bringing balance{'\n'}back to your life
+            </Text>
+          </View>
+          <View style={styles.logoPlate}>
+            <Image
+              source={Images.logoRound}
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          </View>
+        </LinearGradient>
+      )}
     </View>
   );
 };
@@ -154,23 +180,43 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
   },
-  balanceIos: {
-    paddingVertical: 18,
-    paddingLeft: 14,
-    paddingRight: 12,
-    alignItems: 'center',
+  balanceShellIos: {
+    alignSelf: 'stretch',
+    width: '100%',
+    borderRadius: 18,
+    overflow: 'hidden',
   },
-  headlineIos: {
-    fontSize: 17,
-    lineHeight: 23,
+  balanceFillIos: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  balanceRowIos: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 16,
+    paddingLeft: 16,
+    paddingRight: 14,
+  },
+  copyIos: {
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
+    paddingRight: 12,
   },
   logoPlateIos: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: Colors.primaryColor,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    flexShrink: 0,
   },
   logoIos: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
   },
 });
