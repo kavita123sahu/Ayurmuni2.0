@@ -46,6 +46,8 @@ import EmptyState from '../../components/EmptyState';
 import { useDebounce, } from '../../hooks/useDebaunce';
 import { TopDoctorsCardSkeleton } from '../../simmerScreen/ShimmerHook';
 import FilterTabs from '../../components/FilterTab';
+import DiseaseSelectionModal from '../../components/DiseaseSelectionModal';
+import { useHealthProfilePrompt } from '../../hooks/useHealthProfilePrompt';
 
 type SelectedFilters = {
     specialization: string | null;
@@ -173,6 +175,7 @@ const AllDoctors = (props: any) => {
     );
 
     const { loading, doctorData, refresh, refreshing } = useAllDoctors(apiFilters);
+    const healthProfile = useHealthProfilePrompt(refresh);
     const handleTabPress = (tab: string | null) => {
         setActiveTab(prev => (prev === tab ? null : tab));
     };
@@ -827,6 +830,13 @@ const AllDoctors = (props: any) => {
                     </Pressable>
                 </Modal>
             )}
+
+            <DiseaseSelectionModal
+                visible={healthProfile.visible}
+                serviceCategoryId={healthProfile.serviceCategoryId}
+                onClose={() => healthProfile.onDone(false)}
+                onDone={healthProfile.onDone}
+            />
 
         </>
 

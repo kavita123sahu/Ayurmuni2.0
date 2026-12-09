@@ -29,6 +29,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { showSuccessToast } from '../config/Key';
+import { paymentErrorText } from '../utils/paymentErrorText';
 import { Colors } from '../common/Colors';
 import {
   toApiPaymentGateway,
@@ -396,8 +397,9 @@ export const useProductOnlinePayment = () => {
               ) {
                 console.warn('[PAY] icici cancelled', payphiResult);
                 stopVerification();
-                if (payphiResult?.message) {
-                  showSuccessToast(payphiResult.message, 'error');
+                const backMessage = paymentErrorText(payphiResult);
+                if (backMessage) {
+                  showSuccessToast(backMessage, 'error');
                 }
                 return;
               }
@@ -602,10 +604,9 @@ export const useProductOnlinePayment = () => {
           if (cfResult.status === 'cancelled') {
             await clearCashfreePending();
             stopVerification();
-            showSuccessToast(
-              cfResult.message || 'Payment cancelled. You can try again anytime.',
-              'error',
-            );
+            const backMessage =
+              paymentErrorText(cfResult) || paymentErrorText(cfResult.raw);
+            if (backMessage) showSuccessToast(backMessage, 'error');
             return;
           }
           if (cfResult.status === 'failed') {
@@ -751,14 +752,12 @@ export const useProductOnlinePayment = () => {
           console.log('ONLINE_RAZORPAY_CATCH =>', error);
           stopVerification();
           if (isRazorpayUserCancelled(error)) {
-            showSuccessToast(
-              'Payment cancelled. You can try again anytime.',
-              'error',
-            );
+            const backMessage = paymentErrorText(error);
+            if (backMessage) showSuccessToast(backMessage, 'error');
             return;
           }
           showSuccessToast(
-            'Unable to complete payment. Please try again.',
+            paymentErrorText(error) || 'Unable to complete payment. Please try again.',
             'error',
           );
           return;
@@ -812,10 +811,8 @@ export const useProductOnlinePayment = () => {
         console.log('ONLINE_PAYMENT_FATAL =>', error);
         stopVerification();
         if (isRazorpayUserCancelled(error)) {
-          showSuccessToast(
-            'Payment cancelled. You can try again anytime.',
-            'error',
-          );
+          const backMessage = paymentErrorText(error);
+          if (backMessage) showSuccessToast(backMessage, 'error');
           return;
         }
         showSuccessToast(

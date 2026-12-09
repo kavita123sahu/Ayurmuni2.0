@@ -35,6 +35,7 @@ import {
     resolveConsultationFee,
     resolveFollowupRemaining,
     isDietitian,
+    isDoctorAvailable,
 } from '../../utils/doctorUtils';
 import DietitianBadge from '../../components/DietitianBadge';
 import DoctorAvatar from '../../components/DoctorAvatar';
@@ -332,6 +333,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
     const isVerified = Boolean(doctor?.is_verified);
     const hasAvailability = Boolean(doctor?.has_availability);
     const slotsCount = Number(doctor?.available_slots_count || 0);
+    const canBook = isDoctorAvailable(doctor);
     const earliestDate = formatEarliestDate(doctor?.earliest_available_date);
 
     const consultationModes = useMemo(
@@ -546,6 +548,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
     ]);
 
     const handleBookAppointment = useCallback(async () => {
+        if (!canBook) return;
         if (!(await requireAuth('Please log in to book an appointment'))) return;
         if (doctorDetails) {
             // Pass follow-up remaining so slot/checkout can apply free follow-up fee
@@ -559,7 +562,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
                 },
             });
         }
-    }, [navigation, doctorDetails, followupRemaining]);
+    }, [canBook, navigation, doctorDetails, followupRemaining]);
 
     const openSocial = useCallback((url: string) => {
         const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
@@ -990,19 +993,18 @@ const DoctorProfile = ({ navigation, route }: any) => {
                     <TouchableOpacity
                         activeOpacity={0.85}
                         onPress={handleBookAppointment}
-                        disabled={!doctorDetails}
+                        disabled={!doctorDetails || !canBook}
                         style={[
                             styles.primaryBtnWrap,
                             {
-                                backgroundColor: doctorDetails
-                                    ? '#0D614E'
-                                    : '#6c9180',
+                                backgroundColor:
+                                    doctorDetails && canBook ? '#0D614E' : '#6c9180',
                             },
                         ]}
                     >
                         <LinearGradient
                             colors={
-                                doctorDetails
+                                doctorDetails && canBook
                                     ? ['#0D614E', '#14937A']
                                     : ['#6c9180', '#6c9180']
                             }
@@ -1014,7 +1016,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
                         <View style={styles.primaryBtn}>
                             <TablerIcon name="calendar" size={16} color="#FFFFFF" />
                             <Text style={styles.primaryBtnText} numberOfLines={1}>
-                                Book appointment
+                                {canBook ? 'Book appointment' : 'Not available'}
                             </Text>
                         </View>
                     </TouchableOpacity>

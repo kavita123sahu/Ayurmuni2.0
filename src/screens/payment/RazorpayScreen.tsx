@@ -37,10 +37,9 @@ import CouponApplyCard from '../../components/CouponApplyCard';
 import { useCheckoutCoupons } from '../../hooks/useCheckoutCoupons';
 import TablerIcon from '../../components/TablerIcon';
 import AppHeader from '../../components/AppHeader';
-import DietitianBadge from '../../components/DietitianBadge';
 import DoctorAvatar from '../../components/DoctorAvatar';
 import {
-    formatDoctorSpecialization,
+    formatDoctorSpeciality,
     getDoctorDisplayName,
     resolveDoctorProfileImageUri,
 } from '../../utils/doctorUtils';
@@ -529,7 +528,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
         [doctorInfo],
     );
     const specialization = useMemo(
-        () => formatDoctorSpecialization(doctorInfo),
+        () => formatDoctorSpeciality(doctorInfo),
         [doctorInfo],
     );
     const attachedDocs = useMemo(() => {
@@ -555,6 +554,65 @@ const RazorpayScreen = ({ route, navigation }: any) => {
         [selectedTime],
     );
     const dateLabel = useMemo(() => formatDisplayDate(date) || date || '—', [date]);
+    const shortDateLabel = useMemo(() => {
+        if (!date) return '';
+        const parsed = new Date(date);
+        if (Number.isNaN(parsed.getTime())) return String(date);
+        return parsed.toLocaleDateString('en-IN', {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+        });
+    }, [date]);
+    const visitModeLabel = useMemo(() => {
+        const raw = String(
+            slotId?.consultation_mode ||
+            slotId?.mode ||
+            doctorInfo?.consultation_mode ||
+            (Array.isArray(doctorInfo?.consultation_modes)
+                ? doctorInfo.consultation_modes[0]
+                : '') ||
+            'video',
+        ).toLowerCase();
+        if (raw.includes('clinic') || raw.includes('hospital') || raw.includes('person')) {
+            return 'Clinic';
+        }
+        if (raw.includes('chat')) return 'Chat';
+        if (raw.includes('audio') || raw.includes('phone')) return 'Audio';
+        return 'Video';
+    }, [doctorInfo, slotId]);
+    const credentialLine = [qualification, specialization].filter(Boolean).join(' · ');
+    const scheduleLine = [shortDateLabel || dateLabel, timeLabel, visitModeLabel]
+        .filter(part => part && part !== '—')
+        .join(' · ');
+    const paymentErrorText = (error: any, fallback: string) => {
+        const text = String(
+            error?.msg ||
+                error?.message ||
+                error?.description ||
+                error?.error?.description ||
+                error?.error?.message ||
+                '',
+        ).trim();
+        return text || fallback;
+    };
+    const notePaymentCancelled = useCallback((error?: any) => {
+        showSuccessToast(
+            paymentErrorText(error, 'Payment was not completed.'),
+            'error',
+        );
+    }, []);
+    const isCancelNotice = (error: any) => {
+        const text = [
+            error?.message,
+            error?.description,
+            error?.status,
+            error?.code,
+        ]
+            .map(part => String(part || '').toLowerCase())
+            .join(' ');
+        return text.includes('cancel');
+    };
 
     const handleSelectPatient = useCallback(
         async (patient: any) => {
@@ -1100,14 +1158,16 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                             payphiResult.status === 'cancelled'
                         ) {
                             console.warn('[PAY] icici cancelled', payphiResult);
-                            if (payphiResult.message) {
-                                showSuccessToast(payphiResult.message, 'error');
-                            }
+                            notePaymentCancelled(payphiResult);
                             return;
                         }
 
                         if (payphiResult.status === 'failed') {
                             console.warn('[PAY] icici failed', payphiResult);
+                            if (isCancelNotice(payphiResult)) {
+                                notePaymentCancelled(payphiResult);
+                                return;
+                            }
                             showSuccessToast(
                                 payphiResult.message || String(payphiResult.raw ?? ''),
                                 'error',
@@ -1231,15 +1291,15 @@ const RazorpayScreen = ({ route, navigation }: any) => {
 
                 if (cfResult.status === 'cancelled') {
                     await clearCashfreePending();
-                    showSuccessToast(
-                        cfResult.message ||
-                            'Payment cancelled. You can try again anytime.',
-                        'error',
-                    );
+                    notePaymentCancelled(cfResult);
                     return;
                 }
                 if (cfResult.status === 'failed') {
                     await clearCashfreePending();
+                    if (isCancelNotice(cfResult)) {
+                        notePaymentCancelled(cfResult);
+                        return;
+                    }
                     showSuccessToast(
                         cfResult.message || 'Cashfree payment failed',
                         'error',
@@ -1394,11 +1454,8 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                 setIsVerifyingPayment(false);
                 console.log('[PAY] razorpay SDK error =>', error);
 
-                if (isRazorpayUserCancelled(error)) {
-                    showSuccessToast(
-                        'Payment cancelled. You can try again anytime.',
-                        'error',
-                    );
+                if (isRazorpayUserCancelled(error) || isCancelNotice(error)) {
+                    notePaymentCancelled(error);
                     return;
                 }
 
@@ -1448,11 +1505,8 @@ const RazorpayScreen = ({ route, navigation }: any) => {
         } catch (error: any) {
             setIsVerifyingPayment(false);
             console.log('CONSULT_HANDLE_PAYMENT_CATCH =>', error);
-            if (isRazorpayUserCancelled(error)) {
-                showSuccessToast(
-                    'Payment cancelled. You can try again anytime.',
-                    'error',
-                );
+            if (isRazorpayUserCancelled(error) || isCancelNotice(error)) {
+                notePaymentCancelled(error);
                 return;
             }
             showSuccessToast(
@@ -1525,15 +1579,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                         contentInsetAdjustmentBehavior="never"
                         keyboardShouldPersistTaps="handled"
                     >
-                        {/* View sizes hero — absolute gradient avoids iOS clip */}
-                        <View style={[styles.heroCard, { backgroundColor: '#E8F8F2' }]}>
-                            <LinearGradient
-                                colors={['#E8F8F2', '#FFFFFF']}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 0, y: 1 }}
-                                style={StyleSheet.absoluteFillObject}
-                                pointerEvents="none"
-                            />
+                        <View style={styles.heroCard}>
                             <View style={styles.heroRow}>
                                 <View style={styles.avatarWrap}>
                                     <DoctorAvatar
@@ -1548,31 +1594,20 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                     <Text style={styles.doctorName} numberOfLines={2}>
                                         {doctorName}
                                     </Text>
-                                    <DietitianBadge doctor={doctorInfo} />
-                                    {!!specialization && (
-                                        <Text
-                                            style={styles.qualification}
-                                            numberOfLines={2}
-                                        >
-                                            {specialization}
+                                    {!!credentialLine && (
+                                        <Text style={styles.qualification}>
+                                            {credentialLine}
                                         </Text>
                                     )}
-                                    {!!qualification && (
-                                        <Text
-                                            style={styles.qualification}
-                                            numberOfLines={1}
-                                        >
-                                            {qualification}
-                                        </Text>
-                                    )}
-                                    <Text style={styles.secureChipText} numberOfLines={1}>
-                                        {dateLabel} · {timeLabel}
+                                    <Text style={styles.heroSchedule} numberOfLines={2}>
+                                        {scheduleLine}
                                     </Text>
                                 </View>
                             </View>
                         </View>
 
-                        {/* Patient + concern + docs */}
+                        {/* Patient details hidden on confirm booking */}
+                        {false && (
                         <View style={styles.card}>
                             <View style={styles.sectionHeader}>
                                 <View
@@ -1694,6 +1729,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                 )}
                             </View>
                         </View>
+                        )}
 
                         {/* Active plan */}
                         {activePlans.length > 0 ? (
@@ -1789,11 +1825,13 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                     checkoutScope="consultation"
                                     onApply={applyCode}
                                     onRemove={removeCoupon}
+                                    hidePickerWhenApplied
                                 />
                             </View>
                         )}
 
-                        {!planIsFree && gatewayOptions.length > 0 ? (
+                        {/* Pay using hidden on confirm booking. Pay now still uses the default gateway. */}
+                        {false && !planIsFree && gatewayOptions.length > 0 ? (
                             <View style={styles.card}>
                                 <PaymentGatewaySelector
                                     options={gatewayOptions}
@@ -1910,11 +1948,11 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                                 style={
                                                     styles.summaryDiscountLabel
                                                 }
+                                                numberOfLines={1}
                                             >
-                                                Discount
-                                                {/* {appliedCoupon?.code
-                                                    ? ` (${appliedCoupon.code})`
-                                                    : ''} */}
+                                                {appliedCoupon?.code
+                                                    ? `Coupon ${appliedCoupon.code}`
+                                                    : 'Coupon'}
                                             </Text>
                                             <View style={styles.discountRow}>
                                                 <Text
@@ -1937,31 +1975,18 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                         </View>
                                     ) : null}
 
-                                    {feeBreakdown.discount > 0 ? (
+                                    {feeBreakdown.platformFee > 0 ? (
                                         <View style={styles.summaryRow}>
                                             <Text style={styles.summaryLabel}>
-                                                Subtotal (after coupon)
+                                                {feeBreakdown.platformLabel}
                                             </Text>
                                             <RupeeAmount
-                                                value={
-                                                    feeBreakdown.feeAfterDiscount
-                                                }
+                                                value={feeBreakdown.platformFee}
                                                 style={styles.summaryValue}
                                                 decimals={2}
                                             />
                                         </View>
                                     ) : null}
-
-                                    <View style={styles.summaryRow}>
-                                        <Text style={styles.summaryLabel}>
-                                            {feeBreakdown.platformLabel}
-                                        </Text>
-                                        <RupeeAmount
-                                            value={feeBreakdown.platformFee}
-                                            style={styles.summaryValue}
-                                            decimals={2}
-                                        />
-                                    </View>
 
                                     {feeBreakdown.gst > 0 ? (
                                         <View style={styles.summaryRow}>
@@ -1986,7 +2011,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                         />
                                         <View style={{ zIndex: 1, flex: 1, minWidth: 0 }}>
                                             <Text style={styles.totalLabel}>
-                                                Total payable
+                                                You pay
                                             </Text>
                                         </View>
                                         <View style={{ zIndex: 1, flexShrink: 0 }}>
@@ -2073,8 +2098,12 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                             <Text
                                                 style={styles.primaryBtnText}
                                                 numberOfLines={1}
+                                                adjustsFontSizeToFit
+                                                minimumFontScale={0.8}
                                             >
-                                                {planIsFree ? 'Confirm booking' : 'Pay now'}
+                                                {planIsFree
+                                                    ? 'Confirm booking'
+                                                    : 'Pay now'}
                                             </Text>
                                         </>
                                     )}

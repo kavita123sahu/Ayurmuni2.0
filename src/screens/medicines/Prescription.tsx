@@ -424,6 +424,7 @@ const Prescription = (props: any) => {
                       {uri ? (
                         <View style={styles.recentPreview}>
                           <TablerIcon name="eye" size={12} color="#FFFFFF" />
+                          <Text style={styles.recentPreviewText}>Preview</Text>
                         </View>
                       ) : null}
                       {files.length > 1 ? (
@@ -713,17 +714,15 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsRegular,
     marginBottom: 8,
   },
-  recentCard: { width: 96 },
+  recentCard: { width: 112 },
   recentImgWrap: {
-    width: 96,
-    height: 112,
-    borderRadius: 10,
-    overflow: 'hidden',
-    backgroundColor: '#E8F3F1',
+    width: 112,
   },
   recentImg: {
-    width: '100%',
-    height: '100%',
+    width: 112,
+    height: 112,
+    borderRadius: 10,
+    backgroundColor: '#E8F3F1',
   },
   recentCount: {
     position: 'absolute',
@@ -743,15 +742,21 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
   },
   recentPreview: {
-    position: 'absolute',
-    right: 6,
-    bottom: 6,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    marginTop: 6,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(13, 97, 78, 0.92)',
+    gap: 4,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: Colors.primaryColor,
+  },
+  recentPreviewText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    lineHeight: 13,
+    fontFamily: Fonts.PoppinsSemiBold,
   },
   recentPlaceholder: {
     alignItems: 'center',

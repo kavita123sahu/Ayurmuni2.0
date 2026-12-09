@@ -32,6 +32,7 @@ import {
 } from '../../utils/payOnDeliveryUtils';
 import { formatRupee, RupeeAmount } from '../../utils/currencyUtils';
 import CouponApplyCard from '../../components/CouponApplyCard';
+import AyurmuniCloseCard from '../../components/AyurmuniCloseCard';
 import {
     feeRateLabel,
     calculateOrderFees,
@@ -591,7 +592,7 @@ const Checkout: React.FC = (props: any) => {
                                         </Text>
                                     </View>
                                 </View>
-                                <Text style={styles.addressText} numberOfLines={2}>
+                                <Text style={styles.addressText}>
                                     {addressLine}
                                 </Text>
                             </View>
@@ -778,6 +779,15 @@ const Checkout: React.FC = (props: any) => {
                             ) : null}
                         </TouchableOpacity>
                     </View>
+
+                    {!codAvailable ? (
+                        <View style={styles.codNote}>
+                            <Text style={styles.codNoteText}>
+                                Cash on delivery isn't available for this order.
+                                Pay online with UPI, card or wallet.
+                            </Text>
+                        </View>
+                    ) : null}
 
                     {selectedMethod === 'online' && gatewayOptions.length > 0 ? (
                         <View style={styles.gatewayWrap}>
@@ -995,6 +1005,8 @@ const Checkout: React.FC = (props: any) => {
                     </Text>
                 </View>
 
+                <AyurmuniCloseCard style={styles.closeCard} />
+
                 {!!orderError ? (
                     <View style={styles.errorBox}>
                         <TablerIcon
@@ -1140,7 +1152,7 @@ const styles = StyleSheet.create({
 
     addressCard: {
         flexDirection: 'row',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         gap: 10,
         backgroundColor: '#FFFFFF',
         borderRadius: 14,
@@ -1352,6 +1364,20 @@ const styles = StyleSheet.create({
     payChipMuted: {
         color: '#94A3B8',
     },
+    codNote: {
+        marginTop: 10,
+        backgroundColor: '#FFF8E8',
+        borderRadius: 12,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+    },
+    codNoteText: {
+        fontSize: 12,
+        lineHeight: 18,
+        color: '#8A6A2F',
+        fontFamily: Fonts.PoppinsMedium,
+        includeFontPadding: false,
+    },
     checkDot: {
         width: 16,
         height: 16,
@@ -1489,6 +1515,10 @@ const styles = StyleSheet.create({
         includeFontPadding: false,
     },
 
+    closeCard: {
+        marginTop: 16,
+        marginBottom: 4,
+    },
     trustLine: {
         flexDirection: 'row',
         alignItems: 'center',

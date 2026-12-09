@@ -38,7 +38,6 @@ const SessionCard = ({ index, title, time, isActive, onPress }: Props) => {
           )}
 
           <Text
-            numberOfLines={1}
             style={[
               styles.title,
               isActive && styles.activeTitle,
@@ -49,14 +48,16 @@ const SessionCard = ({ index, title, time, isActive, onPress }: Props) => {
         </View>
       </View>
 
-      <Text
-        style={[
-          styles.time,
-          isActive && styles.activeTime,
-        ]}
-      >
-        {time}
-      </Text>
+      {!!time && (
+        <Text
+          style={[
+            styles.time,
+            isActive && styles.activeTime,
+          ]}
+        >
+          {time}
+        </Text>
+      )}
     </TouchableOpacity>
   );
 };

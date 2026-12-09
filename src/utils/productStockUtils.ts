@@ -6,7 +6,7 @@
  *   { quantity: 0 } → out of stock (disabled ADD, still tappable for details)
  */
 
-export const LOW_STOCK_THRESHOLD = 10;
+export const LOW_STOCK_THRESHOLD = 5;
 
 const toNumber = (value: unknown): number | null => {
   if (value === undefined || value === null || value === '') {
@@ -25,10 +25,10 @@ const truthyFlag = (value: unknown) =>
 const stockStatusText = (item: any) =>
   String(
     item?.stock_status ??
-      item?.availability ??
-      item?.variant?.stock_status ??
-      item?.variant?.availability ??
-      '',
+    item?.availability ??
+    item?.variant?.stock_status ??
+    item?.variant?.availability ??
+    '',
   ).toLowerCase();
 
 /** Cart/API out-of-stock flags (do not treat cart qty as inventory). */
@@ -82,9 +82,9 @@ const listingStockByVariant = new Map<string, number>();
 const variantKey = (item: any): string =>
   String(
     item?.variant_id ??
-      item?.variant?.variant_id ??
-      item?.variant?.id ??
-      '',
+    item?.variant?.variant_id ??
+    item?.variant?.id ??
+    '',
   ).trim();
 
 export const rememberListingStock = (

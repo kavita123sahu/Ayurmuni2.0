@@ -7,9 +7,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
-import { Pressable as GesturePressable } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import { Fonts } from '../../common/Fonts';
@@ -231,10 +231,11 @@ export default function PackagePlanDetailSheet({
               </Text>
             ) : null}
           </View>
-          <GesturePressable
-            enabled={!processing}
+          <TouchableOpacity
+            activeOpacity={0.88}
+            disabled={processing}
             onPress={() => onCta(plan)}
-            style={[styles.cta, { backgroundColor: theme.accent }]}
+            style={[styles.cta, { backgroundColor: theme.accent }, processing && styles.ctaBusy]}
           >
             {processing ? (
               <ActivityIndicator color="#FFFFFF" size="small" />
@@ -243,7 +244,7 @@ export default function PackagePlanDetailSheet({
                 {getPlanCtaLabel(plan, owned)}
               </Text>
             )}
-          </GesturePressable>
+          </TouchableOpacity>
         </View>
       </View>
       </View>
@@ -525,6 +526,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 18,
+  },
+  ctaBusy: {
+    opacity: 0.7,
   },
   ctaText: {
     fontFamily: Fonts.PoppinsSemiBold,

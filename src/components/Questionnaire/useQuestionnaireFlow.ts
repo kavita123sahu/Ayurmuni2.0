@@ -22,8 +22,11 @@ import {
   isAnswerEmpty,
   isBasicInfoStep,
   isChoiceSelected,
+  normalizeApiQuestion,
   toggleAnswer,
 } from './utils';
+import { PRAKRITI_QUEST_DRAFT_KEY } from './questProgress';
+import { Utils } from '../../common/Utils';
 import { promoteToFullUser, resolveAccessLikeProfile } from '../../services/guestAuth';
 import { XP_PER_LEVEL, STREAK_BONUS } from './PrakritiQuestTheme';
 import { bumpGlobalRefresh } from '../../utils/forceRefresh';
@@ -47,11 +50,15 @@ export const useQuestionnaireFlow = (
   const [submitting, setSubmitting] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [streak, setStreak] = useState(0);
+  const [questionCount, setQuestionCount] = useState(0);
+  const [hasSavedProgress, setHasSavedProgress] = useState(false);
 
   const cachedPrakritiQuestions = useRef<any[]>([]);
   const isSelectingKnowPrakriti = useRef(false);
   const pendingAdvanceRef = useRef(false);
   const prevStepRef = useRef(0);
+  const finishedRef = useRef(false);
+  const freshStartRef = useRef(false);
 
   const basics = useMemo(
     () => findBasicQuestions(rawQuestions),
@@ -83,8 +90,44 @@ export const useQuestionnaireFlow = (
       setLoadError('');
 
       const result = await loadQuestionnaire(mode);
-      console.log("resultresultresultresultresult", result)
+      const questions = result.cachedPrakritiQuestions || [];
+      setQuestionCount(questions.length);
+      if (isPrakriti) {
+        cachedPrakritiQuestions.current = questions;
+      }
+
+      if (isPrakriti && questions.length) {
+        const draft = await Utils.getData(PRAKRITI_QUEST_DRAFT_KEY);
+        const draftAnswers =
+          draft && typeof draft.answers === 'object' && draft.answers
+            ? draft.answers
+            : {};
+        const merged = {
+          ...buildPrakritiAnswers(questions),
+          ...draftAnswers,
+        };
+        const questionSteps = questions.map(normalizeApiQuestion);
+        const savedCount = questionSteps.filter(
+          item => !isAnswerEmpty(merged, item),
+        ).length;
+
+        if (savedCount > 0) {
+          const resumeAt = questionSteps.findIndex(item =>
+            isAnswerEmpty(merged, item),
+          );
+          setRawQuestions(questions);
+          setAnswers(merged);
+          setSteps(questionSteps);
+          setLoadError(result.error);
+          setStep(resumeAt === -1 ? questionSteps.length - 1 : resumeAt);
+          setHasSavedProgress(true);
+          setLoading(false);
+          return;
+        }
+      }
+
       applyLoadResult(result);
+      setHasSavedProgress(false);
 
       if (resetStep) {
         setStep(0);
@@ -132,9 +175,13 @@ export const useQuestionnaireFlow = (
           return;
         }
 
+        const seeded = freshStartRef.current
+          ? {}
+          : buildPrakritiAnswers(questions);
+        freshStartRef.current = false;
         setAnswers(prev => ({
           ...prev,
-          ...buildPrakritiAnswers(questions),
+          ...seeded,
         }));
         setSteps(buildPrakritiSteps(questions));
         setStep(1);
@@ -229,6 +276,8 @@ export const useQuestionnaireFlow = (
 
       // Customer profile + prakriti complete → upgrade guest → full user
       if (isPrakriti) {
+        finishedRef.current = true;
+        await Utils.removeData(PRAKRITI_QUEST_DRAFT_KEY);
         await promoteToFullUser();
         await resolveAccessLikeProfile();
       }
@@ -289,6 +338,19 @@ export const useQuestionnaireFlow = (
     submitting,
   ]);
 
+  useEffect(() => {
+    if (finishedRef.current || !isPrakriti || loading || !steps.length) return;
+    const questionSteps = steps.filter(
+      item => item.key !== 'knowPrakriti' && item.key !== 'prakritiType',
+    );
+    if (!questionSteps.length) return;
+    const savedCount = questionSteps.filter(
+      item => !isAnswerEmpty(answers, item),
+    ).length;
+    if (!savedCount) return;
+    void Utils.storeData(PRAKRITI_QUEST_DRAFT_KEY, { answers });
+  }, [answers, isPrakriti, loading, steps]);
+
   // Streak HUD: climbing levels builds a combo; going back resets
   useEffect(() => {
     if (step > prevStepRef.current) {
@@ -324,6 +386,18 @@ export const useQuestionnaireFlow = (
     setAnswers({});
     fetchData(true);
   }, [fetchData]);
+
+  const restartQuest = useCallback(async () => {
+    finishedRef.current = true;
+    freshStartRef.current = true;
+    await Utils.removeData(PRAKRITI_QUEST_DRAFT_KEY);
+    setHasSavedProgress(false);
+    setAnswers({});
+    setSteps([KNOW_PRAKRITI_STEP]);
+    setStep(0);
+    setStreak(0);
+    finishedRef.current = false;
+  }, []);
 
   const handleBasicInfoChange = useCallback((key: string, value: any) => {
     setAnswers(prev => ({ ...prev, [key]: value }));
@@ -361,12 +435,15 @@ export const useQuestionnaireFlow = (
     isLastStep,
     streak,
     xp,
+    questionCount,
+    hasSavedProgress,
     mode,
     handleSelect,
     handleNext,
     handleBack,
     handleSkip,
     retryLoad,
+    restartQuest,
     handleBasicInfoChange: isPrakriti ? undefined : handleBasicInfoChange,
     handleTextChange: isPrakriti ? undefined : handleTextChange,
     isSelected,

@@ -1,10 +1,11 @@
-import React, { memo } from 'react';
+import React, { memo, useEffect } from 'react';
 import {
   View,
   Text,
   Image,
   StyleSheet,
   Dimensions,
+  Platform,
   useWindowDimensions,
 } from 'react-native';
 import { Pressable } from 'react-native-gesture-handler';
@@ -106,7 +107,14 @@ const ProductCard: React.FC<Props> = ({
   const isOutOfStock = isProductOutOfStock(item);
   const maxQuantity =
     stockQty == null || !Number.isFinite(stockQty) ? null : stockQty;
-  const productImageUri = item?.image_url || '';
+  const productImageUri = String(
+    item?.image_url || item?.image || item?.thumbnail || '',
+  ).trim();
+
+  useEffect(() => {
+    if (!productImageUri) return;
+    Image.prefetch(productImageUri).catch(() => {});
+  }, [productImageUri]);
 
   const lowStockNote =
     !isOutOfStock &&
@@ -167,9 +175,13 @@ const ProductCard: React.FC<Props> = ({
       >
         {productImageUri ? (
           <Image
-            source={{ uri: productImageUri }}
+            source={{
+              uri: productImageUri,
+              ...(Platform.OS === 'ios' ? { cache: 'force-cache' as const } : null),
+            }}
             style={[styles.productImage, isOutOfStock && styles.imageDimmed]}
             resizeMode="cover"
+            fadeDuration={0}
           />
         ) : (
           <View style={styles.imagePlaceholder}>

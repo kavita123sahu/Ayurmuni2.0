@@ -329,3 +329,20 @@ export const resolveDoctorSpecializationLabels = (doctor: any): string[] => {
 
 export const formatDoctorSpecialization = (doctor: any): string =>
   resolveDoctorSpecializationLabels(doctor).join(', ');
+
+/** Speciality only. Illness lists stay off the booking name line. */
+export const formatDoctorSpeciality = (doctor: any): string => {
+  if (!doctor || typeof doctor !== 'object') return '';
+  const sources = [
+    doctor.doctor_specialization,
+    doctor.specializations,
+    doctor.specialization,
+    doctor.specialization_name,
+    doctor.speciality,
+    doctor.specialty,
+  ];
+  const labels = resolveDoctorSpecializationLabels({
+    specialization: sources.find(source => source != null && source !== ''),
+  });
+  return labels.join(', ');
+};

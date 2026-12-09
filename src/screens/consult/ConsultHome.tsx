@@ -71,6 +71,8 @@ import { getServiceCategoryId } from '../../utils/serviceCategoryUtils';
 import AyurmuniBrandShade from '../../components/AyurmuniBrandShade';
 import { goBackToHomeTab } from '../../navigation/navigationUtils';
 import { isDietitian } from '../../utils/doctorUtils';
+import DiseaseSelectionModal from '../../components/DiseaseSelectionModal';
+import { useHealthProfilePrompt } from '../../hooks/useHealthProfilePrompt';
 
 const SCREEN_PAD = getScreenPaddingH();
 const GRID_GAP = 10;
@@ -103,6 +105,7 @@ const ConsultHome = () => {
     topDoctors,
     onRefresh,
   } = useConsultData({ fetchDoctors: true, fetchCategories: true });
+  const healthProfile = useHealthProfilePrompt(onRefresh);
 
   const dispatch = useAppDispatch();
   const variantQuantities = useAppSelector(s => s.cart.variantQuantities);
@@ -549,6 +552,13 @@ const ConsultHome = () => {
         }
 
         contentContainerStyle={[styles.content, { paddingBottom: listBottomPad }]}
+      />
+
+      <DiseaseSelectionModal
+        visible={healthProfile.visible}
+        serviceCategoryId={healthProfile.serviceCategoryId}
+        onClose={() => healthProfile.onDone(false)}
+        onDone={healthProfile.onDone}
       />
 
     </SafeAreaView>

@@ -56,6 +56,7 @@ import {
   HorizontalChipSkeleton,
 } from '../../simmerScreen/ShimmerHook';
 import { getAddQtyBlockMessage } from '../../utils/productStockUtils';
+import AyurmuniCloseCard from '../../components/AyurmuniCloseCard';
 import { canAddProductWithoutPrescription } from '../../utils/prescriptionUtils';
 
 const H_PAD = SCREEN_PADDING_H;
@@ -105,6 +106,7 @@ const MedicineScreen = (props: any) => {
     setProducts,
     loading,
     loadingMore,
+    hasMore,
     refreshing,
     refresh,
     loadMore,
@@ -431,15 +433,20 @@ const MedicineScreen = (props: any) => {
           maxToRenderPerBatch={8}
           windowSize={7}
           ListFooterComponent={
-            loadingMore ? (
-              <View style={styles.footerLoader}>
-                <ProductGridSkeleton
-                  cardWidth={GRID_CARD_WIDTH}
-                  gap={10}
-                  count={2}
-                />
-              </View>
-            ) : null
+            <View style={styles.footerBlock}>
+              {loadingMore ? (
+                <View style={styles.footerLoader}>
+                  <ProductGridSkeleton
+                    cardWidth={GRID_CARD_WIDTH}
+                    gap={10}
+                    count={2}
+                  />
+                </View>
+              ) : null}
+              {products.length > 0 && !hasMore && !loadingMore ? (
+                <AyurmuniCloseCard />
+              ) : null}
+            </View>
           }
           ListEmptyComponent={
             <Text style={styles.emptyText}>No medicines available</Text>
@@ -485,6 +492,10 @@ const styles = StyleSheet.create({
     minWidth: 0,
     maxWidth: '48%',
     marginBottom: GRID_GAP,
+  },
+  footerBlock: {
+    paddingHorizontal: H_PAD,
+    paddingTop: 8,
   },
   footerLoader: {
     paddingHorizontal: H_PAD,

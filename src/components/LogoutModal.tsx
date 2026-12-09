@@ -10,8 +10,8 @@ import {
   useWindowDimensions,
   ScrollView,
   Platform,
+  TouchableOpacity,
 } from 'react-native';
-import { Pressable as GesturePressable } from 'react-native-gesture-handler';
 import LinearGradient from 'react-native-linear-gradient';
 import { Fonts } from '../common/Fonts';
 
@@ -64,7 +64,11 @@ const CommonModal = ({
       statusBarTranslucent
     >
       <View style={styles.overlay}>
-        <GesturePressable style={styles.backdrop} onPress={onClose} />
+        <TouchableOpacity
+          style={styles.backdrop}
+          activeOpacity={1}
+          onPress={loading ? undefined : onClose}
+        />
         <View
           style={[
             styles.modalContainer,
@@ -109,14 +113,15 @@ const CommonModal = ({
               useStack && styles.buttonStack,
             ]}
           >
-            <GesturePressable
+            <TouchableOpacity
+              activeOpacity={0.85}
+              disabled={loading}
               style={[
                 styles.cancelBtn,
                 Platform.OS === 'ios' && styles.cancelBtnIOS,
                 useStack ? styles.btnFull : styles.btnHalfLeft,
               ]}
               onPress={onClose}
-              enabled={!loading}
             >
               <Text
                 style={[styles.cancelText, { fontSize: btnFont }]}
@@ -124,11 +129,12 @@ const CommonModal = ({
               >
                 {cancelText}
               </Text>
-            </GesturePressable>
+            </TouchableOpacity>
 
-            <GesturePressable
+            <TouchableOpacity
+              activeOpacity={0.88}
+              disabled={loading}
               onPress={onConfirm}
-              enabled={!loading}
               style={[
                 styles.confirmBtnWrapper,
                 useStack ? styles.btnFull : styles.btnHalfRight,
@@ -163,7 +169,7 @@ const CommonModal = ({
                   </Text>
                 )}
               </LinearGradient>
-            </GesturePressable>
+            </TouchableOpacity>
           </View>
         </View>
       </View>

@@ -505,8 +505,10 @@ export const openCashfreePayment = (
       },
       onError(error: any, orderID: string) {
         const message = str(
-          error?.message ??
+          error?.msg ??
+            error?.message ??
             error?.getMessage?.() ??
+            error?.description ??
             error?.status ??
             error?.code ??
             error,

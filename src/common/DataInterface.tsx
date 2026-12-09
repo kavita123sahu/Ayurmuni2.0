@@ -482,20 +482,7 @@ export const generateDates = (daysBefore = 3, daysAfter = 10) => {
   return dates;
 };
 
-export const formatTo12Hour = (time24: string) => {
-  if (!time24) return '';
-
-  const [hoursStr, minutesStr] = time24.split(':');
-  let hours = parseInt(hoursStr, 10);
-  const minutes = minutesStr;
-
-  const meridiem = hours >= 12 ? 'PM' : 'AM';
-
-  hours = hours % 12;
-  if (hours === 0) hours = 12;
-
-  return `${hours}:${minutes} ${meridiem}`;
-};
+export { formatWallClock as formatTo12Hour } from '../utils/clockTime';
 
 export const formatDate = (
   date: string | Date,

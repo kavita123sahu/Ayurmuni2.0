@@ -1,15 +1,20 @@
 import React, { useMemo } from 'react';
 import { View, Text, Image, StyleSheet, useWindowDimensions } from 'react-native';
 import { Fonts } from '../common/Fonts';
+import { Colors } from '../common/Colors';
 
 /** Tight-cropped promo — black keyed out. */
 const BANNER = require('../assets/images/ayurmuniBrandBannerTransparent.png');
 /** Match actual asset pixels — locks layout height (no letterbox gap). */
 const BANNER_ASPECT = 960 / 756;
 
+const HOME_TAGLINE = 'Ayurveda made simple, personal and trusted';
+
 type Props = {
   compact?: boolean;
   tagline?: string;
+  /** Home ending banner: headline, then the brand art. */
+  showcase?: boolean;
 };
 
 /**
@@ -17,14 +22,34 @@ type Props = {
  */
 const AyurmuniBrandShade = ({
   compact = false,
-  tagline = 'Your Complete Personalised Ayurvedic Ecosystem..',
+  tagline,
+  showcase = false,
 }: Props) => {
   const { width: screenW } = useWindowDimensions();
+  const line = showcase
+    ? tagline || HOME_TAGLINE
+    : tagline || 'Your Complete Personalised Ayurvedic Ecosystem..';
 
   const { artW, artH } = useMemo(() => {
-    const w = Math.min(screenW * (compact ? 0.78 : 0.88), 320);
-    return { artW: w, artH: w / BANNER_ASPECT };
+    const w = Math.min(screenW * (compact ? 0.78 : 0.82), 300);
+    return { artW: w, artH: Math.round(w / BANNER_ASPECT) };
   }, [screenW, compact]);
+
+  if (showcase) {
+    return (
+      <View style={styles.showcase} pointerEvents="none" collapsable={false}>
+        <View style={styles.story}>
+          {line ? <Text style={styles.headline}>{line}</Text> : null}
+          <Image
+            source={BANNER}
+            style={{ width: artW, height: artH }}
+            resizeMode="contain"
+            fadeDuration={0}
+          />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.wrap} pointerEvents="none" collapsable={false}>
@@ -34,9 +59,9 @@ const AyurmuniBrandShade = ({
         resizeMode="contain"
         fadeDuration={0}
       />
-      {tagline ? (
+      {line ? (
         <Text style={[styles.tagline, compact && styles.taglineCompact]}>
-          {tagline}
+          {line}
         </Text>
       ) : null}
     </View>
@@ -69,5 +94,28 @@ const styles = StyleSheet.create({
   taglineCompact: {
     fontSize: 11,
     lineHeight: 15,
+  },
+  showcase: {
+    width: '100%',
+    marginTop: 14,
+  },
+  story: {
+    backgroundColor: '#F3F8F5',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E3EFEA',
+    paddingTop: 14,
+    paddingHorizontal: 12,
+    paddingBottom: 8,
+    alignItems: 'center',
+  },
+  headline: {
+    alignSelf: 'stretch',
+    marginBottom: 8,
+    paddingHorizontal: 6,
+    fontSize: 22,
+    lineHeight: 28,
+    color: Colors.primaryColor,
+    fontFamily: Fonts.PoppinsBold,
   },
 });

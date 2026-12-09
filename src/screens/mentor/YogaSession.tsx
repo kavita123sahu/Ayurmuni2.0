@@ -16,11 +16,13 @@ import TablerIcon from '../../components/TablerIcon';
 import YogaVideoPlayer from '../../components/YogaVideoPlayer';
 import * as _YOGA_SERVICES from '../../services/YogaServices';
 import {
+  formatYogaDurationLabel,
   getYogaInstructor,
   getYogaSessionBreakdown,
   mapYogaSessionForList,
   resolveYogaThumbnailUri,
   resolveYogaVideoUri,
+  unwrapYogaSession,
 } from '../../utils/yogaUtils';
 
 export default function YogaSession(props: any) {
@@ -36,9 +38,10 @@ export default function YogaSession(props: any) {
     (async () => {
       try {
         const res = await _YOGA_SERVICES.getYogaSessionDetail(id);
-        const mapped = mapYogaSessionForList(res?.data ?? res) || res?.data || res;
+        const detail = unwrapYogaSession(res) || res?.data || res;
+        const mapped = mapYogaSessionForList(detail) || detail;
         if (!cancelled && mapped) {
-          setSession((prev: any) => ({ ...(prev || {}), ...mapped }));
+          setSession((prev: any) => ({ ...(prev || {}), ...detail, ...mapped }));
         }
       } catch {
         /* keep route item */
@@ -57,9 +60,12 @@ export default function YogaSession(props: any) {
   const difficulty = String(
     session?.difficulty || session?.level || session?.production_level || '',
   ).trim();
-  const durationLabel = String(
-    session?.duration || session?.duration_minutes || '',
-  ).trim();
+  const durationLabel = formatYogaDurationLabel(
+    session?.duration_label ||
+      session?.duration_text ||
+      session?.duration ||
+      session?.duration_minutes,
+  );
   const notes = String(
     session?.notes || session?.instruction || session?.instructions || '',
   ).trim();
@@ -97,11 +103,11 @@ export default function YogaSession(props: any) {
         )}
       </View>
 
-      <Text style={styles.title} numberOfLines={2}>
+      <Text style={styles.title}>
         {session?.title || session?.name || 'Yoga Session'}
       </Text>
       {!!(session?.short_description || session?.description) && (
-        <Text style={styles.subtitle} numberOfLines={4}>
+        <Text style={styles.subtitle}>
           {session?.short_description || session?.description}
         </Text>
       )}
@@ -113,15 +119,11 @@ export default function YogaSession(props: any) {
         </View>
       )}
 
-      <View style={styles.sectionRow}>
-        <TablerIcon name="list" size={18} color={Colors.primaryColor} />
-        <Text style={styles.section}>Session Breakdown</Text>
-      </View>
-      {!breakdown.length ? (
-        <Text style={styles.emptyBreakdown}>
-          Pose-by-pose timing will appear here when this session includes a
-          breakdown.
-        </Text>
+      {breakdown.length > 0 ? (
+        <View style={styles.sectionRow}>
+          <TablerIcon name="list" size={18} color={Colors.primaryColor} />
+          <Text style={styles.section}>Session Breakdown</Text>
+        </View>
       ) : null}
     </View>
   );
@@ -251,13 +253,6 @@ const styles = StyleSheet.create({
     marginLeft: 6,
     color: '#0F172A',
     fontFamily: Fonts.PoppinsSemiBold,
-  },
-  emptyBreakdown: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: '#94A3B8',
-    fontFamily: Fonts.PoppinsRegular,
-    marginBottom: 8,
   },
   footer: {
     marginTop: 8,

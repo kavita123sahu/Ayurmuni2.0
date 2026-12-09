@@ -263,7 +263,7 @@ export const useDietPurchase = ({
       if (cfResult.status === 'cancelled') {
         await clearCashfreePending();
         showSuccessToast(
-          cfResult.message || 'Payment cancelled. You can try again anytime.',
+          cfResult.message || 'Payment was not completed.',
           'error',
         );
         setReview(null);
