@@ -243,10 +243,10 @@ export default function PackagePlanDetailSheet({
             ) : null}
           </View>
           <TouchableOpacity
+            activeOpacity={0.88}
             disabled={processing}
-            activeOpacity={0.85}
             onPress={() => onCta(plan)}
-            style={[styles.cta, { backgroundColor: theme.accent }]}
+            style={[styles.cta, { backgroundColor: theme.accent }, processing && styles.ctaBusy]}
           >
             {processing ? (
               <ActivityIndicator color="#FFFFFF" size="small" />
@@ -554,6 +554,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 18,
+  },
+  ctaBusy: {
+    opacity: 0.7,
   },
   ctaText: {
     fontFamily: Fonts.PoppinsSemiBold,

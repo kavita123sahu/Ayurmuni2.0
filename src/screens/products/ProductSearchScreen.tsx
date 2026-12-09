@@ -41,6 +41,7 @@ import {
   getAddQtyBlockMessage,
 } from '../../utils/productStockUtils';
 import { canAddProductWithoutPrescription } from '../../utils/prescriptionUtils';
+import AyurmuniCloseCard from '../../components/AyurmuniCloseCard';
 import {
   useGlobalSearch,
   useRecentSearches,
@@ -700,13 +701,16 @@ const ProductSearchScreen = (props: any) => {
           }
           onEndReachedThreshold={0.35}
           ListFooterComponent={
-            !isRecentMode && (isLiveMode ? globalLoadingMore : loadingMore) ? (
-              <ActivityIndicator
-                size="small"
-                color={Colors.primaryColor}
-                style={styles.footerLoader}
-              />
-            ) : null
+            <View style={styles.footerBlock}>
+              {!isRecentMode && (isLiveMode ? globalLoadingMore : loadingMore) ? (
+                <ActivityIndicator
+                  size="small"
+                  color={Colors.primaryColor}
+                  style={styles.footerLoader}
+                />
+              ) : null}
+              {listData.length > 0 ? <AyurmuniCloseCard /> : null}
+            </View>
           }
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
@@ -926,6 +930,9 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontFamily: Fonts.PoppinsMedium,
     textTransform: 'capitalize',
+  },
+  footerBlock: {
+    paddingTop: 8,
   },
   footerLoader: {
     marginVertical: 16,

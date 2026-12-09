@@ -9,12 +9,17 @@ import {
   isPrakritiAssessmentDone,
   isVikritiAssessmentDone,
   shouldPromptPrakritiAssessment,
+  hasReachedHomeSection,
 } from '../../src/utils/assessmentPrompt';
 import { notificationMatchesType } from '../../src/utils/notificationFilters';
 import { isWithinConsultPeriod } from '../../src/utils/consultPeriod';
 import { yogaCardSubtitle } from '../../src/utils/yogaUtils';
 import { itemMatchesHealthConcern } from '../../src/utils/healthConcernMatch';
 import { resolveFollowupRemaining, sortDoctorsByAvailability } from '../../src/utils/doctorUtils';
+import { buildIosFcmDeviceBody } from '../../src/utils/applePushPayload';
+import { formatWallClock } from '../../src/utils/clockTime';
+import { getYogaSessionBreakdown } from '../../src/utils/yogaUtils';
+import { prakritiQuestProgress } from '../../src/components/Questionnaire/questProgress';
 
 describe('address building number', () => {
   it('keeps the house number with the building name', () => {
@@ -178,5 +183,91 @@ describe('follow-up booking access', () => {
     expect(resolveFollowupRemaining({ followup_count: 2 })).toBe(2);
     expect(resolveFollowupRemaining({ follow_up: { remaining: 1 } })).toBe(1);
     expect(resolveFollowupRemaining({})).toBeNull();
+  });
+});
+
+describe('prakriti quest counter', () => {
+  const keys = Array.from({ length: 16 }, (_, i) => String(i + 1));
+
+  it('starts at question 1 of 16 with nothing answered', () => {
+    expect(
+      prakritiQuestProgress({
+        questionCount: 16,
+        stepKey: 'knowPrakriti',
+        questionKeys: [],
+        answeredKeys: [],
+      }),
+    ).toMatchObject({
+      current: 1,
+      total: 16,
+      answered: 0,
+      remaining: 16,
+      percent: 0,
+      label: 'Question 1 of 16',
+    });
+  });
+
+  it('resumes on the next unanswered question', () => {
+    expect(
+      prakritiQuestProgress({
+        questionCount: 16,
+        stepKey: '6',
+        questionKeys: keys,
+        answeredKeys: ['1', '2', '3', '4', '5'],
+      }),
+    ).toMatchObject({
+      current: 6,
+      total: 16,
+      answered: 5,
+      remaining: 11,
+      percent: 31,
+      label: 'Question 6 of 16',
+    });
+  });
+});
+
+describe('yoga session breakdown', () => {
+  it('reads every pose from the session payload', () => {
+    const rows = getYogaSessionBreakdown({
+      title: 'Morning flow',
+      data: {
+        pose_list: [
+          { name: 'Tadasana', duration_minutes: 2 },
+          { pose_name: 'Warrior II', start_time: '0:45' },
+        ],
+      },
+    });
+    expect(rows.map(row => row.title)).toEqual(['Tadasana', 'Warrior II']);
+    expect(rows[0].time).toBe('2 min');
+    expect(rows[1].time).toBe('0:45');
+  });
+});
+
+describe('12-hour clock labels', () => {
+  it('shows 6:00 PM instead of 18:00', () => {
+    expect(formatWallClock('18:00')).toBe('6:00 PM');
+    expect(formatWallClock('18.00')).toBe('6:00 PM');
+    expect(formatWallClock('18:00:00')).toBe('6:00 PM');
+    expect(formatWallClock('6:00 PM')).toBe('6:00 PM');
+    expect(formatWallClock('09:15')).toBe('9:15 AM');
+  });
+});
+
+describe('home prakriti prompt timing', () => {
+  it('waits until the medicine section enters the list', () => {
+    expect(hasReachedHomeSection(0, 700, 900)).toBe(false);
+    expect(hasReachedHomeSection(220, 700, 900)).toBe(true);
+    expect(hasReachedHomeSection(0, 0, 100)).toBe(false);
+  });
+});
+
+describe('iOS FCM device payload', () => {
+  it('sends the token as an iOS Firebase registration', () => {
+    expect(buildIosFcmDeviceBody('  abc123  ')).toEqual({
+      fcm_token: 'abc123',
+      platform: 'ios',
+      provider: 'fcm',
+    });
+    expect(buildIosFcmDeviceBody('').fcm_token).toBe('');
   });
 });

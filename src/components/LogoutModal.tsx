@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
   ScrollView,
   Platform,
-  Pressable,
+  TouchableOpacity,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { Fonts } from '../common/Fonts';
@@ -64,8 +64,9 @@ const CommonModal = ({
       statusBarTranslucent
     >
       <View style={styles.overlay}>
-        <Pressable
+        <TouchableOpacity
           style={styles.backdrop}
+          activeOpacity={1}
           onPress={loading ? undefined : onClose}
         />
         <View
@@ -112,14 +113,15 @@ const CommonModal = ({
               useStack && styles.buttonStack,
             ]}
           >
-            <Pressable
+            <TouchableOpacity
+              activeOpacity={0.85}
+              disabled={loading}
               style={[
                 styles.cancelBtn,
                 Platform.OS === 'ios' && styles.cancelBtnIOS,
                 useStack ? styles.btnFull : styles.btnHalfLeft,
               ]}
               onPress={onClose}
-              disabled={loading}
             >
               <Text
                 style={[styles.cancelText, { fontSize: btnFont }]}
@@ -127,11 +129,12 @@ const CommonModal = ({
               >
                 {cancelText}
               </Text>
-            </Pressable>
+            </TouchableOpacity>
 
-            <Pressable
-              onPress={onConfirm}
+            <TouchableOpacity
+              activeOpacity={0.88}
               disabled={loading}
+              onPress={onConfirm}
               style={[
                 styles.confirmBtnWrapper,
                 useStack ? styles.btnFull : styles.btnHalfRight,
@@ -167,7 +170,7 @@ const CommonModal = ({
                   </Text>
                 )}
               </LinearGradient>
-            </Pressable>
+            </TouchableOpacity>
           </View>
         </View>
       </View>

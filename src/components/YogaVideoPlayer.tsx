@@ -42,6 +42,7 @@ const YogaVideoPlayer = ({
   const [current, setCurrent] = useState(0);
   const [barWidth, setBarWidth] = useState(1);
   const [controlsVisible, setControlsVisible] = useState(true);
+  const [aspectRatio, setAspectRatio] = useState(16 / 9);
 
   const activeRef = fullscreen ? fullRef : inlineRef;
 
@@ -88,8 +89,7 @@ const YogaVideoPlayer = ({
       ref={isFull ? fullRef : inlineRef}
       source={{ uri: videoUri as string }}
       style={styles.video}
-      pointerEvents="none"
-      resizeMode={isFull ? 'contain' : 'cover'}
+      resizeMode="contain"
       paused={paused}
       muted={muted}
       volume={volume}
@@ -101,6 +101,11 @@ const YogaVideoPlayer = ({
       ignoreSilentSwitch="ignore"
       onError={() => setFailed(true)}
       onLoad={meta => {
+        const width = Number(meta?.naturalSize?.width) || 0;
+        const height = Number(meta?.naturalSize?.height) || 0;
+        if (width > 0 && height > 0) {
+          setAspectRatio(width / height);
+        }
         setDuration(Number(meta?.duration) || 0);
         if (current > 0) {
           (isFull ? fullRef : inlineRef).current?.seek(current);
@@ -217,9 +222,9 @@ const YogaVideoPlayer = ({
 
   if (!videoUri || failed) {
     return (
-      <View style={styles.frame}>
+      <View style={[styles.frame, { aspectRatio }]}>
         {posterUri ? (
-          <Image source={{ uri: posterUri }} style={styles.video} resizeMode="cover" />
+          <Image source={{ uri: posterUri }} style={styles.video} resizeMode="contain" />
         ) : (
           <View style={[styles.video, styles.emptyPoster]} />
         )}
@@ -233,7 +238,13 @@ const YogaVideoPlayer = ({
 
   return (
     <>
-      {renderStage(false)}
+      <Pressable
+        style={[styles.frame, { aspectRatio }]}
+        onPress={() => setControlsVisible(v => !v)}
+      >
+        {renderVideo(false)}
+        {renderControls(false)}
+      </Pressable>
 
       <Modal
         visible={fullscreen}

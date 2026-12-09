@@ -33,7 +33,8 @@ import {
   dominantDosha,
 } from './doshaScoreUtils';
 import { QuestionnaireConfig, QuestionStep } from './types';
-import { getStepKey } from './utils';
+import { getStepKey, isAnswerEmpty } from './utils';
+import { prakritiQuestProgress } from './questProgress';
 import { QuestionnaireMode } from './configs';
 import {
   QuestSoundProvider,
@@ -89,6 +90,7 @@ type FlowProps = {
   isSelected: (item: any) => boolean;
   streak?: number;
   xp?: number;
+  questionCount?: number;
   mode?: QuestionnaireMode;
   basicInfoStep?: boolean;
   rawQuestions?: any[];
@@ -242,12 +244,16 @@ const JourneyTrack = memo(
     percent,
     accent,
     trackColor,
+    label,
+    detail,
   }: {
     level: number;
     total: number;
     percent: number;
     accent: string;
     trackColor: string;
+    label?: string;
+    detail?: string;
   }) => {
     const nodeCount = Math.min(Math.max(total, 1), MAX_NODES);
     const mapped =
@@ -261,13 +267,16 @@ const JourneyTrack = memo(
           <View style={styles.trackMetaLeft}>
             <TablerIcon name="map-pin" size={12} color={accent} />
             <Text style={[styles.trackLevel, { color: accent }]}>
-              LEVEL {level} OF {total}
+              {label || `LEVEL ${level} OF ${total}`}
             </Text>
           </View>
           <View style={[styles.pctBubble, { backgroundColor: accent }]}>
             <Text style={styles.pctText}>{Math.round(percent)}%</Text>
           </View>
         </View>
+        {detail ? (
+          <Text style={[styles.trackDetail, { color: accent }]}>{detail}</Text>
+        ) : null}
 
         <View style={styles.nodesRow}>
           <View style={[styles.nodesLine, { backgroundColor: trackColor }]} />
@@ -333,6 +342,7 @@ const QuestLayoutInner = ({
   isSelected,
   streak = 0,
   xp,
+  questionCount = 0,
   onExit,
   allowExit = true,
   mode = 'prakriti',
@@ -365,6 +375,21 @@ const QuestLayoutInner = ({
 
   const level = Math.min(step + 1, Math.max(steps.length, 1));
   const totalLevels = Math.max(steps.length, 1);
+  const quest = useMemo(() => {
+    const questionSteps = steps.filter(
+      item => item.key !== 'knowPrakriti' && item.key !== 'prakritiType',
+    );
+    return prakritiQuestProgress({
+      questionCount: questionCount || questionSteps.length,
+      stepKey: currentStep?.key,
+      questionKeys: questionSteps.map(item => item.key),
+      answeredKeys: questionSteps
+        .filter(item => !isAnswerEmpty(answers, item))
+        .map(item => item.key),
+    });
+  }, [answers, currentStep?.key, questionCount, steps]);
+  const questLast =
+    isLastStep && currentStep?.key !== 'knowPrakriti';
 
   const resolveImage = (item: any) => {
     if (currentStep?.key === 'knowPrakriti' && item?.value === 'Yes') {
@@ -527,11 +552,17 @@ const QuestLayoutInner = ({
         </View>
 
         <JourneyTrack
-          level={level}
-          total={totalLevels}
-          percent={progress}
+          level={isMedical ? level : quest.current}
+          total={isMedical ? totalLevels : quest.total}
+          percent={isMedical ? progress : quest.percent}
           accent={accent}
           trackColor={theme.track}
+          label={isMedical ? undefined : quest.label}
+          detail={
+            isMedical
+              ? undefined
+              : `${quest.answered} answered · ${quest.remaining} left`
+          }
         />
 
         {/* Stage card — grows with content, never leaves blank space */}
@@ -548,7 +579,9 @@ const QuestLayoutInner = ({
         >
           <View style={[styles.levelBadge, { backgroundColor: accent }]}>
             <TablerIcon name="bolt" size={11} color="#FFF" />
-            <Text style={styles.levelBadgeText}>LEVEL {level}</Text>
+            <Text style={styles.levelBadgeText}>
+              {isMedical ? `LEVEL ${level}` : `Q ${quest.current}`}
+            </Text>
           </View>
 
           <Text style={styles.question}>
@@ -612,7 +645,7 @@ const QuestLayoutInner = ({
               >
                 {submitting ? <ActivityIndicator color="#FFF" /> : (
                   <Text style={styles.continueText}>
-                    {isLastStep ? 'Complete Quest' : 'Continue'}
+                    {questLast ? 'Complete Quest' : 'Continue'}
                   </Text>
                 )}
               </Pressable>
@@ -653,7 +686,7 @@ const QuestLayoutInner = ({
                   );
                 })}
               </ScrollView>
-              {(currentStep.answer_type === 'multi_choice' || isLastStep) && (
+              {(currentStep.answer_type === 'multi_choice' || questLast) && (
                 <Pressable
                   style={[
                     styles.continueBtn,
@@ -665,7 +698,7 @@ const QuestLayoutInner = ({
                 >
                   {submitting ? <ActivityIndicator color="#FFF" /> : (
                     <Text style={styles.continueText}>
-                      {isLastStep ? 'Complete Quest' : 'Continue'}
+                      {questLast ? 'Complete Quest' : 'Continue'}
                     </Text>
                   )}
                 </Pressable>
@@ -845,6 +878,12 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 10,
     letterSpacing: 0.3,
+  },
+  trackDetail: {
+    fontFamily: Fonts.PoppinsMedium,
+    fontSize: 11,
+    marginTop: -2,
+    marginBottom: 6,
   },
   pctBubble: {
     minWidth: 34,

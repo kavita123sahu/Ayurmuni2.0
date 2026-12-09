@@ -1,4 +1,5 @@
 import { PAST_STATUS, UPCOMING_STATUS } from '../common/DataInterface';
+import { formatWallClock } from './clockTime';
 
 const normalizeStatus = (status?: string | null): string =>
   String(status || '')
@@ -887,28 +888,8 @@ export const formatClockTime = (date: Date): string => {
 };
 
 /** Always 12-hour wall clock, e.g. `10:30 AM` (never 24-hour `22:30`). */
-export const formatAppointmentTimeLabel = (timeStr?: string) => {
-  if (!timeStr) {
-    return '';
-  }
-
-  const raw = String(timeStr).trim();
-  const match = raw.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
-  if (!match) {
-    return raw;
-  }
-
-  let hours = Number(match[1]);
-  const minutes = match[2];
-  const meridiemRaw = (match[4] || '').toUpperCase();
-
-  if (meridiemRaw === 'PM' && hours < 12) hours += 12;
-  if (meridiemRaw === 'AM' && hours === 12) hours = 0;
-
-  const meridiem = hours >= 12 ? 'PM' : 'AM';
-  const hour12 = hours % 12 || 12;
-  return `${hour12}:${minutes} ${meridiem}`;
-};
+export const formatAppointmentTimeLabel = (timeStr?: string) =>
+  formatWallClock(timeStr);
 
 /** Normalize history/recent API item into display fields */
 // export const getConsultationScheduleLabels = (item: any) => {

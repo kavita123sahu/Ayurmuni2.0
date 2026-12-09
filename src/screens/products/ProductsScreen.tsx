@@ -58,6 +58,7 @@ import {
 import { useCategoryProducts } from '../../hooks/useCategoryProducts';
 import { getServiceCategoryId } from '../../utils/serviceCategoryUtils';
 import { useBanners } from '../../hooks/useBanners';
+import AyurmuniCloseCard from '../../components/AyurmuniCloseCard';
 
 const GRID_GAP = 10;
 
@@ -96,6 +97,7 @@ const ProductsScreen = () => {
     setProducts,
     loading,
     loadingMore,
+    hasMore,
     refreshing,
     refresh,
     loadMore,
@@ -352,15 +354,20 @@ const ProductsScreen = () => {
           maxToRenderPerBatch={8}
           windowSize={7}
           ListFooterComponent={
-            loadingMore ? (
-              <View style={styles.footerLoader}>
-                <ProductGridSkeleton
-                  cardWidth={gridCardWidth}
-                  gap={GRID_GAP}
-                  count={2}
-                />
-              </View>
-            ) : null
+            <View style={[styles.footerBlock, { paddingHorizontal: hPad }]}>
+              {loadingMore ? (
+                <View style={styles.footerLoader}>
+                  <ProductGridSkeleton
+                    cardWidth={gridCardWidth}
+                    gap={GRID_GAP}
+                    count={2}
+                  />
+                </View>
+              ) : null}
+              {products.length > 0 && !hasMore && !loadingMore ? (
+                <AyurmuniCloseCard />
+              ) : null}
+            </View>
           }
           ListEmptyComponent={
             <Text style={styles.emptyText} allowFontScaling={false}>
@@ -419,5 +426,8 @@ const styles = StyleSheet.create({
   },
   footerLoader: {
     paddingVertical: 8,
+  },
+  footerBlock: {
+    paddingTop: 8,
   },
 });

@@ -42,3 +42,10 @@ export const shouldPromptPrakritiAssessment = (profile?: any): boolean => {
   const progress = Number(profile.prakriti_progress);
   return Number.isFinite(progress) && progress < 100;
 };
+
+/** Shop-by-medicine has entered the home list. */
+export const hasReachedHomeSection = (
+  scrollY: number,
+  viewHeight: number,
+  sectionTop: number,
+) => viewHeight > 0 && scrollY + viewHeight >= sectionTop + 12;

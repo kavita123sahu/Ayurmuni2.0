@@ -35,6 +35,7 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { syncCartQuantity } from '../../store/slices/cartSlice';
 import { canAddProductWithoutPrescription } from '../../utils/prescriptionUtils';
 import { getAddQtyBlockMessage } from '../../utils/productStockUtils';
+import AyurmuniCloseCard from '../../components/AyurmuniCloseCard';
 import {
   applyWishlistCache,
   seedWishlistCacheFromList,
@@ -469,6 +470,7 @@ const CategoryProductsScreen = (props: any) => {
     products: fetchedProducts,
     loading: baseLoading,
     loadingMore,
+    hasMore,
     refreshing,
     refresh,
     loadMore,
@@ -1264,13 +1266,20 @@ const CategoryProductsScreen = (props: any) => {
                 />
               }
               ListFooterComponent={
-                listLoadingMore ? (
-                  <ActivityIndicator
-                    size="small"
-                    color={Colors.primaryColor}
-                    style={styles.loader}
-                  />
-                ) : null
+                <View style={styles.footerBlock}>
+                  {listLoadingMore ? (
+                    <ActivityIndicator
+                      size="small"
+                      color={Colors.primaryColor}
+                      style={styles.loader}
+                    />
+                  ) : null}
+                  {filteredProducts.length > 0 &&
+                  !(isBothAllView ? bothAllHasMore : hasMore) &&
+                  !listLoadingMore ? (
+                    <AyurmuniCloseCard />
+                  ) : null}
+                </View>
               }
               ListEmptyComponent={
                 loading ? (
@@ -1453,6 +1462,9 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontFamily: Fonts.PoppinsMedium,
     marginBottom: 6,
+  },
+  footerBlock: {
+    paddingTop: 8,
   },
   listContent: {
     paddingTop: GRID_GAP,

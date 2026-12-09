@@ -46,7 +46,7 @@
 
 //   noText: {
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -102,6 +102,7 @@ import { navigateToSearchScreen, navigateToCategoryProducts } from '../../naviga
 import { useBanners } from '../../hooks/useBanners';
 import { CallEvents, CALL_ENDED } from '../../common/Utils';
 import AyurmuniBrandShade from '../../components/AyurmuniBrandShade';
+import AyurmuniCloseCard from '../../components/AyurmuniCloseCard';
 import ProductDiscoverySection from '../../components/ProductDiscoverySection';
 import ActiveDietHomeCard from '../../components/ActiveDietHomeCard';
 import { useActiveDietHome } from '../../hooks/useActiveDietHome';
@@ -112,8 +113,8 @@ import {
   useRecentVisitedDoctors,
 } from '../../hooks/useRecentVisitedDoctors';
 import * as Sentry from '@sentry/react-native';
-import DiseaseSelectionModal from '../../components/DiseaseSelectionModal';
 import { requireAuth } from '../../services/guestAuth';
+import { resetHealthProfilePrompt } from '../../hooks/useHealthProfilePrompt';
 import BrandList from '../../components/BrandList';
 import { useBrands } from '../../hooks/useBrands';
 import { mapBrandItem } from '../../utils/orderUtils';
@@ -121,13 +122,13 @@ import PackagePlansSection from '../../components/packages/PackagePlansSection';
 import PanchakarmaSection from '../../components/home/PanchakarmaSection';
 import OrangeLabHomeSection from '../../components/home/OrangeLabHomeSection';
 import {
+  hasReachedHomeSection,
   isPrakritiAssessmentDone,
   isVikritiAssessmentDone,
   shouldPromptPrakritiAssessment,
 } from '../../utils/assessmentPrompt';
 
 let prakritiModalShownThisSession = false;
-let diseaseModalShownThisSession = false;
 let lastAssessmentProfileKey: string | null = null;
 
 const HomePage: React.FC = (props: any) => {
@@ -229,12 +230,15 @@ const HomePage: React.FC = (props: any) => {
     [brands, props.navigation],
   );
 
-  const [showDiseaseModal, setShowDiseaseModal] = useState(false);
   const [showPrakritiModal, setShowPrakritiModal] = useState(false);
-  /** Exclusive home modal queue: only one of disease | prakriti at a time. */
-  const [activeHomeModal, setActiveHomeModal] = useState<
-    'none' | 'disease' | 'prakriti'
-  >('none');
+  const [activeHomeModal, setActiveHomeModal] = useState<'none' | 'prakriti'>(
+    'none',
+  );
+  const [shopMedicineReached, setShopMedicineReached] = useState(false);
+  const shopMedicineY = useRef<number | null>(null);
+  const shopReachedRef = useRef(false);
+  const homeScrollY = useRef(0);
+  const homeListHeight = useRef(0);
 
   const {
     preview: activeDietPreview,
@@ -374,35 +378,21 @@ const HomePage: React.FC = (props: any) => {
       profileKey !== lastAssessmentProfileKey
     ) {
       prakritiModalShownThisSession = false;
-      diseaseModalShownThisSession = false;
+      resetHealthProfilePrompt();
       setShowPrakritiModal(false);
-      setShowDiseaseModal(false);
       setActiveHomeModal('none');
+      shopReachedRef.current = false;
+      setShopMedicineReached(false);
     }
     if (profileKey) {
       lastAssessmentProfileKey = profileKey;
     }
 
-    if (activeHomeModal !== 'none') {
+    if (activeHomeModal !== 'none' || !shopMedicineReached) {
       return;
     }
 
-    const hasDiseases =
-      customerData?.has_health_diseases === true ||
-      (Array.isArray(customerData?.health_diseases) &&
-        customerData.health_diseases.length > 0) ||
-      (Array.isArray(customerData?.health_disease_ids) &&
-        customerData.health_disease_ids.length > 0);
-
-    // 2nd modal: health diseases
-    if (!hasDiseases && !diseaseModalShownThisSession) {
-      diseaseModalShownThisSession = true;
-      setActiveHomeModal('disease');
-      setShowDiseaseModal(true);
-      return;
-    }
-
-    // 3rd modal: prakriti — only while it is still unfinished
+    // Prakriti prompt only after Shop by Medicine has scrolled into view.
     const assessmentsComplete =
       isPrakritiAssessmentDone(customerData) &&
       isVikritiAssessmentDone(customerData);
@@ -412,38 +402,59 @@ const HomePage: React.FC = (props: any) => {
     }
 
     if (
-      shouldPromptPrakritiAssessment(customerData) &&
-      !prakritiModalShownThisSession
+      !shouldPromptPrakritiAssessment(customerData) ||
+      prakritiModalShownThisSession
     ) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      if (prakritiModalShownThisSession) return;
       prakritiModalShownThisSession = true;
       setActiveHomeModal('prakriti');
       setShowPrakritiModal(true);
-    }
+    }, 450);
+    return () => clearTimeout(timer);
   }, [
     locationPromptSettled,
     isLocationPromptVisible,
     loadingCustomer,
     customerData,
     activeHomeModal,
+    shopMedicineReached,
   ]);
 
-  const onDiseaseModalDone = useCallback(
-    async (saved: boolean) => {
-      setShowDiseaseModal(false);
-      setActiveHomeModal('none');
-      if (saved) {
-        try {
-          await Promise.all([
-            fetchCustomerData?.(true),
-            refreshHomeData(),
-            refreshHealthConcerns(),
-          ]);
-        } catch {
-          // ignore
-        }
-      }
+  const markShopMedicineReached = useCallback(
+    (sectionY: number, scrollY: number, viewHeight: number) => {
+      if (shopReachedRef.current) return;
+      const sectionTop = listTopInset + sectionY;
+      if (!hasReachedHomeSection(scrollY, viewHeight, sectionTop)) return;
+      shopReachedRef.current = true;
+      setShopMedicineReached(true);
     },
-    [fetchCustomerData, refreshHomeData, refreshHealthConcerns],
+    [listTopInset],
+  );
+
+  const onShopMedicineLayout = useCallback(
+    (event: { nativeEvent: { layout: { y: number } } }) => {
+      const y = event.nativeEvent.layout.y;
+      shopMedicineY.current = y;
+      markShopMedicineReached(y, homeScrollY.current, homeListHeight.current);
+    },
+    [markShopMedicineReached],
+  );
+
+  const handleHomeScroll = useCallback(
+    (event: any) => {
+      onScroll(event);
+      const scrollY = event?.nativeEvent?.contentOffset?.y ?? 0;
+      const viewHeight = event?.nativeEvent?.layoutMeasurement?.height ?? 0;
+      homeScrollY.current = scrollY;
+      homeListHeight.current = viewHeight;
+      if (shopMedicineY.current == null) return;
+      markShopMedicineReached(shopMedicineY.current, scrollY, viewHeight);
+    },
+    [onScroll, markShopMedicineReached],
   );
 
   const closePrakritiModal = useCallback(() => {
@@ -567,7 +578,16 @@ const HomePage: React.FC = (props: any) => {
       <FlatList
         data={[1]}
         keyExtractor={() => 'home'}
-        onScroll={onScroll}
+        onScroll={handleHomeScroll}
+        onLayout={event => {
+          homeListHeight.current = event.nativeEvent.layout.height;
+          if (shopMedicineY.current == null) return;
+          markShopMedicineReached(
+            shopMedicineY.current,
+            homeScrollY.current,
+            homeListHeight.current,
+          );
+        }}
         scrollEventThrottle={16}
         style={styles.list}
         contentInsetAdjustmentBehavior="never"
@@ -752,14 +772,14 @@ const HomePage: React.FC = (props: any) => {
             </View>
 
             {loadingProducts && !(medicineProducts?.length > 0) ? (
-              <View style={styles.homeSection}>
+              <View style={styles.homeSection} onLayout={onShopMedicineLayout}>
                 <SectionHeader home title={medicineSectionTitle} />
                 <TopSellingListSkeleton />
               </View>
             ) : null}
 
             {medicineProducts?.length > 0 && (
-              <View style={styles.homeSection}>
+              <View style={styles.homeSection} onLayout={onShopMedicineLayout}>
                 <SectionHeader
                   home
                   title={medicineSectionTitle}
@@ -904,21 +924,11 @@ const HomePage: React.FC = (props: any) => {
             <View style={styles.homeSection}>
               {/* <SectionHeader home title="Panchakarma" actionText="View All" />
               <PanchakarmaSection /> */}
-              <AyurmuniBrandShade />
+              <AyurmuniCloseCard />
+              <AyurmuniBrandShade showcase />
             </View>
           </View>
         )}
-      />
-
-      <DiseaseSelectionModal
-        visible={
-          showDiseaseModal &&
-          activeHomeModal === 'disease' &&
-          !isLocationPromptVisible
-        }
-        serviceCategoryId={medicineCategoryId}
-        onClose={() => { }}
-        onDone={onDiseaseModalDone}
       />
 
       <Modal
@@ -928,8 +938,8 @@ const HomePage: React.FC = (props: any) => {
           !loadingCustomer &&
           showPrakritiModal &&
           activeHomeModal === 'prakriti' &&
-          !isLocationPromptVisible &&
-          !showDiseaseModal
+          shopMedicineReached &&
+          !isLocationPromptVisible
         }
         animationType="fade"
         onRequestClose={closePrakritiModal}

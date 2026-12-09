@@ -22,9 +22,24 @@
 	<string>1.0.5</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.ayurmuniecosystem</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.ayurmuniecosystem</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>5</string>
-	<key>LSRequiresIPhoneOS</key>
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
+	<key>OneSignal_disable_swizzling</key>
 	<true/>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
@@ -41,19 +56,8 @@
 		<string>mobikwik</string>
 		<string>myairtel</string>
 	</array>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLName</key>
-			<string>com.ayurmuniecosystem</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>com.ayurmuniecosystem</string>
-			</array>
-		</dict>
-	</array>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
@@ -94,6 +98,22 @@
 			</array>
 		</dict>
 	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+		<string>processing</string>
+	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Poppins-Regular.ttf</string>
+		<string>Poppins-Medium.ttf</string>
+		<string>Poppins-SemiBold.ttf</string>
+		<string>Poppins-Bold.ttf</string>
+		<string>Poppins-ExtraBold.ttf</string>
+		<string>Poppins-Black.ttf</string>
+		<string>Poppins-Italic.ttf</string>
+		<string>Poppins-BoldItalic.ttf</string>
+	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

@@ -27,6 +27,7 @@ import { getProductShareMessage } from '../../utils/shareMessage';
 import { ProductDetailShimmer } from '../../simmerScreen/ShimmerHook';
 import TablerIcon from '../../components/TablerIcon';
 import ProductDetailsDiscovery from '../../components/ProductDetailsDiscovery';
+import AyurmuniCloseCard from '../../components/AyurmuniCloseCard';
 import {
     isItemWishlisted,
     toggleWishlistItem,
@@ -1197,6 +1198,8 @@ const ProductDetails = (props: any) => {
                     </View>
                 ) : null}
 
+                <AyurmuniCloseCard style={styles.closeCard} />
+
                 {!!discoveryProductId && (
                     <View style={styles.discoveryWrap}>
                         <ProductDetailsDiscovery
@@ -1371,6 +1374,11 @@ const styles = StyleSheet.create({
         elevation: 4,
     },
 
+    closeCard: {
+        marginTop: 18,
+        marginBottom: 8,
+        marginHorizontal: 14,
+    },
     heroCard: {
         backgroundColor: '#FFFFFF',
         paddingHorizontal: 14,

@@ -2,9 +2,12 @@ import UIKit
 import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
+import UserNotifications
+import FirebaseCore
+import FirebaseMessaging
 
 @main
-class AppDelegate: UIResponder, UIApplicationDelegate {
+class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
   var window: UIWindow?
 
   var reactNativeDelegate: ReactNativeDelegate?
@@ -14,6 +17,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
+    if FirebaseApp.app() == nil {
+      FirebaseApp.configure()
+    }
+    UNUserNotificationCenter.current().delegate = self
+    Messaging.messaging().delegate = self
+    registerForRemoteNotificationsIfAllowed(application)
+
     let delegate = ReactNativeDelegate()
     let factory = RCTReactNativeFactory(delegate: delegate)
     delegate.dependencyProvider = RCTAppDependencyProvider()
@@ -30,6 +40,75 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     )
 
     return true
+  }
+
+  private func registerForRemoteNotificationsIfAllowed(_ application: UIApplication) {
+    UNUserNotificationCenter.current().getNotificationSettings { settings in
+      switch settings.authorizationStatus {
+      case .authorized, .provisional, .ephemeral:
+        DispatchQueue.main.async {
+          application.registerForRemoteNotifications()
+        }
+      default:
+        break
+      }
+    }
+  }
+
+  func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    // Match the signed aps-environment instead of forcing sandbox on every Debug run.
+    Messaging.messaging().setAPNSToken(deviceToken, type: .unknown)
+    AyurmuniDeliverAPNsToken(deviceToken)
+    NSLog("[APNs] device token received (%lu bytes) and handed to Firebase and OneSignal", deviceToken.count)
+  }
+
+  func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    AyurmuniDeliverAPNsFailure(error)
+    NSLog("[APNs] registration failed: %@", error.localizedDescription)
+  }
+
+  func application(
+    _ application: UIApplication,
+    didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+    fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+  ) {
+    let payload = userInfo as? [String: Any] ?? [:]
+    AyurmuniDeliverRemoteNotification(payload, completionHandler)
+  }
+
+  func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
+    let token = fcmToken ?? ""
+    guard !token.isEmpty else { return }
+    NotificationCenter.default.post(
+      name: Notification.Name("AyurmuniFCMToken"),
+      object: nil,
+      userInfo: ["token": token]
+    )
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    let payload = notification.request.content.userInfo as? [String: Any] ?? [:]
+    AyurmuniDeliverWillPresent(payload)
+    completionHandler([.banner, .list, .sound, .badge])
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    AyurmuniDeliverNotificationResponse(response)
+    completionHandler()
   }
 }
 

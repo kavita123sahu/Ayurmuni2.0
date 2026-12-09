@@ -90,10 +90,10 @@ export const setupOneSignalInAppListeners = () => {
     (event: NotificationWillDisplayEvent) => {
       const notification = event.getNotification();
 
-      // OneSignal already posts the system tray / heads-up once.
-      // Do NOT also call HeadsUpNotification.show or CustomNotification —
-      // that was causing 2 banners for 1 delivered push.
-      notification.display();
+      // While the app is open, show the in-app card instead of a second
+      // system banner. Background and lock-screen alerts stay with iOS.
+      event.preventDefault();
+      showInAppNotification(mapOneSignalPayload(notification));
     },
   );
 

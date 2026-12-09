@@ -129,14 +129,14 @@ const MetaChip = memo(
     if (!value) return null;
     return (
       <View style={styles.metaChip}>
-        <View style={styles.metaIcon}>
-          <TablerIcon name={icon} size={13} color={Colors.primaryColor} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.metaLabel}>{label}</Text>
-          <Text style={styles.metaValue} numberOfLines={2}>
-            {value}
-          </Text>
+        <View style={styles.metaChipInner}>
+          <View style={styles.metaIcon}>
+            <TablerIcon name={icon} size={14} color={Colors.primaryColor} />
+          </View>
+          <View style={styles.metaText}>
+            <Text style={styles.metaLabel}>{label}</Text>
+            <Text style={styles.metaValue}>{value}</Text>
+          </View>
         </View>
       </View>
     );
@@ -157,7 +157,7 @@ const InfoRow = memo(
     return (
       <View style={[styles.infoRow, last && styles.infoRowLast]}>
         <Text style={styles.infoLabel}>{label}</Text>
-        <Text style={styles.infoValue} numberOfLines={2}>
+        <Text style={styles.infoValue}>
           {value}
         </Text>
       </View>
@@ -422,8 +422,12 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
       <StatusBar backgroundColor="#F4F7F6" barStyle="dark-content" />
 
       <ScrollView
+        style={styles.scroll}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: 72 + footerBottomPad },
+        ]}
       >
         {/* Compact success */}
         <LinearGradient
@@ -529,7 +533,9 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
             style={styles.actionChip}
           >
             <TablerIcon name="calendar" size={15} color={Colors.primaryColor} />
-            <Text style={styles.actionChipText}>Calendar</Text>
+            <Text style={styles.actionChipText} numberOfLines={1}>
+              Calendar
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.85}
@@ -537,7 +543,9 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
             style={styles.actionChip}
           >
             <TablerIcon name="copy" size={15} color={Colors.primaryColor} />
-            <Text style={styles.actionChipText}>Copy</Text>
+            <Text style={styles.actionChipText} numberOfLines={1}>
+              Copy
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.85}
@@ -549,11 +557,12 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
               size={15}
               color={Colors.primaryColor}
             />
-            <Text style={styles.actionChipText}>Appointments</Text>
+            <Text style={styles.actionChipText} numberOfLines={1}>
+              Appointments
+            </Text>
           </TouchableOpacity>
         </View>
 
-        <View style={{ height: 88 }} />
       </ScrollView>
 
       {/* Sticky home CTA */}
@@ -663,19 +672,22 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F4F7F6',
   },
+  scroll: {
+    flex: 1,
+  },
   scrollContent: {
-    paddingHorizontal: 10,
-    paddingTop: 4,
-    paddingBottom: 8,
+    paddingHorizontal: 16,
+    paddingTop: 8,
   },
 
   hero: {
     alignItems: 'center',
-    paddingTop: 14,
-    paddingBottom: 14,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    marginBottom: 8,
+    paddingTop: 16,
+    paddingBottom: 16,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    marginBottom: 12,
+    overflow: 'visible',
   },
   brandLogo: {
     width: 52,
@@ -693,19 +705,20 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   title: {
-    fontSize: 18,
+    fontSize: 20,
+    lineHeight: 28,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#0F172A',
-    includeFontPadding: false,
+    textAlign: 'center',
   },
   subtitle: {
-    marginTop: 4,
-    fontSize: 12,
-    lineHeight: 17,
+    marginTop: 6,
+    fontSize: 13,
+    lineHeight: 20,
     textAlign: 'center',
     fontFamily: Fonts.PoppinsMedium,
     color: '#64748B',
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
   },
   heroMeta: {
     marginTop: 10,
@@ -729,9 +742,9 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
     fontFamily: Fonts.PoppinsSemiBold,
-    includeFontPadding: false,
   },
   idChip: {
     backgroundColor: '#FFFFFF',
@@ -742,10 +755,10 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   idChipText: {
-    fontSize: 10,
+    fontSize: 12,
+    lineHeight: 16,
     fontFamily: Fonts.PoppinsSemiBold,
     color: Colors.primaryColor,
-    includeFontPadding: false,
   },
 
   card: {
@@ -759,11 +772,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   cardTitle: {
-    fontSize: 13,
+    fontSize: 15,
+    lineHeight: 22,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#0F172A',
-    marginBottom: 6,
-    includeFontPadding: false,
+    marginBottom: 8,
   },
   doctorRow: {
     flexDirection: 'row',
@@ -782,20 +795,22 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   doctorName: {
-    fontSize: 14,
+    fontSize: 16,
+    lineHeight: 22,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#0F172A',
-    lineHeight: 19,
   },
   speciality: {
-    marginTop: 1,
-    fontSize: 11,
+    marginTop: 2,
+    fontSize: 13,
+    lineHeight: 18,
     fontFamily: Fonts.PoppinsMedium,
     color: '#64748B',
   },
   hospitalText: {
     marginTop: 2,
-    fontSize: 11,
+    fontSize: 13,
+    lineHeight: 18,
     fontFamily: Fonts.PoppinsMedium,
     color: Colors.primaryColor,
   },
@@ -803,40 +818,49 @@ const styles = StyleSheet.create({
   metaGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    marginHorizontal: -4,
   },
   metaChip: {
-    width: '48%',
-    flexGrow: 1,
+    width: '50%',
+    padding: 4,
+  },
+  metaChipInner: {
+    flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 8,
     backgroundColor: '#F8FAFC',
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 8,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: '#EEF2F0',
   },
+  metaText: {
+    flex: 1,
+    minWidth: 0,
+  },
   metaIcon: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     borderRadius: 8,
     backgroundColor: '#EAF8F4',
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 1,
   },
   metaLabel: {
-    fontSize: 10,
+    fontSize: 11,
+    lineHeight: 16,
     fontFamily: Fonts.PoppinsMedium,
     color: '#94A3B8',
-    includeFontPadding: false,
   },
   metaValue: {
-    fontSize: 12,
+    marginTop: 1,
+    fontSize: 13,
+    lineHeight: 18,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#0F172A',
-    includeFontPadding: false,
   },
 
   infoRow: {
@@ -853,18 +877,20 @@ const styles = StyleSheet.create({
     paddingBottom: 2,
   },
   infoLabel: {
-    width: 72,
-    fontSize: 11,
+    width: 78,
+    fontSize: 13,
+    lineHeight: 18,
     fontFamily: Fonts.PoppinsMedium,
     color: '#94A3B8',
   },
   infoValue: {
     flex: 1,
+    minWidth: 0,
     textAlign: 'right',
-    fontSize: 12,
+    fontSize: 13,
+    lineHeight: 20,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#0F172A',
-    lineHeight: 16,
   },
 
   actionRow: {
@@ -874,21 +900,24 @@ const styles = StyleSheet.create({
   },
   actionChip: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    gap: 4,
     backgroundColor: '#FFFFFF',
-    borderRadius: 10,
-    paddingVertical: 10,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
     borderWidth: 1,
     borderColor: '#D7EBE3',
   },
   actionChipText: {
-    fontSize: 11,
+    flexShrink: 1,
+    fontSize: 12,
+    lineHeight: 16,
     fontFamily: Fonts.PoppinsSemiBold,
     color: Colors.primaryColor,
-    includeFontPadding: false,
   },
 
   stickyBar: {
@@ -920,7 +949,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   primaryText: {
-    fontSize: 15,
+    fontSize: 16,
+    lineHeight: 22,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#FFFFFF',
   },
@@ -951,14 +981,16 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sheetTitle: {
-    fontSize: 16,
+    fontSize: 17,
+    lineHeight: 24,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#0F172A',
   },
   sheetSubtitle: {
     marginTop: 2,
     marginBottom: 12,
-    fontSize: 12,
+    fontSize: 13,
+    lineHeight: 18,
     fontFamily: Fonts.PoppinsMedium,
     color: '#64748B',
   },
@@ -980,19 +1012,22 @@ const styles = StyleSheet.create({
     backgroundColor: '#EAF8F4',
   },
   shareDoctor: {
-    fontSize: 13,
+    fontSize: 14,
+    lineHeight: 20,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#0F172A',
   },
   shareSpec: {
     marginTop: 1,
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 17,
     fontFamily: Fonts.PoppinsMedium,
     color: '#64748B',
   },
   shareWhen: {
     marginTop: 3,
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 17,
     fontFamily: Fonts.PoppinsMedium,
     color: Colors.primaryColor,
   },
@@ -1014,7 +1049,8 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   optionText: {
-    fontSize: 10,
+    fontSize: 11,
+    lineHeight: 15,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#475569',
     textAlign: 'center',
@@ -1024,7 +1060,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   cancelText: {
-    fontSize: 13,
+    fontSize: 14,
+    lineHeight: 20,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#64748B',
   },

@@ -64,18 +64,20 @@ export const PrescriptionFilePreview = ({
       <TouchableOpacity
         activeOpacity={0.9}
         onPress={() => setOpen(true)}
-        style={[styles.frame, { height }]}
+        style={styles.block}
       >
-        {image ? (
-          <Image source={{ uri }} style={styles.cover} resizeMode="cover" />
-        ) : (
-          <View style={styles.pdfCover}>
-            <TablerIcon name="file" size={32} color={Colors.primaryColor} />
-            <Text style={styles.pdfLabel}>{pdf ? 'PDF prescription' : 'Prescription file'}</Text>
-          </View>
-        )}
+        <View style={[styles.frame, { height }]}>
+          {image ? (
+            <Image source={{ uri }} style={styles.cover} resizeMode="cover" />
+          ) : (
+            <View style={styles.pdfCover}>
+              <TablerIcon name="file" size={32} color={Colors.primaryColor} />
+              <Text style={styles.pdfLabel}>{pdf ? 'PDF prescription' : 'Prescription file'}</Text>
+            </View>
+          )}
+        </View>
         <View style={styles.previewChip}>
-          <TablerIcon name="eye" size={13} color="#FFFFFF" />
+          <TablerIcon name="eye" size={14} color="#FFFFFF" />
           <Text style={styles.previewChipText}>Preview</Text>
         </View>
       </TouchableOpacity>
@@ -160,6 +162,9 @@ export const PrescriptionPreviewModal = ({
 };
 
 const styles = StyleSheet.create({
+  block: {
+    width: '100%',
+  },
   frame: {
     width: '100%',
     borderRadius: 12,
@@ -195,16 +200,15 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
   },
   previewChip: {
-    position: 'absolute',
-    right: 8,
-    bottom: 8,
+    marginTop: 8,
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(13, 97, 78, 0.92)',
+    gap: 6,
+    backgroundColor: Colors.primaryColor,
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
   previewChipText: {
     color: '#FFFFFF',

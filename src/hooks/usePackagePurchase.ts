@@ -18,6 +18,7 @@ import { getPayerDetails } from '../services/PayerDetails';
 import { requireAuth } from '../services/guestAuth';
 import { navigationRef } from '../navigation/navigationRef';
 import { showSuccessToast } from '../config/Key';
+import { paymentErrorText } from '../utils/paymentErrorText';
 import { Colors } from '../common/Colors';
 import type { PaymentGateway } from '../config/paymentGateways';
 import { toApiPaymentGateway } from '../config/paymentGateways';
@@ -115,10 +116,9 @@ export const usePackagePurchase = (navigation: any) => {
             const cfResult = await openCashfreePayment(cfSession);
             if (cfResult.status === 'cancelled') {
               await clearCashfreePending();
-              showSuccessToast(
-                cfResult.message || 'Payment cancelled. You can try again anytime.',
-                'error',
-              );
+              const backMessage =
+                paymentErrorText(cfResult) || paymentErrorText(cfResult.raw);
+              if (backMessage) showSuccessToast(backMessage, 'error');
               return;
             }
             if (cfResult.status === 'failed') {
@@ -170,11 +170,8 @@ export const usePackagePurchase = (navigation: any) => {
               isPayphiUserCancelled(payphiResult) ||
               payphiResult.status === 'cancelled'
             ) {
-              showSuccessToast(
-                payphiResult.message ||
-                  'Payment cancelled. You can try again anytime.',
-                'error',
-              );
+              const backMessage = paymentErrorText(payphiResult);
+              if (backMessage) showSuccessToast(backMessage, 'error');
               return;
             }
             const merchantTxnNo = resolveIciciMerchantTxnNo(
@@ -226,14 +223,10 @@ export const usePackagePurchase = (navigation: any) => {
           console.log('PACKAGE_PAY_ERROR =>', error);
           const cancelled =
             isRazorpayUserCancelled(error) || isPayphiUserCancelled(error);
-          showSuccessToast(
-            cancelled
-              ? 'Payment cancelled. You can try again anytime.'
-              : error?.description ||
-                  error?.message ||
-                  'Payment failed. Please try again.',
-            'error',
-          );
+          const backMessage =
+            paymentErrorText(error) ||
+            (cancelled ? '' : 'Payment failed. Please try again.');
+          if (backMessage) showSuccessToast(backMessage, 'error');
           return;
         }
 

@@ -2,6 +2,10 @@ import { OneSignal, LogLevel } from 'react-native-onesignal';
 import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import { apiClient } from './APIconfig';
 import { getOneSignalAppId } from '../config/thirdParty';
+import {
+  registerIosFirebasePush,
+  registerIosFirebasePushIfAllowed,
+} from './applePushService';
 
 const ONE_SIGNAL_APP_ID = getOneSignalAppId();
 
@@ -65,6 +69,9 @@ export const initializeOneSignal = async () => {
     OneSignal.initialize(ONE_SIGNAL_APP_ID);
     initialized = true;
     ensureHeadsUpChannels();
+    if (Platform.OS === 'ios') {
+      void registerIosFirebasePushIfAllowed();
+    }
   } catch (error) {
     console.error(
       '[OneSignal] SDK initialization FAILED:',
@@ -99,6 +106,10 @@ export const requestNotificationPermission = async (
     const granted = await OneSignal.Notifications.requestPermission(
       fallbackToSettings,
     );
+
+    if (granted && Platform.OS === 'ios') {
+      void registerIosFirebasePush();
+    }
 
     if (granted) {
       try {
@@ -189,6 +200,10 @@ export const ensureDeviceNotificationsEnabled =
       );
 
       OneSignal.User.pushSubscription.optIn();
+
+      if (Platform.OS === 'ios') {
+        void registerIosFirebasePush();
+      }
 
       ensureHeadsUpChannels();
 

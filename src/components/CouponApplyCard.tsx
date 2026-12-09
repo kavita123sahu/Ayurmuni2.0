@@ -44,6 +44,8 @@ type Props = {
   checkoutScope?: 'product' | 'consultation';
   /** Strip outer card chrome when nested inside another section */
   embedded?: boolean;
+  /** After a coupon is chosen, show only the applied card until Remove. */
+  hidePickerWhenApplied?: boolean;
   onApply: (
     code: string,
   ) => boolean | Promise<boolean | ApplyCouponResult>;
@@ -61,6 +63,7 @@ const CouponApplyCard = ({
   error,
   checkoutScope,
   embedded,
+  hidePickerWhenApplied,
   onApply,
   onRemove,
 }: Props) => {
@@ -166,6 +169,31 @@ const CouponApplyCard = ({
   };
 
   const compactPreview = embedded ? preview.slice(0, 1) : preview;
+  const payLabel =
+    payable != null && Number.isFinite(Number(payable))
+      ? formatRupee(Number(payable), { decimals: Number(payable) % 1 === 0 ? 0 : 2 })
+      : '';
+
+  if (hidePickerWhenApplied && applied) {
+    return (
+      <View style={embedded ? styles.embedded : styles.card}>
+        <View style={styles.appliedBanner}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.appliedBannerCode} numberOfLines={1}>
+              {applied.code} applied
+            </Text>
+            <Text style={styles.appliedBannerSave} numberOfLines={2}>
+              {formatRupee(discount)} off
+              {payLabel ? ` · You pay just ${payLabel}` : ''}
+            </Text>
+          </View>
+          <TouchableOpacity onPress={onRemove} hitSlop={8}>
+            <Text style={styles.appliedBannerRemove}>Remove</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={embedded ? styles.embedded : styles.card}>
@@ -317,7 +345,7 @@ const CouponApplyCard = ({
                   {checkoutScope === 'consultation'
                     ? 'Admin offers for consultations (and both)'
                     : checkoutScope === 'product'
-                      ? 'Admin offers for orders (and both)'
+                      ? 'Offers for you'
                       : 'Available offers'}
                 </Text>
               </View>
@@ -560,6 +588,33 @@ const styles = StyleSheet.create({
   },
   removeSm: {
     fontSize: 11,
+  },
+  appliedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  appliedBannerCode: {
+    fontSize: 15,
+    lineHeight: 20,
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
+  },
+  appliedBannerSave: {
+    marginTop: 2,
+    fontSize: 13,
+    lineHeight: 18,
+    color: Colors.primaryColor,
+    fontFamily: Fonts.PoppinsMedium,
+    includeFontPadding: false,
+  },
+  appliedBannerRemove: {
+    flexShrink: 0,
+    fontSize: 13,
+    color: '#DC2626',
+    fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   sheetBackdrop: {
     flex: 1,

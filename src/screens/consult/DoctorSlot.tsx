@@ -812,9 +812,10 @@ const DoctorSlot = (props: any) => {
                                                                         styles.slotTextMuted,
                                                                     ]}
                                                                 >
-                                                                    {
-                                                                        slot?.displayTime
-                                                                    }
+                                                                    {formatAppointmentTimeLabel(
+                                                                        slot?.start_time ||
+                                                                            slot?.displayTime,
+                                                                    )}
                                                                 </Text>
                                                                 {isBooked ? (
                                                                     <Text

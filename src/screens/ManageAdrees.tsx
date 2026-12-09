@@ -327,15 +327,16 @@ const ManageAddress: React.FC<any> = ({ navigation, route }) => {
                         {formatTitle(item?.address_type)}
                     </Text>
 
-                    <Text
-                        style={styles.addressText}
-                        numberOfLines={2}
-                    >
-                        {item?.address_line_1}, {item?.address_line_2}
-                    </Text>
-
-                    <Text style={styles.cityText}>
-                        {item?.city}
+                    <Text style={styles.addressText}>
+                        {[
+                            item?.address_line_1,
+                            item?.address_line_2,
+                            item?.city,
+                            item?.state,
+                            item?.zipcode || item?.pincode,
+                        ]
+                            .filter(Boolean)
+                            .join(', ')}
                     </Text>
 
                     <View style={styles.actionRow}>
