@@ -1,4 +1,4 @@
-import { OneSignal, NotificationWillDisplayEvent } from 'react-native-onesignal';
+import { OneSignal } from 'react-native-onesignal';
 import type { CustomNotificationRef, NotificationData } from '../components/CustomNotification';
 import { handleNotificationNavigation } from '../screens/notifications/notificationRouter';
 import { navigationRef } from '../navigation/navigationRef';
@@ -85,17 +85,12 @@ export const setupOneSignalInAppListeners = () => {
   }
   listenersAttached = true;
 
-  OneSignal.Notifications.addEventListener(
-    'foregroundWillDisplay',
-    (event: NotificationWillDisplayEvent) => {
-      // System banner only. Do not open the in-app notification card.
-      event.getNotification().display();
-    },
-  );
+  // Do not subscribe to foregroundWillDisplay. That listener calls
+  // preventDefault and swallows the system banner on a real device.
+  // OneSignal then shows the normal notification. The in-app card stays off.
 
   OneSignal.Notifications.addEventListener('click', (event: any) => {
     const payload = mapOneSignalPayload(event.notification);
-    // Always hand off — router queues if nav is not ready yet
     handleNotificationNavigation(navigationRef, payload);
   });
 };

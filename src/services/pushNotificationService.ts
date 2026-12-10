@@ -67,6 +67,7 @@ export const initializeOneSignal = async () => {
 
     OneSignal.Debug.setLogLevel(LogLevel.Warn);
     OneSignal.initialize(ONE_SIGNAL_APP_ID);
+    OneSignal.InAppMessages.setPaused(true);
     initialized = true;
     ensureHeadsUpChannels();
     if (Platform.OS === 'ios') {

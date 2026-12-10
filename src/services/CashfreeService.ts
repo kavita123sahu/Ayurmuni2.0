@@ -417,15 +417,15 @@ export const openCashfreePayment = (
       if (settled) return;
       settled = true;
 
-      // The Cashfree success sheet (business name + Payment Successful)
-      // stays on top until it is dismissed. Close it before verify.
-      await dismissIosCheckout();
-
+      // Tell the app to open the verify screen before the success sheet is gone.
       try {
         opts?.onReturned?.(result.status);
       } catch {
         // ignore
       }
+
+      // Cashfree leaves "Payment Successful" on top. Close it, then verify.
+      await dismissIosCheckout();
 
       const orderId = str(result.orderId) || session.orderId;
       let cfPaymentId =
@@ -478,7 +478,8 @@ export const openCashfreePayment = (
           const paid =
             name.includes('payment_success') ||
             name.includes('paymentsuccess') ||
-            name.includes('order_paid');
+            name.includes('order_paid') ||
+            name.includes('payment successful');
           if (!paid) return;
           // Drop checkout can leave its success sheet up and never call onVerify.
           setTimeout(() => {
@@ -489,7 +490,7 @@ export const openCashfreePayment = (
               gatewayPaymentId: capturedCfPaymentId,
               message: 'Payment successful',
             });
-          }, 800);
+          }, 400);
         },
       });
     } catch (error) {
@@ -654,8 +655,10 @@ const dismissIosCheckout = async () => {
   if (!native?.dismissPresented) return;
   await Promise.race([
     native.dismissPresented().catch(() => false),
-    sleep(700),
+    sleep(1200),
   ]);
+  // The success sheet can be drawn after the first close. Sweep again.
+  void native.dismissPresented?.().catch(() => false);
 };
 
 const statusValues = (response: any): string[] => {

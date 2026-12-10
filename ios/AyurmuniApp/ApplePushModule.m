@@ -135,33 +135,75 @@ RCT_EXPORT_METHOD(requestPermission:(RCTPromiseResolveBlock)resolve
   });
 }
 
+static BOOL AyurmuniDismissPresentedTree(UIViewController *vc) {
+  if (vc == nil) {
+    return NO;
+  }
+  BOOL closed = NO;
+  if (vc.presentedViewController != nil) {
+    [vc dismissViewControllerAnimated:NO completion:nil];
+    closed = YES;
+  }
+  for (UIViewController *child in vc.childViewControllers) {
+    if (AyurmuniDismissPresentedTree(child)) {
+      closed = YES;
+    }
+  }
+  if ([vc isKindOfClass:[UINavigationController class]]) {
+    for (UIViewController *child in ((UINavigationController *)vc).viewControllers) {
+      if (AyurmuniDismissPresentedTree(child)) {
+        closed = YES;
+      }
+    }
+  }
+  if ([vc isKindOfClass:[UITabBarController class]]) {
+    for (UIViewController *child in ((UITabBarController *)vc).viewControllers) {
+      if (AyurmuniDismissPresentedTree(child)) {
+        closed = YES;
+      }
+    }
+  }
+  return closed;
+}
+
+static BOOL AyurmuniDismissCheckoutWindows(void) {
+  BOOL closed = NO;
+  for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+    if (![scene isKindOfClass:[UIWindowScene class]]) {
+      continue;
+    }
+    for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+      if (AyurmuniDismissPresentedTree(window.rootViewController)) {
+        closed = YES;
+      }
+      if (window.isKeyWindow) {
+        continue;
+      }
+      NSString *name = NSStringFromClass(window.rootViewController.class);
+      if (
+        [name rangeOfString:@"Cashfree" options:NSCaseInsensitiveSearch].location != NSNotFound ||
+        [name rangeOfString:@"Checkout" options:NSCaseInsensitiveSearch].location != NSNotFound
+      ) {
+        window.hidden = YES;
+        closed = YES;
+      }
+    }
+  }
+  return closed;
+}
+
 RCT_EXPORT_METHOD(dismissPresented:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject)
 {
   dispatch_async(dispatch_get_main_queue(), ^{
-    UIWindow *window = nil;
-    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-      if (scene.activationState != UISceneActivationStateForegroundActive) {
-        continue;
-      }
-      if (![scene isKindOfClass:[UIWindowScene class]]) {
-        continue;
-      }
-      for (UIWindow *candidate in ((UIWindowScene *)scene).windows) {
-        if (candidate.isKeyWindow) {
-          window = candidate;
-          break;
-        }
-      }
-    }
-    UIViewController *root = window.rootViewController;
-    if (root.presentedViewController == nil) {
-      resolve(@(NO));
-      return;
-    }
-    [root dismissViewControllerAnimated:YES completion:^{
-      resolve(@(YES));
-    }];
+    AyurmuniDismissCheckoutWindows();
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      AyurmuniDismissCheckoutWindows();
+    });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      BOOL closed = AyurmuniDismissCheckoutWindows();
+      resolve(@(closed));
+    });
   });
 }
 
