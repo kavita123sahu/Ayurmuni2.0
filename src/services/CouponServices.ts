@@ -118,8 +118,9 @@ export type ValidateCouponResult = {
  */
 export const validateCoupon = async (data: {
   coupon_code: string;
-  /** Used only for local discount calc if API omits discount — not sent */
+  /** Sent for consultation so the server returns the full discount. */
   amount?: number;
+  applies_to?: 'consultation' | 'order' | 'both';
   scope?: CouponScope;
 }): Promise<ValidateCouponResult> => {
   const coupon_code = String(data.coupon_code || '')
@@ -135,10 +136,17 @@ export const validateCoupon = async (data: {
     };
   }
 
+  const trustApiDiscount = Boolean(data.applies_to);
+
   try {
+    const body: Record<string, unknown> = { coupon_code };
+    if (data.applies_to) body.applies_to = data.applies_to;
+    if (data.amount != null && Number.isFinite(Number(data.amount))) {
+      body.amount = Number(data.amount);
+    }
     const response = await apiClient('promotions/coupons/validate/', {
       method: 'POST',
-      body: JSON.stringify({ coupon_code }),
+      body: JSON.stringify(body),
     });
 
     console.log('validateCoupon response', response);
@@ -168,19 +176,19 @@ export const validateCoupon = async (data: {
         code: couponRaw?.code || couponRaw?.coupon_code || coupon_code,
       });
 
-    const amount = Math.max(0, Math.round(Number(data.amount) || 0));
-    let discount = Math.round(
-      Number(
+    const amount = Math.max(0, Number(data.amount) || 0);
+    let discount = Number(
+      payload.discount ??
         payload.discount_amount ??
-          payload.discount ??
-          payload.coupon_discount ??
-          payload.amount_saved ??
-          payload.savings ??
-          0,
-      ) || 0,
+        payload.coupon_discount ??
+        payload.amount_saved ??
+        payload.savings ??
+        0,
     );
+    if (!Number.isFinite(discount)) discount = 0;
+    discount = Math.max(0, Math.round(discount * 100) / 100);
 
-    if (discount <= 0 && coupon && amount > 0) {
+    if (!trustApiDiscount && discount <= 0 && coupon && amount > 0) {
       const local = calcCouponDiscount(coupon, amount);
       if (!local.ok) {
         return {
@@ -192,8 +200,7 @@ export const validateCoupon = async (data: {
         };
       }
       discount = local.discount;
-    } else if (coupon && amount > 0 && discount > 0) {
-      // Always enforce max_discount_amount / min_amount locally
+    } else if (!trustApiDiscount && coupon && amount > 0 && discount > 0) {
       const local = calcCouponDiscount(coupon, amount);
       if (!local.ok) {
         return {

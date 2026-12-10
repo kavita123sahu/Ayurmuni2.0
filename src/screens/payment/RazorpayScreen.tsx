@@ -191,6 +191,7 @@ const readAppointmentId = (data: any) =>
         data?.appointmentId ||
         data?.consultation_id ||
         data?.appointment?.id ||
+        data?.booking?.appointment_id ||
         '',
     ).trim();
 
@@ -207,6 +208,17 @@ const isBookingAlreadyPaid = (data: any) => {
         data?.funded_by_package === true ||
         !!data?.package_purchase_id
     );
+};
+
+/** book-slot / retry already confirmed the visit — do not open a gateway. */
+const flagIsTrue = (value: unknown) =>
+    value === true || value === 'true' || value === 1 || value === '1';
+const flagIsFalse = (value: unknown) =>
+    value === false || value === 'false' || value === 0 || value === '0';
+const isBookingConfirmedWithoutPayment = (data: any) => {
+    if (flagIsTrue(data?.payment_required) && !flagIsTrue(data?.confirmed)) return false;
+    if (flagIsFalse(data?.payment_required) || flagIsTrue(data?.confirmed)) return true;
+    return isBookingAlreadyPaid(data);
 };
 
 /** book-slot / retry may put fields on `data` or at the top level. */
@@ -229,6 +241,8 @@ const pickConsultPaymentData = (response: any) => {
         summary: data.summary ?? response.summary,
         status: data.status ?? response.status,
         payment_status: data.payment_status ?? response.payment_status,
+        payment_required: data.payment_required ?? response.payment_required,
+        confirmed: data.confirmed ?? response.confirmed,
         funded_by_package: data.funded_by_package ?? response.funded_by_package,
         package_purchase_id:
             data.package_purchase_id ?? response.package_purchase_id,
@@ -670,27 +684,35 @@ const RazorpayScreen = ({ route, navigation }: any) => {
 
     const feeBreakdown = useMemo(() => {
         const requestedCoupon = String(appliedCoupon?.code || '').trim();
-        const quoteDiscount =
-            requestedCoupon === quotedCouponCode && feeQuote?.couponDiscount != null
-                ? feeQuote.couponDiscount
-                : couponDiscount;
+        const quoteMatches = requestedCoupon === quotedCouponCode;
+        const shownDiscount =
+            appliedCoupon && couponDiscount > 0
+                ? couponDiscount
+                : quoteMatches && feeQuote?.couponDiscount != null
+                    ? feeQuote.couponDiscount
+                    : couponDiscount;
         const quote = calculateFeeBreakdown({
             baseAmount: consultationFee,
-            discount: quoteDiscount,
+            discount: shownDiscount,
             gst: feeQuote?.gst ?? { flat: 0, percent: 0 },
             platformFee: feeQuote?.platformFee ?? { flat: 0, percent: 0 },
             includeShipping: false,
             includeCod: false,
         });
+        const payableFromQuote =
+            quoteMatches && feeQuote?.summaryTotalPayable != null
+                ? feeQuote.summaryTotalPayable
+                : null;
+        const covered = payableFromQuote != null && payableFromQuote <= 0;
         return {
             consultationFee: quote.baseAmount,
-            discount: quote.discount,
+            discount: shownDiscount,
             feeAfterDiscount: quote.taxable,
-            gst: quote.gst,
+            gst: covered ? 0 : quote.gst,
             gstLabel: feeRateLabel('GST', quote.gstRate),
-            platformFee: quote.platformFee,
+            platformFee: covered ? 0 : quote.platformFee,
             platformLabel: feeRateLabel('Platform fee', quote.platformRate),
-            total: quote.total,
+            total: payableFromQuote != null ? payableFromQuote : quote.total,
         };
     }, [feeQuote, consultationFee, couponDiscount, appliedCoupon, quotedCouponCode]);
 
@@ -791,6 +813,9 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                 patient_name: patientName,
                 patient_phone: activePatient?.phone_number || activePatient?.phone,
                 ...(SlotsDetail ?? {}),
+                appointment_id:
+                    readAppointmentId(SlotsDetail) ||
+                    SlotsDetail?.appointment_id,
             },
         });
     };
@@ -915,9 +940,20 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                     saved_pending: pendingPayment,
                 });
 
+                const quoteCoversVisit =
+                    String(appliedCoupon?.code || '').trim() === quotedCouponCode &&
+                    feeQuote?.summaryTotalPayable != null &&
+                    feeQuote.summaryTotalPayable <= 0;
+
+                // A full coupon confirms on book-slot. Do not resume an older unpaid order.
+                if (quoteCoversVisit && pendingPayment?.appointment_id) {
+                    await clearPendingConsultPayment(currentSlotId);
+                }
+
                 // Retry ONLY if pending was created for the SAME gateway.
                 // Old ICICI pending + Razorpay select was returning gateway:icici (no razorpay_key).
                 const canRetry =
+                    !quoteCoversVisit &&
                     Boolean(pendingPayment?.appointment_id) &&
                     (!pendingPayment?.gateway ||
                         pendingPayment.gateway === apiGateway);
@@ -938,8 +974,9 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                     const retryGateway = String(
                         retryData?.payment_gateway ?? retryData?.gateway ?? '',
                     ).toLowerCase();
-                    // Backend ignored payment_gateway / attached a package → book-slot fresh
-                    if (
+                    if (isBookingConfirmedWithoutPayment(retryData)) {
+                        // Free retry — keep this reply and skip the gateway.
+                    } else if (
                         !isApiSuccess(paymentResponse) ||
                         responseUsesPackage(paymentResponse) ||
                         (retryGateway && retryGateway !== apiGateway)
@@ -960,7 +997,6 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                     await clearPendingConsultPayment(currentSlotId);
                 }
 
-                // book-slot: slot_id + payment_gateway (required), concern / medical_record_ids / coupon_code optional
                 if (!paymentResponse) {
                     paymentResponse =
                         await _CONSULT_SERVICES.createConsultationPayment({
@@ -968,7 +1004,9 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                             concern: concern,
                             medical_record_ids: medical_record_ids,
                             coupon_code: appliedCoupon?.code,
-                            payment_gateway: apiGateway,
+                            ...(quoteCoversVisit
+                                ? {}
+                                : { payment_gateway: apiGateway }),
                             // Explicit pay-normally — strip any server-side plan funding.
                             skip_package_funding: true,
                         });
@@ -1021,7 +1059,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                 readAppointmentId(paymentData) || pendingPayment?.appointment_id || '';
 
             // Backend already confirmed the booking (e.g. auto-applied package / zero payable) — no gateway.
-            if (isBookingAlreadyPaid(paymentData)) {
+            if (isBookingConfirmedWithoutPayment(paymentData)) {
                 console.log('[PAY] 3. already paid / no gateway order → booking success');
                 await onBookingSuccess(
                     paymentData,
@@ -1514,6 +1552,13 @@ const RazorpayScreen = ({ route, navigation }: any) => {
         (usingPlan ? false : feeQuoteLoading || !feeQuote);
     const priceLoading = usingPlan ? planQuoteLoading : feeQuoteLoading || planQuoteLoading;
     const planIsFree = usingPlan && planPayable === 0;
+    const couponCoversVisit =
+        !usingPlan &&
+        !feeQuoteLoading &&
+        String(appliedCoupon?.code || '').trim() === quotedCouponCode &&
+        feeQuote?.summaryTotalPayable != null &&
+        feeQuote.summaryTotalPayable <= 0;
+    const confirmWithoutPay = planIsFree || couponCoversVisit;
     const selectedPlanQuote = selectedPlan ? planEligibility[selectedPlan.id] : undefined;
     const selectedPlanRemaining = (() => {
         if (selectedPlanQuote && !selectedPlanQuote.loading && selectedPlanQuote.canFund) {
@@ -1818,7 +1863,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                         )}
 
                         {/* Pay using hidden on confirm booking. Pay now still uses the default gateway. */}
-                        {false && !planIsFree && gatewayOptions.length > 0 ? (
+                        {false && !confirmWithoutPay && gatewayOptions.length > 0 ? (
                             <View style={styles.card}>
                                 <PaymentGatewaySelector
                                     options={gatewayOptions}
@@ -1909,7 +1954,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                             <RupeeAmount
                                                 value={totalAmount}
                                                 style={styles.totalAmount}
-                                                decimals={2}
+                                                decimals={Number(totalAmount) === 0 ? 0 : 2}
                                                 iconSize={16}
                                                 iconColor={Colors.primaryColor}
                                             />
@@ -2005,7 +2050,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                             <RupeeAmount
                                                 value={totalAmount}
                                                 style={styles.totalAmount}
-                                                decimals={2}
+                                                decimals={Number(totalAmount) === 0 ? 0 : 2}
                                                 iconSize={16}
                                                 iconColor={Colors.primaryColor}
                                             />
@@ -2035,7 +2080,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                     <RupeeAmount
                                         value={totalAmount}
                                         style={styles.stickyPrice}
-                                        decimals={2}
+                                        decimals={Number(totalAmount) === 0 ? 0 : 2}
                                         iconSize={16}
                                         iconColor={Colors.primaryColor}
                                     />
@@ -2078,7 +2123,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                     ) : (
                                         <>
                                             <TablerIcon
-                                                name={planIsFree ? 'circle-check' : 'credit-card'}
+                                                name={confirmWithoutPay ? 'circle-check' : 'credit-card'}
                                                 size={16}
                                                 color="#FFFFFF"
                                             />
@@ -2088,7 +2133,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                                 adjustsFontSizeToFit
                                                 minimumFontScale={0.8}
                                             >
-                                                {planIsFree
+                                                {confirmWithoutPay
                                                     ? 'Confirm booking'
                                                     : 'Pay now'}
                                             </Text>

@@ -367,6 +367,7 @@ const Checkout: React.FC = (props: any) => {
     const shippingFee = feeBreakdown.shipping;
     const codFee = feeBreakdown.cod;
     const total = feeBreakdown.total;
+    const onlineOrderIsFree = selectedMethod !== 'cod' && Number(total) <= 0;
     const isFreeShip = shippingFee === 0;
     const isLoading = isPlacing || isPaying || isVerifyingPayment;
     // Allow place when we have fees (or quote failed → local fallback). Don't block
@@ -789,7 +790,9 @@ const Checkout: React.FC = (props: any) => {
                         </View>
                     ) : null}
 
-                    {selectedMethod === 'online' && gatewayOptions.length > 0 ? (
+                    {selectedMethod === 'online' &&
+                    !onlineOrderIsFree &&
+                    gatewayOptions.length > 0 ? (
                         <View style={styles.gatewayWrap}>
                             <Text style={styles.sectionLabel}>Pay using</Text>
                             <PaymentGatewaySelector
@@ -1049,7 +1052,9 @@ const Checkout: React.FC = (props: any) => {
                                             : 'Pay now'
                                 : selectedMethod === 'cod'
                                     ? 'Pay on delivery'
-                                    : 'Pay now'}
+                                    : onlineOrderIsFree
+                                        ? 'Place order'
+                                        : 'Pay now'}
                             {' · '}
                             {itemUnits} {itemUnits === 1 ? 'item' : 'items'}
                         </Text>
@@ -1089,7 +1094,7 @@ const Checkout: React.FC = (props: any) => {
                             ) : (
                                 <>
                                     <Text style={styles.primaryBtnText}>
-                                        {selectedMethod === 'cod'
+                                        {selectedMethod === 'cod' || onlineOrderIsFree
                                             ? 'Place order'
                                             : 'Pay now'}
                                     </Text>

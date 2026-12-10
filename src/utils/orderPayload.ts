@@ -89,6 +89,10 @@ const isHardPaymentFailure = (msg: string): boolean =>
   msg.includes('unauthorized') ||
   msg.includes('not verified');
 
+/** Free prepaid verify answers this instead of creating a new charge. */
+export const isPaymentAlreadyVerified = (response: any): boolean =>
+  getResponseMessage(response).includes('already verified');
+
 /**
  * After place/verify — treat as success if order was created,
  * even when Unicommerce / stock sync returns an error message.
@@ -96,6 +100,7 @@ const isHardPaymentFailure = (msg: string): boolean =>
  */
 export const isOrderVerifySuccessful = (response: any): boolean => {
   if (!response || typeof response !== 'object') return false;
+  if (isPaymentAlreadyVerified(response)) return true;
   if (response.success === true || response.status === true) return true;
   // Some APIs use success: "true" / 1
   if (response.success === 'true' || response.success === 1) return true;

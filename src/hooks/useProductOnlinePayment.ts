@@ -65,6 +65,7 @@ import * as _ORDER_SERVICES from '../services/OrderService';
 import {
   buildPrepaidOrderPayload,
   getVerifiedOrderResult,
+  isPaymentAlreadyVerified,
   isPrepaidVerifyAcceptable,
   OrderCartLine,
 } from '../utils/orderPayload';
@@ -159,6 +160,26 @@ const pickRazorpayOrderId = (paymentData: any): string => {
   }
   return '';
 };
+
+const flagIsTrue = (value: unknown) =>
+  value === true || value === 'true' || value === 1 || value === '1';
+const flagIsFalse = (value: unknown) =>
+  value === false || value === 'false' || value === 0 || value === '0';
+
+/** Prepaid place-order already confirmed a ₹0 order — do not open a gateway. */
+const isOrderConfirmedWithoutPayment = (orderResponse: any, paymentData: any) => {
+  const data = orderResponse?.data;
+  const paymentRequired =
+    paymentData?.payment_required ??
+    data?.payment_required ??
+    data?.order?.payment_required ??
+    orderResponse?.payment_required;
+  if (flagIsTrue(paymentRequired)) return false;
+  return flagIsFalse(paymentRequired);
+};
+
+const verifySucceeded = (response: any) =>
+  Boolean(response?.success) || isPaymentAlreadyVerified(response);
 
 /**
  * Online flow:
@@ -353,6 +374,29 @@ export const useProductOnlinePayment = () => {
           );
         };
 
+        // ₹0 prepaid order is already confirmed. Do not open Razorpay or Cashfree.
+        if (isOrderConfirmedWithoutPayment(orderResponse, paymentData)) {
+          showSuccessToast('Order placed', 'success');
+          onSuccess(
+            getVerifiedOrderResult(orderResponse) ?? {
+              ...paymentData,
+              payment_status: 'paid',
+              confirmed: true,
+            },
+            cartItems.map((item: any) => ({
+              id: item.id,
+              cart_item_id: item.id ?? item.cart_item_id,
+              variant_id: String(item.variant_id),
+              quantity: Number(item.quantity),
+              name: item.name,
+              image: item.image,
+              price: item.price,
+              source: item.source,
+            })),
+          );
+          return;
+        }
+
         // ── ICICI PayPhi — only when user selected ICICI (never on Razorpay) ─
         if (apiGateway === 'icici') {
           const appInfo = parsePayphiAppInfo(paymentData);
@@ -486,7 +530,7 @@ export const useProductOnlinePayment = () => {
 
               console.warn('[PAY] icici product verify', verifyResponse);
 
-              if (verifyResponse?.success) {
+              if (verifySucceeded(verifyResponse)) {
                 gatewayOpenRef.current = false;
                 leftAppDuringGatewayRef.current = false;
                 finishSuccess(verifyResponse, {
@@ -674,7 +718,7 @@ export const useProductOnlinePayment = () => {
             verifyResponse =
               verifyError?.response ?? verifyError?.data ?? verifyError;
           }
-          if (verifyResponse?.success) {
+          if (verifySucceeded(verifyResponse)) {
             await clearCashfreePending();
             gatewayOpenRef.current = false;
             leftAppDuringGatewayRef.current = false;

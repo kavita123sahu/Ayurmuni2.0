@@ -31,7 +31,6 @@ const CouponAppliedModal = ({
   visible,
   code,
   discount = 0,
-  payable = 0,
   title,
   subtitle,
   onClose,
@@ -107,9 +106,7 @@ const CouponAppliedModal = ({
 
   const saveLine =
     discount > 0
-      ? `You saved ${formatRupee(discount)}${
-          payable > 0 ? ` · Now ${formatRupee(payable, { decimals: 2 })}` : ''
-        }`
+      ? `You save ${formatRupee(discount)}`
       : subtitle || 'Coupon ready to use at checkout';
 
   return (

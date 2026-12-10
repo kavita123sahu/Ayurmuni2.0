@@ -893,7 +893,7 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    maxWidth: '100%',
+    // maxWidth: '100%',
     flexShrink: 1,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
