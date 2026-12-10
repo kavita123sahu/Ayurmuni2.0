@@ -442,55 +442,55 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
         // + OneSignal.login(user_id) External ID linked.
         // ==========================================
 
-      // ==========================================
-// STEP 11–12: OneSignal + Welcome Push
-// ==========================================
+        // ==========================================
+        // STEP 11–12: OneSignal + Welcome Push
+        // ==========================================
 
-if (!isNotificationEnabled) {
-  console.log(
-    '🔕 [STEP 11] Notifications disabled — skipping OneSignal and welcome push',
-  );
-} else {
-  try {
-    console.log(
-      '🔔 [STEP 11] Notifications enabled',
-    );
+        if (!isNotificationEnabled) {
+          console.log(
+            '🔕 [STEP 11] Notifications disabled — skipping OneSignal and welcome push',
+          );
+        } else {
+          try {
+            console.log(
+              '🔔 [STEP 11] Notifications enabled',
+            );
 
-    console.log(
-      '🚀 [STEP 12] Starting OneSignal subscription + welcome push flow',
-    );
+            console.log(
+              '🚀 [STEP 12] Starting OneSignal subscription + welcome push flow',
+            );
 
-    console.log(
-      '👤 [STEP 12] User ID:',
-      String(userId),
-    );
+            console.log(
+              '👤 [STEP 12] User ID:',
+              String(userId),
+            );
 
-    /**
-     * Push registration must not block the verify spinner. OneSignal
-     * waits on a device token that App Review phones often never return.
-     */
-    void completeWelcomePushFlow(userId)
-      .then(welcomeResult => {
-        console.log(
-          '🟢 [STEP 12] Welcome push flow result:',
-          welcomeResult,
-        );
-      })
-      .catch(oneSignalError => {
-        console.log(
-          '❌ [STEP 12] OneSignal / welcome flow ERROR:',
-          oneSignalError,
-        );
-      });
-  } catch (oneSignalError: any) {
-    console.error(
-      '❌ [STEP 12] OneSignal / welcome flow ERROR:',
-      oneSignalError?.message ?? oneSignalError,
-    );
+            /**
+             * Push registration must not block the verify spinner. OneSignal
+             * waits on a device token that App Review phones often never return.
+             */
+            void completeWelcomePushFlow(userId)
+              .then(welcomeResult => {
+                console.log(
+                  '🟢 [STEP 12] Welcome push flow result:',
+                  welcomeResult,
+                );
+              })
+              .catch(oneSignalError => {
+                console.log(
+                  '❌ [STEP 12] OneSignal / welcome flow ERROR:',
+                  oneSignalError,
+                );
+              });
+          } catch (oneSignalError: any) {
+            console.error(
+              '❌ [STEP 12] OneSignal / welcome flow ERROR:',
+              oneSignalError?.message ?? oneSignalError,
+            );
 
-    // Registration should continue even if welcome push fails.
-  }
-}
+            // Registration should continue even if welcome push fails.
+          }
+        }
         // ==========================================
         // STEP 13: markAsGuest
         // ==========================================

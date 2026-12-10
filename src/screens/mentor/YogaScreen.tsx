@@ -161,12 +161,12 @@ const YogaScreen = (props: any) => {
       >
         <YogaListVideoThumb item={item} />
         <View style={styles.content}>
-          <Text numberOfLines={2} style={styles.title}>
+          <Text style={styles.title}>
             {item.title || item.name}
           </Text>
           {!!meta && <Text style={styles.subtitle}>{meta}</Text>}
           {!!yogaCardSubtitle(item.title || item.name, item.short_description) && (
-            <Text numberOfLines={1} style={styles.desc}>
+            <Text style={styles.desc}>
               {yogaCardSubtitle(item.title || item.name, item.short_description)}
             </Text>
           )}
@@ -249,6 +249,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1,
+    maxHeight: 100,
     borderColor: '#EEF2F6',
     padding: 10,
     marginBottom: 12,

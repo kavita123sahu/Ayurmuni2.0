@@ -16,6 +16,7 @@ import SectionHeader from './SectionHeader';
 import TablerIcon from './TablerIcon';
 
 import {
+  formatYogaDurationLabel,
   resolveYogaThumbnailUri,
   resolveYogaVideoUri,
   yogaCardSubtitle,
@@ -283,6 +284,8 @@ const SuggestedCard: React.FC<Props> = ({
 
   const isDietRail =
     !isGrid && formattedData.some(item => item?.type === 'diet');
+  const isYogaRail =
+    !isGrid && formattedData.some(item => item?.type === 'yoga');
   const dietCount = formattedData.filter(item => item?.type === 'diet').length;
   const dietPeek = dietCount > 2 ? DIET_PEEK : 0;
   const dietCardWidth =
@@ -419,6 +422,9 @@ const SuggestedCard: React.FC<Props> = ({
     const difficulty = String(
       item?.difficulty || '',
     ).trim();
+    const durationLabel = formatYogaDurationLabel(
+      item?.duration || item?.duration_minutes,
+    );
 
     const imageUri =
       resolveYogaThumbnailUri(item);
@@ -432,6 +438,7 @@ const SuggestedCard: React.FC<Props> = ({
         onPress={() => handleYogaPress(item)}
         style={[
           styles.card,
+          styles.yogaCard,
           isGrid && styles.gridCard,
         ]}
       >
@@ -456,52 +463,35 @@ const SuggestedCard: React.FC<Props> = ({
           )}
         </View>
 
-        <View style={styles.subContainer}>
-          <View style={styles.contentColumn}>
-            <Text
-              style={styles.title}
-              numberOfLines={2}
-              ellipsizeMode="tail"
-            >
-              {title}
+        <View style={styles.yogaBody}>
+          <Text style={styles.yogaTitle} numberOfLines={3}>
+            {title}
+          </Text>
+
+          {!!short_description && (
+            <Text style={styles.yogaSubtitle} numberOfLines={2}>
+              {short_description}
             </Text>
+          )}
 
-            {!!short_description && (
-              <Text
-                style={styles.subtitle}
-                numberOfLines={3}
-              // ellipsizeMode="tail"
-              >
-                {short_description}
-              </Text>
-            )}
-
-            {!!difficulty && (
-              <View style={styles.infoRow}>
+          {(!!difficulty || !!durationLabel) && (
+            <View style={styles.infoRow}>
+              {!!difficulty && (
                 <View style={styles.badge}>
-                  <Text style={styles.badgeText}>
+                  <Text style={styles.badgeText} numberOfLines={1}>
                     {difficulty}
                   </Text>
                 </View>
-              </View>
-            )}
-
-            {/* {price && (
-              <View style={styles.priceContainer}>
-                {item?.is_paid === false ||
-                  Number(item?.price) === 0 ? (
-                  <Text style={styles.price}>
-                    Free
+              )}
+              {!!durationLabel && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText} numberOfLines={1}>
+                    {durationLabel}
                   </Text>
-                ) : (
-                  <RupeeAmount
-                    value={item?.price}
-                    style={styles.price}
-                  />
-                )}
-              </View>
-            )} */}
-          </View>
+                </View>
+              )}
+            </View>
+          )}
         </View>
       </TouchableOpacity>
     );
@@ -604,6 +594,7 @@ const SuggestedCard: React.FC<Props> = ({
         home &&
         edgeScroll &&
         styles.listContentEdge,
+        isYogaRail && styles.listContentYoga,
       ]}
       ListHeaderComponent={
         header
@@ -657,6 +648,10 @@ const styles = StyleSheet.create({
 
   listContentHome: {
     paddingBottom: 0,
+  },
+
+  listContentYoga: {
+    alignItems: 'flex-start',
   },
 
   listContentEdge: {
@@ -818,6 +813,31 @@ const styles = StyleSheet.create({
 
   /* ------------------------------- Yoga --------------------------------- */
 
+  yogaCard: {
+    alignSelf: 'flex-start',
+  },
+
+  yogaBody: {
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 12,
+  },
+
+  yogaTitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: Fonts.PoppinsSemiBold,
+    color: '#1E293B',
+  },
+
+  yogaSubtitle: {
+    marginTop: 4,
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#475569',
+    fontFamily: Fonts.PoppinsRegular,
+  },
+
   videoPoster: {
     ...StyleSheet.absoluteFillObject,
     opacity: 0.55,
@@ -873,6 +893,8 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
+    maxWidth: '100%',
+    flexShrink: 1,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -882,7 +904,9 @@ const styles = StyleSheet.create({
   },
 
   badgeText: {
+    flexShrink: 1,
     fontSize: 10,
+    lineHeight: 14,
     color: '#475569',
     fontFamily: Fonts.PoppinsMedium,
   },

@@ -33,6 +33,7 @@ import {
 import { Utils } from '../../common/Utils';
 import { formatTo12Hour } from '../../common/DataInterface';
 import { RupeeAmount } from '../../utils/currencyUtils';
+import { readablePaymentMessage } from '../../utils/paymentErrorText';
 import CouponApplyCard from '../../components/CouponApplyCard';
 import { useCheckoutCoupons } from '../../hooks/useCheckoutCoupons';
 import TablerIcon from '../../components/TablerIcon';
@@ -586,14 +587,16 @@ const RazorpayScreen = ({ route, navigation }: any) => {
         .filter(part => part && part !== '—')
         .join(' · ');
     const paymentErrorText = (error: any, fallback: string) => {
-        const text = String(
-            error?.msg ||
-                error?.message ||
-                error?.description ||
-                error?.error?.description ||
-                error?.error?.message ||
-                '',
-        ).trim();
+        const text = readablePaymentMessage(
+            String(
+                error?.msg ||
+                    error?.message ||
+                    error?.description ||
+                    error?.error?.description ||
+                    error?.error?.message ||
+                    '',
+            ),
+        );
         return text || fallback;
     };
     const notePaymentCancelled = useCallback((error?: any) => {

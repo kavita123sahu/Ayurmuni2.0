@@ -11,10 +11,6 @@
 		2322012C9E093E9CFEA6BC40 /* libPods-Ayurmuni.a in Frameworks */ = {isa = PBXBuildFile; fileRef = BBF21810127F31A1C70676A4 /* libPods-Ayurmuni.a */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
-		A1F1A0022CA45674006654F3 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A1F1A0012CA45674006654F3 /* GoogleService-Info.plist */; };
-		A1F1A0052CA45674006654F3 /* ApplePushModule.m in Sources */ = {isa = PBXBuildFile; fileRef = A1F1A0042CA45674006654F3 /* ApplePushModule.m */; };
-		A7E1C0022CA45674006654F1 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1C0012CA45674006654F1 /* SceneDelegate.swift */; };
-		C7C9CDB4FFFD1213BA782326 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		A1F0NT112CA4567400665401 /* Poppins-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1F0NT012CA4567400665401 /* Poppins-Regular.ttf */; };
 		A1F0NT112CA4567400665402 /* Poppins-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1F0NT012CA4567400665402 /* Poppins-Medium.ttf */; };
 		A1F0NT112CA4567400665403 /* Poppins-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1F0NT012CA4567400665403 /* Poppins-SemiBold.ttf */; };
@@ -23,6 +19,10 @@
 		A1F0NT112CA4567400665406 /* Poppins-Black.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1F0NT012CA4567400665406 /* Poppins-Black.ttf */; };
 		A1F0NT112CA4567400665407 /* Poppins-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1F0NT012CA4567400665407 /* Poppins-Italic.ttf */; };
 		A1F0NT112CA4567400665408 /* Poppins-BoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1F0NT012CA4567400665408 /* Poppins-BoldItalic.ttf */; };
+		A1F1A0022CA45674006654F3 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A1F1A0012CA45674006654F3 /* GoogleService-Info.plist */; };
+		A1F1A0052CA45674006654F3 /* ApplePushModule.m in Sources */ = {isa = PBXBuildFile; fileRef = A1F1A0042CA45674006654F3 /* ApplePushModule.m */; };
+		A7E1C0022CA45674006654F1 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1C0012CA45674006654F1 /* SceneDelegate.swift */; };
+		C7C9CDB4FFFD1213BA782326 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -35,9 +35,6 @@
 		6AD1831630C7E26A00DE373F /* AyurmuniDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AyurmuniDebug.entitlements; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = AyurmuniApp/AppDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = AyurmuniApp/LaunchScreen.storyboard; sourceTree = "<group>"; };
-		A1F1A0012CA45674006654F3 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
-		A1F1A0032CA45674006654F3 /* AyurmuniRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AyurmuniRelease.entitlements; sourceTree = "<group>"; };
-		A1F1A0042CA45674006654F3 /* ApplePushModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = ApplePushModule.m; path = AyurmuniApp/ApplePushModule.m; sourceTree = "<group>"; };
 		A1F0NT012CA4567400665401 /* Poppins-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Poppins-Regular.ttf"; path = "../src/assets/fonts/Poppins-Regular.ttf"; sourceTree = "<group>"; };
 		A1F0NT012CA4567400665402 /* Poppins-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Poppins-Medium.ttf"; path = "../src/assets/fonts/Poppins-Medium.ttf"; sourceTree = "<group>"; };
 		A1F0NT012CA4567400665403 /* Poppins-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Poppins-SemiBold.ttf"; path = "../src/assets/fonts/Poppins-SemiBold.ttf"; sourceTree = "<group>"; };
@@ -46,6 +43,9 @@
 		A1F0NT012CA4567400665406 /* Poppins-Black.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Poppins-Black.ttf"; path = "../src/assets/fonts/Poppins-Black.ttf"; sourceTree = "<group>"; };
 		A1F0NT012CA4567400665407 /* Poppins-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Poppins-Italic.ttf"; path = "../src/assets/fonts/Poppins-Italic.ttf"; sourceTree = "<group>"; };
 		A1F0NT012CA4567400665408 /* Poppins-BoldItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Poppins-BoldItalic.ttf"; path = "../src/assets/fonts/Poppins-BoldItalic.ttf"; sourceTree = "<group>"; };
+		A1F1A0012CA45674006654F3 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		A1F1A0032CA45674006654F3 /* AyurmuniRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AyurmuniRelease.entitlements; sourceTree = "<group>"; };
+		A1F1A0042CA45674006654F3 /* ApplePushModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = ApplePushModule.m; path = AyurmuniApp/ApplePushModule.m; sourceTree = "<group>"; };
 		A7E1C0012CA45674006654F1 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = AyurmuniApp/SceneDelegate.swift; sourceTree = "<group>"; };
 		B80B5F13D4B5BD3033D2D13B /* Pods-Ayurmuni.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Ayurmuni.debug.xcconfig"; path = "Target Support Files/Pods-Ayurmuni/Pods-Ayurmuni.debug.xcconfig"; sourceTree = "<group>"; };
 		BBF21810127F31A1C70676A4 /* libPods-Ayurmuni.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Ayurmuni.a"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -65,21 +65,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		A1F0NT002CA4567400665400 /* Fonts */ = {
-			isa = PBXGroup;
-			children = (
-				A1F0NT012CA4567400665401 /* Poppins-Regular.ttf */,
-				A1F0NT012CA4567400665402 /* Poppins-Medium.ttf */,
-				A1F0NT012CA4567400665403 /* Poppins-SemiBold.ttf */,
-				A1F0NT012CA4567400665404 /* Poppins-Bold.ttf */,
-				A1F0NT012CA4567400665405 /* Poppins-ExtraBold.ttf */,
-				A1F0NT012CA4567400665406 /* Poppins-Black.ttf */,
-				A1F0NT012CA4567400665407 /* Poppins-Italic.ttf */,
-				A1F0NT012CA4567400665408 /* Poppins-BoldItalic.ttf */,
-			);
-			name = Fonts;
-			sourceTree = "<group>";
-		};
 		13B07FAE1A68108700A75B9A /* AyurmuniApp */ = {
 			isa = PBXGroup;
 			children = (
@@ -134,6 +119,21 @@
 				13B07F961A680F5B00A75B9A /* Ayurmuni.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A1F0NT002CA4567400665400 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				A1F0NT012CA4567400665401 /* Poppins-Regular.ttf */,
+				A1F0NT012CA4567400665402 /* Poppins-Medium.ttf */,
+				A1F0NT012CA4567400665403 /* Poppins-SemiBold.ttf */,
+				A1F0NT012CA4567400665404 /* Poppins-Bold.ttf */,
+				A1F0NT012CA4567400665405 /* Poppins-ExtraBold.ttf */,
+				A1F0NT012CA4567400665406 /* Poppins-Black.ttf */,
+				A1F0NT012CA4567400665407 /* Poppins-Italic.ttf */,
+				A1F0NT012CA4567400665408 /* Poppins-BoldItalic.ttf */,
+			);
+			name = Fonts;
 			sourceTree = "<group>";
 		};
 		BBD78D7AC51CEA395F1C20DB /* Pods */ = {

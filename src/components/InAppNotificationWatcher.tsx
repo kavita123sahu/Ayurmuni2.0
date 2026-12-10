@@ -10,8 +10,8 @@ const POLL_MS = 90_000;
 
 /**
  * Keeps the unread badge in sync while the app is open.
- * Does NOT show an in-app or device popup — OneSignal owns push UI
- * (custom modal in foreground, system tray in background).
+ * Does NOT show an in-app popup. OneSignal shows the normal
+ * system notification in the foreground and in the background.
  *
  * One API call per tick (no duplicate list fetch).
  */

@@ -88,12 +88,8 @@ export const setupOneSignalInAppListeners = () => {
   OneSignal.Notifications.addEventListener(
     'foregroundWillDisplay',
     (event: NotificationWillDisplayEvent) => {
-      const notification = event.getNotification();
-
-      // While the app is open, show the in-app card instead of a second
-      // system banner. Background and lock-screen alerts stay with iOS.
-      event.preventDefault();
-      showInAppNotification(mapOneSignalPayload(notification));
+      // System banner only. Do not open the in-app notification card.
+      event.getNotification().display();
     },
   );
 

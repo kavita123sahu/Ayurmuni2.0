@@ -5,6 +5,7 @@ import {
   ThirdParty,
 } from '../config/thirdParty';
 import { Colors } from '../common/Colors';
+import { readablePaymentMessage } from '../utils/paymentErrorText';
 
 const CASHFREE_APP_ID = ThirdParty.cashfree.appId;
 const CASHFREE_ENVIRONMENT = ThirdParty.cashfree.environment;
@@ -525,7 +526,8 @@ export const openCashfreePayment = (
           orderId: str(orderID) || session.orderId,
           gatewayPaymentId: '',
           message:
-            message || (cancelled ? 'Payment cancelled' : 'Payment failed'),
+            readablePaymentMessage(message) ||
+            (cancelled ? 'Payment cancelled' : 'Payment failed'),
           raw: error,
         });
       },
