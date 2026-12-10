@@ -284,8 +284,6 @@ const SuggestedCard: React.FC<Props> = ({
 
   const isDietRail =
     !isGrid && formattedData.some(item => item?.type === 'diet');
-  const isYogaRail =
-    !isGrid && formattedData.some(item => item?.type === 'yoga');
   const dietCount = formattedData.filter(item => item?.type === 'diet').length;
   const dietPeek = dietCount > 2 ? DIET_PEEK : 0;
   const dietCardWidth =
@@ -468,30 +466,26 @@ const SuggestedCard: React.FC<Props> = ({
             {title}
           </Text>
 
-          {!!short_description && (
-            <Text style={styles.yogaSubtitle} numberOfLines={2}>
-              {short_description}
-            </Text>
-          )}
+          <Text style={styles.yogaSubtitle} numberOfLines={2}>
+            {short_description}
+          </Text>
 
-          {(!!difficulty || !!durationLabel) && (
-            <View style={styles.infoRow}>
-              {!!difficulty && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText} numberOfLines={1}>
-                    {difficulty}
-                  </Text>
-                </View>
-              )}
-              {!!durationLabel && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText} numberOfLines={1}>
-                    {durationLabel}
-                  </Text>
-                </View>
-              )}
-            </View>
-          )}
+          <View style={styles.yogaMeta}>
+            {!!difficulty && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText} >
+                  {difficulty}
+                </Text>
+              </View>
+            )}
+            {!!durationLabel && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText} >
+                  {durationLabel}
+                </Text>
+              </View>
+            )}
+          </View>
         </View>
       </TouchableOpacity>
     );
@@ -594,7 +588,6 @@ const SuggestedCard: React.FC<Props> = ({
         home &&
         edgeScroll &&
         styles.listContentEdge,
-        isYogaRail && styles.listContentYoga,
       ]}
       ListHeaderComponent={
         header
@@ -648,10 +641,6 @@ const styles = StyleSheet.create({
 
   listContentHome: {
     paddingBottom: 0,
-  },
-
-  listContentYoga: {
-    alignItems: 'flex-start',
   },
 
   listContentEdge: {
@@ -824,18 +813,30 @@ const styles = StyleSheet.create({
   },
 
   yogaTitle: {
+    height: 60,
     fontSize: 14,
     lineHeight: 20,
+    includeFontPadding: false,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#1E293B',
   },
 
   yogaSubtitle: {
+    height: 36,
     marginTop: 4,
     fontSize: 12,
     lineHeight: 18,
+    includeFontPadding: false,
     color: '#475569',
     fontFamily: Fonts.PoppinsRegular,
+  },
+
+  yogaMeta: {
+    marginTop: 6,
+    height: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
 
   videoPoster: {

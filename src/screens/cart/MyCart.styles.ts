@@ -114,6 +114,13 @@ export const styles = StyleSheet.create({
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: '#F1F5F9',
     },
+    oosItemTap: {
+        flex: 1,
+        minWidth: 0,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+    },
     oosThumb: {
         width: 44,
         height: 44,
@@ -191,6 +198,35 @@ export const styles = StyleSheet.create({
         width: StyleSheet.hairlineWidth,
         height: 28,
         backgroundColor: '#E2E8F0',
+    },
+
+    deliveryCard: {
+        backgroundColor: '#FFFFFF',
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: '#E6EEF2',
+        paddingHorizontal: 16,
+        paddingTop: 14,
+        paddingBottom: 14,
+        marginBottom: 12,
+    },
+    deliveryTitle: {
+        fontSize: 15,
+        lineHeight: 22,
+        color: '#0F172A',
+        fontFamily: Fonts.PoppinsSemiBold,
+    },
+    deliveryTrack: {
+        marginTop: 12,
+        height: 6,
+        borderRadius: 999,
+        backgroundColor: '#E6EBEF',
+        overflow: 'hidden',
+    },
+    deliveryFill: {
+        height: '100%',
+        borderRadius: 999,
+        backgroundColor: '#0D614E',
     },
 
     selectAllRow: {

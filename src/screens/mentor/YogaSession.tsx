@@ -62,9 +62,9 @@ export default function YogaSession(props: any) {
   ).trim();
   const durationLabel = formatYogaDurationLabel(
     session?.duration_label ||
-      session?.duration_text ||
-      session?.duration ||
-      session?.duration_minutes,
+    session?.duration_text ||
+    session?.duration ||
+    session?.duration_minutes,
   );
   const notes = String(
     session?.notes || session?.instruction || session?.instructions || '',
@@ -89,14 +89,14 @@ export default function YogaSession(props: any) {
       <View style={styles.badgeRow}>
         {!!difficulty && (
           <View style={[styles.badge, styles.badgeLevel]}>
-            <Text style={styles.badgeLevelText} numberOfLines={1}>
+            <Text style={styles.badgeLevelText} >
               {difficulty.toUpperCase()}
             </Text>
           </View>
         )}
         {!!durationLabel && (
           <View style={styles.badge}>
-            <Text style={styles.badgeText} numberOfLines={1}>
+            <Text style={styles.badgeText}>
               {durationLabel}
             </Text>
           </View>

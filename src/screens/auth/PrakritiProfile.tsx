@@ -418,28 +418,45 @@ const PrakritiProfile = (props: any) => {
     return top?.color || Colors.primaryColor;
   }, [analysisData]);
 
-  const renderEmptyState = () => (
-    <View style={styles.emptyContainer}>
-      <LinearGradient
-        colors={['#E8F8F2', '#F7FAF9']}
-        style={styles.emptyHero}
-      >
-        <View style={styles.emptyIconWrap}>
-          <Image
-            source={Images.FinalLogo}
-            style={styles.emptyLogo}
-            resizeMode="contain"
-          />
-        </View>
-        <Text style={styles.emptyEyebrow}>Discover your nature</Text>
-        <Text style={styles.emptyTitle}>Know your Prakriti</Text>
-        <Text style={styles.emptyDescription}>
-          A short Ayurvedic assessment reveals your body constitution and unlocks
-          personalized diet & lifestyle guidance.
-        </Text>
-      </LinearGradient>
+  const renderEmptyHeroBody = () => (
+    <>
+      <View style={styles.emptyIconWrap}>
+        <Image
+          source={Images.FinalLogo}
+          style={styles.emptyLogo}
+          resizeMode="contain"
+        />
+      </View>
+      <Text style={styles.emptyEyebrow}>Discover your nature</Text>
+      <Text style={styles.emptyTitle}>Know your Prakriti</Text>
+      <Text style={styles.emptyDescription}>
+        A short Ayurvedic assessment reveals your body constitution and unlocks
+        personalized diet & lifestyle guidance.
+      </Text>
+    </>
+  );
 
-      <View style={styles.featureCard}>
+  const renderEmptyState = () => (
+    <View style={[styles.emptyContainer, Platform.OS === 'ios' && styles.emptyContainerIos]}>
+      {Platform.OS === 'ios' ? (
+        <View style={styles.emptyHeroIos}>
+          <LinearGradient
+            colors={['#E8F8F2', '#F7FAF9']}
+            style={StyleSheet.absoluteFillObject}
+            pointerEvents="none"
+          />
+          <View style={styles.emptyHeroBodyIos}>{renderEmptyHeroBody()}</View>
+        </View>
+      ) : (
+        <LinearGradient
+          colors={['#E8F8F2', '#F7FAF9']}
+          style={styles.emptyHero}
+        >
+          {renderEmptyHeroBody()}
+        </LinearGradient>
+      )}
+
+      <View style={[styles.featureCard, Platform.OS === 'ios' && styles.featureCardIos]}>
         {[
           {
             icon: 'chart-pie' as TablerIconName,
@@ -461,7 +478,7 @@ const PrakritiProfile = (props: any) => {
             <View style={styles.featureIcon}>
               <TablerIcon name={item.icon} size={18} color={Colors.primaryColor} />
             </View>
-            <View style={styles.featureCopy}>
+            <View style={[styles.featureCopy, Platform.OS === 'ios' && styles.featureCopyIos]}>
               <Text style={styles.featureTitle}>{item.title}</Text>
               <Text style={styles.featureText}>{item.copy}</Text>
             </View>
@@ -472,17 +489,31 @@ const PrakritiProfile = (props: any) => {
       <TouchableOpacity
         activeOpacity={0.9}
         onPress={handleStartAssessment}
-        style={styles.startBtnWrap}
+        style={[styles.startBtnWrap, Platform.OS === 'ios' && styles.startBtnWrapIos]}
       >
-        <LinearGradient
-          colors={['#0D614E', '#14937A']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.startBtn}
-        >
-          <Text style={styles.startBtnText}>Start assessment</Text>
-          <TablerIcon name="arrow-right" size={18} color="#FFFFFF" />
-        </LinearGradient>
+        {Platform.OS === 'ios' ? (
+          <View style={styles.startBtnIos}>
+            <LinearGradient
+              colors={['#0D614E', '#14937A']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={StyleSheet.absoluteFillObject}
+              pointerEvents="none"
+            />
+            <Text style={styles.startBtnText}>Start assessment</Text>
+            <TablerIcon name="arrow-right" size={18} color="#FFFFFF" />
+          </View>
+        ) : (
+          <LinearGradient
+            colors={['#0D614E', '#14937A']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.startBtn}
+          >
+            <Text style={styles.startBtnText}>Start assessment</Text>
+            <TablerIcon name="arrow-right" size={18} color="#FFFFFF" />
+          </LinearGradient>
+        )}
       </TouchableOpacity>
     </View>
   );
@@ -784,6 +815,44 @@ const styles = StyleSheet.create({
   emptyContainer: {
     paddingHorizontal: 16,
     paddingTop: 12,
+  },
+  emptyContainerIos: {
+    paddingBottom: 28,
+  },
+  emptyHeroIos: {
+    alignSelf: 'stretch',
+    borderRadius: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#D8EBE4',
+  },
+  emptyHeroBodyIos: {
+    paddingHorizontal: 22,
+    paddingTop: 28,
+    paddingBottom: 28,
+    alignItems: 'center',
+  },
+  featureCardIos: {
+    alignSelf: 'stretch',
+  },
+  featureCopyIos: {
+    flex: 1,
+    minWidth: 0,
+    marginLeft: 12,
+  },
+  startBtnWrapIos: {
+    alignSelf: 'stretch',
+    overflow: 'visible',
+  },
+  startBtnIos: {
+    minHeight: 52,
+    borderRadius: 14,
+    overflow: 'hidden',
+    paddingHorizontal: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   emptyHero: {
     borderRadius: 20,

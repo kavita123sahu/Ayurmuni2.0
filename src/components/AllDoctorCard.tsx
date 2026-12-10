@@ -68,7 +68,7 @@ const AllDoctorCard: React.FC<Props> = ({
     return labels.slice(0, 2).join(' · ');
   }, [item]);
   const rating = getDoctorRating(item);
-  const ratingLabel = rating > 0 ? rating.toFixed(1) : '—';
+  const ratingLabel = rating.toFixed(1);
   const feeLabel = formatConsultationFeeLabel(item);
   const imageUri = useMemo(() => resolveDoctorProfileImageUri(item), [item]);
 

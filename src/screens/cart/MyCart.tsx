@@ -1087,6 +1087,18 @@ const MyCart = ({ navigation, route }: any) => {
                                                     )}
                                                     style={styles.oosItemRow}
                                                 >
+                                                    <TouchableOpacity
+                                                        style={styles.oosItemTap}
+                                                        activeOpacity={0.85}
+                                                        onPress={() =>
+                                                            navigateToProductDetails(
+                                                                navigation,
+                                                                item?.variant_id ??
+                                                                    item?.variant?.variant_id ??
+                                                                    item?.variant?.id,
+                                                            )
+                                                        }
+                                                    >
                                                     {thumb ? (
                                                         <Image
                                                             source={{ uri: thumb }}
@@ -1118,6 +1130,7 @@ const MyCart = ({ navigation, route }: any) => {
                                                             Out of stock
                                                         </Text>
                                                     </View>
+                                                    </TouchableOpacity>
                                                     {item?.source !== 'prescribed' ? (
                                                         <TouchableOpacity
                                                             style={styles.oosRemoveBtn}
@@ -1198,6 +1211,40 @@ const MyCart = ({ navigation, route }: any) => {
                                         <Text style={styles.trustText}>Easy support</Text>
                                     </View>
                                 </View>
+
+                                {feeBreakdown.freeDeliveryMinimum > 0 ? (
+                                    <View style={styles.deliveryCard}>
+                                        <Text style={styles.deliveryTitle}>
+                                            {feeBreakdown.freeDelivery
+                                                ? 'You have free delivery'
+                                                : `Add ${formatRupee(
+                                                    Math.max(
+                                                        0,
+                                                        feeBreakdown.freeDeliveryMinimum -
+                                                        feeBreakdown.itemsAfterDiscount,
+                                                    ),
+                                                )} more to get free delivery`}
+                                        </Text>
+                                        <View style={styles.deliveryTrack}>
+                                            <View
+                                                style={[
+                                                    styles.deliveryFill,
+                                                    {
+                                                        width: `${Math.min(
+                                                            100,
+                                                            Math.max(
+                                                                0,
+                                                                (feeBreakdown.itemsAfterDiscount /
+                                                                    feeBreakdown.freeDeliveryMinimum) *
+                                                                100,
+                                                            ),
+                                                        )}%`,
+                                                    },
+                                                ]}
+                                            />
+                                        </View>
+                                    </View>
+                                ) : null}
 
                                 {visibleSectionItems.length ? (
                                     <>
@@ -1795,38 +1842,35 @@ const MyCart = ({ navigation, route }: any) => {
                                         })}
                                     />
 
-                                    {showDetails ? (
-                                        feeQuoteLoading ? (
-                                            <Text style={styles.feeNote}>Calculating fees</Text>
-                                        ) : !feeConfig ? (
-                                            <Text style={styles.feeNoteMuted}>
-                                                Fee details unavailable
-                                            </Text>
-                                        ) : (
+                                    <BillRow
+                                        label={
+                                            feeBreakdown.freeDeliveryMinimum > 0
+                                                ? `Delivery · free above ${formatRupee(
+                                                    feeBreakdown.freeDeliveryMinimum,
+                                                )}`
+                                                : 'Delivery'
+                                        }
+                                        value={
+                                            feeBreakdown.freeDelivery ||
+                                            feeBreakdown.shipping <= 0
+                                                ? 'FREE'
+                                                : formatRupee(feeBreakdown.shipping, {
+                                                    decimals: 2,
+                                                })
+                                        }
+                                        success={
+                                            feeBreakdown.freeDelivery ||
+                                            feeBreakdown.shipping <= 0
+                                        }
+                                    />
+                                    {feeBreakdown.freeDeliveryNote ? (
+                                        <Text style={styles.feeNote}>
+                                            {feeBreakdown.freeDeliveryNote}
+                                        </Text>
+                                    ) : null}
+
+                                    {showDetails && feeConfig ? (
                                             <>
-                                                <BillRow
-                                                    label={
-                                                        feeBreakdown.freeDelivery &&
-                                                            feeBreakdown.freeDeliveryMinimum > 0
-                                                            ? `Delivery · free above ${formatRupee(
-                                                                feeBreakdown.freeDeliveryMinimum,
-                                                            )}`
-                                                            : 'Delivery'
-                                                    }
-                                                    value={
-                                                        feeBreakdown.freeDelivery
-                                                            ? 'FREE'
-                                                            : formatRupee(feeBreakdown.shipping, {
-                                                                decimals: 2,
-                                                            })
-                                                    }
-                                                    success={feeBreakdown.freeDelivery}
-                                                />
-                                                {feeBreakdown.freeDeliveryNote ? (
-                                                    <Text style={styles.feeNote}>
-                                                        {feeBreakdown.freeDeliveryNote}
-                                                    </Text>
-                                                ) : null}
                                                 {feeBreakdown.platformFee > 0 ? (
                                                     <BillRow
                                                         label={feeRateLabel(
@@ -1861,7 +1905,6 @@ const MyCart = ({ navigation, route }: any) => {
                                                     />
                                                 ) : null}
                                             </>
-                                        )
                                     ) : null}
 
                                     <BillRow

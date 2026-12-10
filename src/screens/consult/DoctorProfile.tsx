@@ -813,7 +813,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
                     <View style={styles.trustDivider} />
                     <View style={styles.trustItem}>
                         <Text style={styles.trustValue}>
-                            {ratingValue > 0 ? ratingValue.toFixed(1) : '—'}
+                            {ratingValue.toFixed(1)}
                         </Text>
                         <Text style={styles.trustLabel}>Rating</Text>
                     </View>
@@ -864,15 +864,15 @@ const DoctorProfile = ({ navigation, route }: any) => {
                 ) : null}
 
                 {aboutText ? (
-                <View style={styles.card}>
-                    <View style={styles.sectionTitleRow}>
-                        <View style={[styles.sectionIcon, { backgroundColor: '#EAF8F4' }]}>
-                            <TablerIcon name="notes" size={14} color={Colors.primaryColor} />
+                    <View style={styles.card}>
+                        <View style={styles.sectionTitleRow}>
+                            <View style={[styles.sectionIcon, { backgroundColor: '#EAF8F4' }]}>
+                                <TablerIcon name="notes" size={14} color={Colors.primaryColor} />
+                            </View>
+                            <Text style={styles.sectionHeaderInline}>
+                                {dietitian ? 'About dietitian' : 'About doctor'}
+                            </Text>
                         </View>
-                        <Text style={styles.sectionHeaderInline}>
-                            {dietitian ? 'About dietitian' : 'About doctor'}
-                        </Text>
-                    </View>
                         <Text style={styles.aboutText}>
                             {truncatedAbout}
                             {shouldTruncate ? (
@@ -884,7 +884,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                 </Text>
                             ) : null}
                         </Text>
-                </View>
+                    </View>
                 ) : null}
 
                 {specializations.length > 0 ? (
@@ -899,11 +899,11 @@ const DoctorProfile = ({ navigation, route }: any) => {
                     </View>
                 ) : null}
 
-                
+
 
                 {socialAccounts.length > 0 ? (
-                <View style={styles.card}>
-                    <Text style={styles.sectionHeaderInline}>Social Account</Text>
+                    <View style={styles.card}>
+                        <Text style={styles.sectionHeaderInline}>Social Account</Text>
                         <View style={styles.socialRow}>
                             {socialAccounts.map(item => (
                                 <TouchableOpacity
@@ -920,25 +920,25 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                 </TouchableOpacity>
                             ))}
                         </View>
-                </View>
+                    </View>
                 ) : null}
 
                 {/* Reviews — hide whole section when empty */}
                 {Array.isArray(reviews) && reviews.length > 0 ? (
-                <View style={styles.card}>
-                    <ReviewSection
-                        navigation={navigation}
-                        reviews={reviews}
-                        entityType="doctor"
-                        doctorId={String(
-                            getDoctorId(doctor) ||
-                            doctorData?.id ||
-                            doctorData?.doctor_id ||
-                            '',
-                        )}
-                        title="Ratings & Reviews"
-                    />
-                </View>
+                    <View style={styles.card}>
+                        <ReviewSection
+                            navigation={navigation}
+                            reviews={reviews}
+                            entityType="doctor"
+                            doctorId={String(
+                                getDoctorId(doctor) ||
+                                doctorData?.id ||
+                                doctorData?.doctor_id ||
+                                '',
+                            )}
+                            title="Ratings & Reviews"
+                        />
+                    </View>
                 ) : null}
 
                 <View style={{ height: 108 }} />
@@ -957,8 +957,8 @@ const DoctorProfile = ({ navigation, route }: any) => {
                             {(followupRemaining ?? 0) > 0
                                 ? `${followupRemaining} follow-up left`
                                 : hasAvailability && slotsCount > 0
-                                  ? `${slotsCount} slots`
-                                  : 'Consult fee'}
+                                    ? `${slotsCount} slots`
+                                    : 'Consult fee'}
                         </Text>
                     </View>
 

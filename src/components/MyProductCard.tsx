@@ -108,8 +108,9 @@ const MyProductCard = ({
                     navigateToProductDetails(
                         navigation,
                         item?.variant_id ??
-                        item?.variant?.variant_id ??
-                        item?.variant?.id,
+                            item?.variant?.variant_id ??
+                            item?.variant?.id ??
+                            item?.product_variant_id,
                     )
                 }
             >
