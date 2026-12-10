@@ -117,7 +117,13 @@ export const useCheckoutCoupons = (
         coupon_code: key,
         amount: subtotal,
         scope,
-        applies_to: scope === 'consultation' ? 'consultation' : undefined,
+        // Dual-use coupons require this whenever an amount is sent.
+        applies_to:
+          scope === 'consultation'
+            ? 'consultation'
+            : scope === 'product'
+              ? 'order'
+              : undefined,
       });
 
       if (!validated.ok || !validated.coupon) {
@@ -150,7 +156,8 @@ export const useCheckoutCoupons = (
       }
 
       const localGate = calcCouponDiscount(coupon, subtotal);
-      if (scope !== 'consultation' && !localGate.ok) {
+      const apiAccepted = Math.max(0, Number(validated.discount) || 0) > 0;
+      if (scope !== 'consultation' && !apiAccepted && !localGate.ok) {
         setApplied(null);
         setValidatedDiscount(null);
         const msg = localGate.error || 'Coupon cannot be applied';
@@ -158,10 +165,13 @@ export const useCheckoutCoupons = (
         return { ok: false, discount: 0, coupon: null, error: msg };
       }
 
+      const apiDiscount = Math.max(0, Number(validated.discount) || 0);
       const discount =
-        scope === 'consultation'
-          ? Math.max(0, Number(validated.discount) || 0)
-          : resolveDiscount(coupon, subtotal, validated.discount);
+        apiDiscount > 0
+          ? apiDiscount
+          : scope === 'consultation'
+            ? 0
+            : resolveDiscount(coupon, subtotal, validated.discount);
 
       if (discount <= 0) {
         setApplied(null);
@@ -190,19 +200,16 @@ export const useCheckoutCoupons = (
 
   const discount = useMemo(() => {
     if (!applied) return 0;
-    if (scope === 'consultation' && validatedDiscount != null) {
-      return Math.max(0, validatedDiscount);
+    if (validatedDiscount != null && validatedDiscount > 0) {
+      return validatedDiscount;
     }
     const local = calcCouponDiscount(applied, subtotal);
     if (!local.ok) return 0;
-    if (validatedDiscount != null && validatedDiscount > 0) {
-      return Math.min(validatedDiscount, local.discount, Math.round(subtotal));
-    }
     return local.discount;
-  }, [applied, scope, subtotal, validatedDiscount]);
+  }, [applied, subtotal, validatedDiscount]);
 
   useEffect(() => {
-    if (!applied || scope === 'consultation') return;
+    if (!applied || (validatedDiscount != null && validatedDiscount > 0)) return;
     const result = calcCouponDiscount(applied, subtotal);
     if (!result.ok) {
       setApplied(null);

@@ -141,7 +141,7 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
   const statusPollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isJoinedRef = useRef(false);
   const endCallDueToRemoteRef = useRef<(reason?: string) => Promise<void>>(
-    async () => {},
+    async () => { },
   );
 
   const displayName =
