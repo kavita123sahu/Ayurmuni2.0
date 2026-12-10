@@ -16,10 +16,10 @@ export const paymentErrorText = (error: any): string => {
     const text = readablePaymentMessage(
       String(
         source.msg ||
-          source.message ||
-          source.description ||
-          source.error_description ||
-          '',
+        source.message ||
+        source.description ||
+        source.error_description ||
+        '',
       ),
     );
     if (text) return text;

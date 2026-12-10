@@ -33,7 +33,6 @@ import {
 import { Utils } from '../../common/Utils';
 import { formatTo12Hour } from '../../common/DataInterface';
 import { RupeeAmount } from '../../utils/currencyUtils';
-import { readablePaymentMessage } from '../../utils/paymentErrorText';
 import CouponApplyCard from '../../components/CouponApplyCard';
 import { useCheckoutCoupons } from '../../hooks/useCheckoutCoupons';
 import TablerIcon from '../../components/TablerIcon';
@@ -586,24 +585,8 @@ const RazorpayScreen = ({ route, navigation }: any) => {
     const scheduleLine = [shortDateLabel || dateLabel, timeLabel, visitModeLabel]
         .filter(part => part && part !== '—')
         .join(' · ');
-    const paymentErrorText = (error: any, fallback: string) => {
-        const text = readablePaymentMessage(
-            String(
-                error?.msg ||
-                    error?.message ||
-                    error?.description ||
-                    error?.error?.description ||
-                    error?.error?.message ||
-                    '',
-            ),
-        );
-        return text || fallback;
-    };
-    const notePaymentCancelled = useCallback((error?: any) => {
-        showSuccessToast(
-            paymentErrorText(error, 'Payment was not completed.'),
-            'error',
-        );
+    const notePaymentCancelled = useCallback(() => {
+        showSuccessToast('Payment not completed', 'error');
     }, []);
     const isCancelNotice = (error: any) => {
         const text = [
@@ -993,7 +976,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
 
                     const duplicateAppointmentId = isDuplicateGatewayOrder(paymentResponse)
                         ? readAppointmentId(pickConsultPaymentData(paymentResponse)) ||
-                          readAppointmentId(paymentResponse?.data?.errors)
+                        readAppointmentId(paymentResponse?.data?.errors)
                         : '';
                     if (duplicateAppointmentId) {
                         try {
@@ -1251,7 +1234,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                     console.warn('[PAY] cashfree session error', sessionError);
                     showSuccessToast(
                         sessionError?.message ||
-                            'Cashfree session was not created. Backend must return payment_session_id.',
+                        'Cashfree session was not created. Backend must return payment_session_id.',
                         'error',
                     );
                     return;
@@ -1372,7 +1355,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                     setIsVerifyingPayment(false);
                     showSuccessToast(
                         verifyError?.message ||
-                            'Cashfree verify payload failed.',
+                        'Cashfree verify payload failed.',
                         'error',
                     );
                     return;
@@ -1394,7 +1377,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                 } else {
                     showSuccessToast(
                         verifyResponse?.message ||
-                            'Payment received. Booking will confirm shortly — check My Appointments.',
+                        'Payment received. Booking will confirm shortly — check My Appointments.',
                         verifyResponse?.success === false ? 'error' : 'success',
                     );
                 }
@@ -1479,8 +1462,8 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                     payment_id: String(paymentData?.payment_id ?? ''),
                     gateway_order_id: String(
                         razorpayResult?.razorpay_order_id ||
-                            getGatewayOrderId(paymentData, 'razorpay') ||
-                            '',
+                        getGatewayOrderId(paymentData, 'razorpay') ||
+                        '',
                     ),
                     gateway_payment_id: String(
                         razorpayResult?.razorpay_payment_id ?? '',
@@ -1512,12 +1495,13 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                 notePaymentCancelled(error);
                 return;
             }
-            showSuccessToast(
-                error?.description ||
-                error?.message ||
-                'Something went wrong. Please try again.',
-                'error',
-            );
+            // showSuccessToast(
+            //     error?.description ||
+            //     error?.message ||
+            //     'Something went wrong. Please try again.',
+            //     'error',
+            // );
+            showSuccessToast('Payment not completed', 'error');
         } finally {
             setLoading(false);
             paymentStartedRef.current = false;
@@ -1611,52 +1595,52 @@ const RazorpayScreen = ({ route, navigation }: any) => {
 
                         {/* Patient details hidden on confirm booking */}
                         {false && (
-                        <View style={styles.card}>
-                            <View style={styles.sectionHeader}>
-                                <View
-                                    style={[
-                                        styles.sectionIcon,
-                                        { backgroundColor: '#EEF2FF' },
-                                    ]}
-                                >
-                                    <TablerIcon
-                                        name="user"
-                                        size={14}
-                                        color="#4F46E5"
-                                    />
+                            <View style={styles.card}>
+                                <View style={styles.sectionHeader}>
+                                    <View
+                                        style={[
+                                            styles.sectionIcon,
+                                            { backgroundColor: '#EEF2FF' },
+                                        ]}
+                                    >
+                                        <TablerIcon
+                                            name="user"
+                                            size={14}
+                                            color="#4F46E5"
+                                        />
+                                    </View>
+                                    <Text style={styles.sectionTitle}>
+                                        Patient details
+                                    </Text>
                                 </View>
-                                <Text style={styles.sectionTitle}>
-                                    Patient details
-                                </Text>
-                            </View>
 
-                            <View style={styles.patientRow}>
-                                <View style={styles.patientAvatar}>
-                                    <Text style={styles.patientInitial}>
-                                        {patientName?.charAt(0)?.toUpperCase() ||
-                                            'P'}
-                                    </Text>
-                                </View>
-                                <View style={{ flex: 1, minWidth: 0 }}>
-                                    <Text
-                                        style={styles.patientName}
-                                        numberOfLines={1}
-                                    >
-                                        {patientName}
-                                    </Text>
-                                    <Text
-                                        style={styles.patientMeta}
-                                        numberOfLines={1}
-                                    >
-                                        {[
-                                            activePatient?.phone_number,
-                                            activePatient?.relation,
-                                        ]
-                                            .filter(Boolean)
-                                            .join(' · ') || '—'}
-                                    </Text>
-                                </View>
-                                {/* <TouchableOpacity
+                                <View style={styles.patientRow}>
+                                    <View style={styles.patientAvatar}>
+                                        <Text style={styles.patientInitial}>
+                                            {patientName?.charAt(0)?.toUpperCase() ||
+                                                'P'}
+                                        </Text>
+                                    </View>
+                                    <View style={{ flex: 1, minWidth: 0 }}>
+                                        <Text
+                                            style={styles.patientName}
+                                            numberOfLines={1}
+                                        >
+                                            {patientName}
+                                        </Text>
+                                        <Text
+                                            style={styles.patientMeta}
+                                            numberOfLines={1}
+                                        >
+                                            {[
+                                                activePatient?.phone_number,
+                                                activePatient?.relation,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ') || '—'}
+                                        </Text>
+                                    </View>
+                                    {/* <TouchableOpacity
                                     activeOpacity={0.75}
                                     disabled={switchingPatient || loading}
                                     onPress={() => setPatientPickerVisible(true)}
@@ -1680,58 +1664,58 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                         </>
                                     )}
                                 </TouchableOpacity> */}
-                            </View>
-
-                            {!!concern ? (
-                                <View style={styles.concernBox}>
-                                    <Text style={styles.concernLabel}>
-                                        Concern
-                                    </Text>
-                                    <Text style={styles.concernValue}>
-                                        {concern}
-                                    </Text>
                                 </View>
-                            ) : null}
 
-                            <View style={styles.docsSection}>
-                                <Text style={styles.docsTitle}>
-                                    Attached documents
-                                </Text>
-                                {attachedDocs.length > 0 ? (
-                                    attachedDocs.map(
-                                        (doc: any, index: number) => (
-                                            <View
-                                                key={String(doc?.id ?? index)}
-                                                style={styles.docRow}
-                                            >
-                                                <TablerIcon
-                                                    name="file"
-                                                    size={15}
-                                                    color={Colors.primaryColor}
-                                                />
-                                                <Text
-                                                    style={styles.docName}
-                                                    numberOfLines={1}
-                                                >
-                                                    {doc?.description ||
-                                                        doc?.file_name ||
-                                                        `Document ${index + 1}`}
-                                                </Text>
-                                                <Text style={styles.docType}>
-                                                    {String(
-                                                        doc?.file_type || 'file',
-                                                    ).toUpperCase()}
-                                                </Text>
-                                            </View>
-                                        ),
-                                    )
-                                ) : (
-                                    <Text style={styles.concernValue}>
-                                        No documents attached
+                                {!!concern ? (
+                                    <View style={styles.concernBox}>
+                                        <Text style={styles.concernLabel}>
+                                            Concern
+                                        </Text>
+                                        <Text style={styles.concernValue}>
+                                            {concern}
+                                        </Text>
+                                    </View>
+                                ) : null}
+
+                                <View style={styles.docsSection}>
+                                    <Text style={styles.docsTitle}>
+                                        Attached documents
                                     </Text>
-                                )}
+                                    {attachedDocs.length > 0 ? (
+                                        attachedDocs.map(
+                                            (doc: any, index: number) => (
+                                                <View
+                                                    key={String(doc?.id ?? index)}
+                                                    style={styles.docRow}
+                                                >
+                                                    <TablerIcon
+                                                        name="file"
+                                                        size={15}
+                                                        color={Colors.primaryColor}
+                                                    />
+                                                    <Text
+                                                        style={styles.docName}
+                                                        numberOfLines={1}
+                                                    >
+                                                        {doc?.description ||
+                                                            doc?.file_name ||
+                                                            `Document ${index + 1}`}
+                                                    </Text>
+                                                    <Text style={styles.docType}>
+                                                        {String(
+                                                            doc?.file_type || 'file',
+                                                        ).toUpperCase()}
+                                                    </Text>
+                                                </View>
+                                            ),
+                                        )
+                                    ) : (
+                                        <Text style={styles.concernValue}>
+                                            No documents attached
+                                        </Text>
+                                    )}
+                                </View>
                             </View>
-                        </View>
                         )}
 
                         {/* Active plan */}
@@ -1803,7 +1787,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                                                 : planEligibilityLoading
                                                     ? 'Checking your plan for this visit…'
                                                     : blockedPlanReason ||
-                                                      'This plan cannot be used for this visit'}
+                                                    'This plan cannot be used for this visit'}
                                         </Text>
                                     </View>
                                     <Text style={styles.planPromptCta}>

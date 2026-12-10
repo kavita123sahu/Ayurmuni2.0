@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { requireAuth } from '../services/guestAuth';
 import { getPayerDetails } from '../services/PayerDetails';
 import { showSuccessToast } from '../config/Key';
-import { readablePaymentMessage } from '../utils/paymentErrorText';
 import { readDietAssignmentId } from '../utils/dietPlanUtils';
 import {
   buildDietVerifyPayload,
@@ -264,11 +263,7 @@ export const useDietPurchase = ({
 
       if (cfResult.status === 'cancelled') {
         await clearCashfreePending();
-        showSuccessToast(
-          readablePaymentMessage(cfResult.message || '') ||
-            'Payment was not completed.',
-          'error',
-        );
+        showSuccessToast('Payment not completed', 'error');
         setReview(null);
         return;
       }

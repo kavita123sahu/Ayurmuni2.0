@@ -116,9 +116,7 @@ export const usePackagePurchase = (navigation: any) => {
             const cfResult = await openCashfreePayment(cfSession);
             if (cfResult.status === 'cancelled') {
               await clearCashfreePending();
-              const backMessage =
-                paymentErrorText(cfResult) || paymentErrorText(cfResult.raw);
-              if (backMessage) showSuccessToast(backMessage, 'error');
+              showSuccessToast('Payment not completed', 'error');
               return;
             }
             if (cfResult.status === 'failed') {
@@ -170,8 +168,7 @@ export const usePackagePurchase = (navigation: any) => {
               isPayphiUserCancelled(payphiResult) ||
               payphiResult.status === 'cancelled'
             ) {
-              const backMessage = paymentErrorText(payphiResult);
-              if (backMessage) showSuccessToast(backMessage, 'error');
+              showSuccessToast('Payment not completed', 'error');
               return;
             }
             const merchantTxnNo = resolveIciciMerchantTxnNo(
@@ -223,9 +220,12 @@ export const usePackagePurchase = (navigation: any) => {
           console.log('PACKAGE_PAY_ERROR =>', error);
           const cancelled =
             isRazorpayUserCancelled(error) || isPayphiUserCancelled(error);
+          if (cancelled) {
+            showSuccessToast('Payment not completed', 'error');
+            return;
+          }
           const backMessage =
-            paymentErrorText(error) ||
-            (cancelled ? '' : 'Payment failed. Please try again.');
+            paymentErrorText(error) || 'Payment failed. Please try again.';
           if (backMessage) showSuccessToast(backMessage, 'error');
           return;
         }

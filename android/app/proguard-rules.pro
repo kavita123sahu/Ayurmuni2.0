@@ -28,8 +28,9 @@
 -keep class com.facebook.hermes.** { *; }
 -keep class com.facebook.jni.** { *; }
 
-# App package
--keep class com.ayurmuniecosystem.** { *; }
+-keep class com.onesignal.** { *; }
+-dontwarn com.onesignal.**
+-keep class com.ayurmuniecosystem.AyurmuniNotificationServiceExtension { *; }
 
 # Networking
 -dontwarn okhttp3.**

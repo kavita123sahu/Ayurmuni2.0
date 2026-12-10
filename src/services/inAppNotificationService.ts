@@ -1,4 +1,5 @@
-import { OneSignal } from 'react-native-onesignal';
+import { Platform } from 'react-native';
+import { OneSignal, NotificationWillDisplayEvent } from 'react-native-onesignal';
 import type { CustomNotificationRef, NotificationData } from '../components/CustomNotification';
 import { handleNotificationNavigation } from '../screens/notifications/notificationRouter';
 import { navigationRef } from '../navigation/navigationRef';
@@ -85,9 +86,17 @@ export const setupOneSignalInAppListeners = () => {
   }
   listenersAttached = true;
 
-  // Do not subscribe to foregroundWillDisplay. That listener calls
-  // preventDefault and swallows the system banner on a real device.
-  // OneSignal then shows the normal notification. The in-app card stays off.
+  // Android does not show a push while the app is open unless we ask it to.
+  // iOS already shows the system banner, and a foreground listener there
+  // swallows it. Never open the in-app card on either platform.
+  if (Platform.OS === 'android') {
+    OneSignal.Notifications.addEventListener(
+      'foregroundWillDisplay',
+      (event: NotificationWillDisplayEvent) => {
+        event.getNotification().display();
+      },
+    );
+  }
 
   OneSignal.Notifications.addEventListener('click', (event: any) => {
     const payload = mapOneSignalPayload(event.notification);

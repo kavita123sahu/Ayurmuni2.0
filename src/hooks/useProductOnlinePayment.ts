@@ -397,10 +397,7 @@ export const useProductOnlinePayment = () => {
               ) {
                 console.warn('[PAY] icici cancelled', payphiResult);
                 stopVerification();
-                const backMessage = paymentErrorText(payphiResult);
-                if (backMessage) {
-                  showSuccessToast(backMessage, 'error');
-                }
+                showSuccessToast('Payment not completed', 'error');
                 return;
               }
               if (payphiResult.status === 'failed') {
@@ -604,9 +601,7 @@ export const useProductOnlinePayment = () => {
           if (cfResult.status === 'cancelled') {
             await clearCashfreePending();
             stopVerification();
-            const backMessage =
-              paymentErrorText(cfResult) || paymentErrorText(cfResult.raw);
-            if (backMessage) showSuccessToast(backMessage, 'error');
+            showSuccessToast('Payment not completed', 'error');
             return;
           }
           if (cfResult.status === 'failed') {
@@ -752,8 +747,7 @@ export const useProductOnlinePayment = () => {
           console.log('ONLINE_RAZORPAY_CATCH =>', error);
           stopVerification();
           if (isRazorpayUserCancelled(error)) {
-            const backMessage = paymentErrorText(error);
-            if (backMessage) showSuccessToast(backMessage, 'error');
+            showSuccessToast('Payment not completed', 'error');
             return;
           }
           showSuccessToast(
@@ -811,8 +805,7 @@ export const useProductOnlinePayment = () => {
         console.log('ONLINE_PAYMENT_FATAL =>', error);
         stopVerification();
         if (isRazorpayUserCancelled(error)) {
-          const backMessage = paymentErrorText(error);
-          if (backMessage) showSuccessToast(backMessage, 'error');
+          showSuccessToast('Payment not completed', 'error');
           return;
         }
         showSuccessToast(
