@@ -16,6 +16,7 @@ import {
     BackHandler,
     Modal,
     ScrollView,
+    Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -76,6 +77,7 @@ import {
     enrichCashfreeVerifyPayload,
     harvestCashfreeGateway,
     isCashfreePaymentVerified,
+    dismissIosPaymentSheet,
     openCashfreePayment,
     readCashfreePending,
     saveCashfreePending,
@@ -1312,6 +1314,9 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                     },
                 });
                 console.warn('[PAY] cashfree result', cfResult);
+                if (Platform.OS === 'ios') {
+                    await dismissIosPaymentSheet();
+                }
 
                 if (cfResult.status === 'cancelled') {
                     await clearCashfreePending();
@@ -1474,6 +1479,9 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                     order_id: razorpayResult?.razorpay_order_id,
                     payment_id: razorpayResult?.razorpay_payment_id,
                 });
+                if (Platform.OS === 'ios') {
+                    await dismissIosPaymentSheet();
+                }
             } catch (error: any) {
                 setIsVerifyingPayment(false);
                 console.log('[PAY] razorpay SDK error =>', error);
@@ -2260,6 +2268,38 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                 </View>
             </Modal>
 
+            {Platform.OS === 'ios' ? (
+                isVerifyingPayment ? (
+                    <View style={StyleSheet.absoluteFillObject} pointerEvents="auto">
+                        <SafeAreaView style={styles.verificationScreen}>
+                            <View style={styles.verificationContent}>
+                                <ActivityIndicator
+                                    size="large"
+                                    color={Colors.primaryColor}
+                                />
+                                <Text style={styles.verificationTitle}>
+                                    Verifying Payment
+                                </Text>
+                                <Text style={styles.verificationSubtitle}>
+                                    Payment is being verified.{'\n'}
+                                    Please do not press Back or close the app.{'\n'}
+                                    This may take a few seconds.
+                                </Text>
+                                <View style={styles.verificationInfo}>
+                                    <TablerIcon
+                                        name="shield"
+                                        size={16}
+                                        color={Colors.primaryColor}
+                                    />
+                                    <Text style={styles.verificationInfoText}>
+                                        Do not press back or close the app
+                                    </Text>
+                                </View>
+                            </View>
+                        </SafeAreaView>
+                    </View>
+                ) : null
+            ) : (
             <Modal
                 visible={isVerifyingPayment}
                 transparent={false}
@@ -2293,6 +2333,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                     </View>
                 </SafeAreaView>
             </Modal>
+            )}
         </>
     );
 };

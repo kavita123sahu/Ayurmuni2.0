@@ -135,59 +135,78 @@ RCT_EXPORT_METHOD(requestPermission:(RCTPromiseResolveBlock)resolve
   });
 }
 
-static BOOL AyurmuniDismissPresentedTree(UIViewController *vc) {
-  if (vc == nil) {
+static BOOL AyurmuniNameLooksLikeCheckout(NSString *name) {
+  if (name.length == 0) {
     return NO;
   }
-  BOOL closed = NO;
+  NSArray<NSString *> *needles = @[
+    @"Cashfree", @"Checkout", @"CFDrop", @"CFPayment", @"CFPG",
+    @"PaymentSuccess", @"Razorpay", @"PGSDK"
+  ];
+  for (NSString *needle in needles) {
+    if ([name rangeOfString:needle options:NSCaseInsensitiveSearch].location != NSNotFound) {
+      return YES;
+    }
+  }
+  return NO;
+}
+
+static void AyurmuniDismissPresentedTree(UIViewController *vc) {
+  if (vc == nil) {
+    return;
+  }
   if (vc.presentedViewController != nil) {
     [vc dismissViewControllerAnimated:NO completion:nil];
-    closed = YES;
   }
   for (UIViewController *child in vc.childViewControllers) {
-    if (AyurmuniDismissPresentedTree(child)) {
-      closed = YES;
-    }
+    AyurmuniDismissPresentedTree(child);
   }
   if ([vc isKindOfClass:[UINavigationController class]]) {
     for (UIViewController *child in ((UINavigationController *)vc).viewControllers) {
-      if (AyurmuniDismissPresentedTree(child)) {
-        closed = YES;
-      }
+      AyurmuniDismissPresentedTree(child);
     }
   }
   if ([vc isKindOfClass:[UITabBarController class]]) {
     for (UIViewController *child in ((UITabBarController *)vc).viewControllers) {
-      if (AyurmuniDismissPresentedTree(child)) {
-        closed = YES;
-      }
+      AyurmuniDismissPresentedTree(child);
     }
   }
-  return closed;
 }
 
 static BOOL AyurmuniDismissCheckoutWindows(void) {
   BOOL closed = NO;
+  UIWindow *appWindow = nil;
   for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
     if (![scene isKindOfClass:[UIWindowScene class]]) {
       continue;
     }
     for (UIWindow *window in ((UIWindowScene *)scene).windows) {
-      if (AyurmuniDismissPresentedTree(window.rootViewController)) {
-        closed = YES;
-      }
-      if (window.isKeyWindow) {
-        continue;
-      }
-      NSString *name = NSStringFromClass(window.rootViewController.class);
-      if (
-        [name rangeOfString:@"Cashfree" options:NSCaseInsensitiveSearch].location != NSNotFound ||
-        [name rangeOfString:@"Checkout" options:NSCaseInsensitiveSearch].location != NSNotFound
-      ) {
+      UIViewController *root = window.rootViewController;
+      NSString *rootName = NSStringFromClass(root.class);
+      BOOL checkoutWindow = AyurmuniNameLooksLikeCheckout(rootName);
+      if (checkoutWindow) {
         window.hidden = YES;
         closed = YES;
+      } else if (window.isKeyWindow || appWindow == nil) {
+        appWindow = window;
       }
+
+      UIViewController *top = root;
+      while (top.presentedViewController != nil) {
+        top = top.presentedViewController;
+      }
+      if (top != nil && top != root) {
+        NSString *topName = NSStringFromClass(top.class);
+        if (AyurmuniNameLooksLikeCheckout(topName) || top.presentingViewController != nil) {
+          [top.presentingViewController dismissViewControllerAnimated:NO completion:nil];
+          closed = YES;
+        }
+      }
+      AyurmuniDismissPresentedTree(root);
     }
+  }
+  if (appWindow != nil && !appWindow.isKeyWindow) {
+    [appWindow makeKeyAndVisible];
   }
   return closed;
 }
@@ -200,7 +219,10 @@ RCT_EXPORT_METHOD(dismissPresented:(RCTPromiseResolveBlock)resolve
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
       AyurmuniDismissCheckoutWindows();
     });
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.9 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      AyurmuniDismissCheckoutWindows();
+    });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
       BOOL closed = AyurmuniDismissCheckoutWindows();
       resolve(@(closed));
     });
