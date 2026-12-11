@@ -19,32 +19,55 @@ const buildQuery = (params: CouponListParams = {}) => {
   return encoded ? `?${encoded}` : '';
 };
 
-const pickErrorMessage = (response: any): string => {
+const friendlyCouponError = (response: any): string => {
   const data = response?.data ?? response ?? {};
-  if (typeof data === 'string' && data.trim()) return data.trim();
+  const code = String(response?.code || data?.code || '').toLowerCase();
+  const blob = `${String(response?.message || '')} ${JSON.stringify(data)}`.toLowerCase();
 
-  const fieldErrors =
-    data?.errors || data?.error || data?.non_field_errors || data?.detail;
-
-  if (Array.isArray(fieldErrors) && fieldErrors.length) {
-    return String(fieldErrors[0]);
+  if (
+    blob.includes('cart_item_ids') ||
+    blob.includes('brand or category') ||
+    blob.includes('send cart_item')
+  ) {
+    return 'This offer works only on selected products. Add a matching item to your cart and try again.';
   }
-  if (typeof fieldErrors === 'string' && fieldErrors.trim()) {
-    return fieldErrors.trim();
+  if (blob.includes('expired')) {
+    return 'This coupon has expired.';
   }
-  if (fieldErrors && typeof fieldErrors === 'object') {
-    const firstKey = Object.keys(fieldErrors)[0];
-    const firstVal = firstKey ? fieldErrors[firstKey] : null;
-    if (Array.isArray(firstVal) && firstVal[0]) return String(firstVal[0]);
-    if (typeof firstVal === 'string') return firstVal;
+  if (
+    blob.includes('minimum') ||
+    blob.includes('min_order') ||
+    blob.includes('min amount') ||
+    blob.includes('min_amount')
+  ) {
+    return 'Your order total is a little low for this coupon.';
   }
-
-  return (
-    response?.message ||
-    data?.message ||
-    data?.detail ||
-    'Invalid coupon code'
-  );
+  if (
+    blob.includes('already used') ||
+    blob.includes('usage limit') ||
+    blob.includes('max_uses') ||
+    blob.includes('limit reached')
+  ) {
+    return 'This coupon has already been used.';
+  }
+  if (
+    blob.includes('not found') ||
+    blob.includes('does not exist') ||
+    blob.includes('invalid coupon code')
+  ) {
+    return 'We couldn’t find this coupon. Please check the code and try again.';
+  }
+  if (
+    blob.includes('not applicable') ||
+    blob.includes('does not apply') ||
+    blob.includes('not valid')
+  ) {
+    return 'This coupon doesn’t apply to the items in your cart.';
+  }
+  if (code === 'coupon_invalid') {
+    return 'This coupon can’t be used on this order.';
+  }
+  return 'This coupon can’t be applied right now. Please try another one.';
 };
 
 /** GET /promotions/coupons/ */
@@ -114,7 +137,7 @@ export type ValidateCouponResult = {
 
 /**
  * POST /promotions/coupons/validate/
- * Payload: { coupon_code } only — same simple style as other services.
+ * Shop coupons that are limited to a brand or category need cart_item_ids.
  */
 export const validateCoupon = async (data: {
   coupon_code: string;
@@ -122,6 +145,7 @@ export const validateCoupon = async (data: {
   amount?: number;
   applies_to?: 'consultation' | 'order' | 'both';
   scope?: CouponScope;
+  cart_item_ids?: string[];
 }): Promise<ValidateCouponResult> => {
   const coupon_code = String(data.coupon_code || '')
     .trim()
@@ -144,6 +168,12 @@ export const validateCoupon = async (data: {
     if (data.amount != null && Number.isFinite(Number(data.amount))) {
       body.amount = Number(data.amount);
     }
+    const cartItemIds = (data.cart_item_ids || [])
+      .map(id => String(id || '').trim())
+      .filter(Boolean);
+    if (data.applies_to === 'order' && cartItemIds.length) {
+      body.cart_item_ids = cartItemIds;
+    }
     const response = await apiClient('promotions/coupons/validate/', {
       method: 'POST',
       body: JSON.stringify(body),
@@ -156,7 +186,7 @@ export const validateCoupon = async (data: {
         ok: false,
         coupon: null,
         discount: 0,
-        error: pickErrorMessage(response),
+        error: friendlyCouponError(response),
         response,
       };
     }
@@ -219,7 +249,7 @@ export const validateCoupon = async (data: {
         ok: false,
         coupon: null,
         discount: 0,
-        error: pickErrorMessage(response),
+        error: friendlyCouponError(response),
         response,
       };
     }
@@ -265,7 +295,7 @@ export const validateCoupon = async (data: {
       ok: false,
       coupon: null,
       discount: 0,
-      error: error?.message || 'Could not validate coupon',
+      error: friendlyCouponError(error),
     };
   }
 };

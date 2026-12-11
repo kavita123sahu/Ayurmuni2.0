@@ -54,6 +54,7 @@ const resolveDiscount = (coupon: Coupon, subtotal: number, apiDiscount: number) 
 export const useCheckoutCoupons = (
   scope: CouponScope,
   subtotal: number,
+  cartItemIds: string[] = [],
 ) => {
   const [allCoupons, setAllCoupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,6 +63,15 @@ export const useCheckoutCoupons = (
     null,
   );
   const [error, setError] = useState<string | null>(null);
+  const cartIdsKey = cartItemIds.join(',');
+  const stableCartItemIds = useMemo(
+    () =>
+      cartIdsKey
+        .split(',')
+        .map(id => id.trim())
+        .filter(Boolean),
+    [cartIdsKey],
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -107,16 +117,25 @@ export const useCheckoutCoupons = (
         if (!localGate.ok) {
           setApplied(null);
           setValidatedDiscount(null);
-          const msg = localGate.error || 'Coupon cannot be applied';
+          const msg = localGate.error || 'This coupon can’t be applied to your cart.';
           setError(msg);
           return { ok: false, discount: 0, coupon: null, error: msg };
         }
+      }
+
+      if (scope === 'product' && stableCartItemIds.length === 0) {
+        setApplied(null);
+        setValidatedDiscount(null);
+        const msg = 'Add items to your cart before applying a coupon.';
+        setError(msg);
+        return { ok: false, discount: 0, coupon: null, error: msg };
       }
 
       const validated = await validateCoupon({
         coupon_code: key,
         amount: subtotal,
         scope,
+        cart_item_ids: scope === 'product' ? stableCartItemIds : undefined,
         // Dual-use coupons require this whenever an amount is sent.
         applies_to:
           scope === 'consultation'
@@ -160,7 +179,7 @@ export const useCheckoutCoupons = (
       if (scope !== 'consultation' && !apiAccepted && !localGate.ok) {
         setApplied(null);
         setValidatedDiscount(null);
-        const msg = localGate.error || 'Coupon cannot be applied';
+        const msg = localGate.error || 'This coupon can’t be applied to your cart.';
         setError(msg);
         return { ok: false, discount: 0, coupon: null, error: msg };
       }
@@ -176,7 +195,7 @@ export const useCheckoutCoupons = (
       if (discount <= 0) {
         setApplied(null);
         setValidatedDiscount(null);
-        const msg = 'Coupon cannot be applied';
+        const msg = 'This coupon can’t be applied to your cart.';
         setError(msg);
         return { ok: false, discount: 0, coupon: null, error: msg };
       }
@@ -189,7 +208,7 @@ export const useCheckoutCoupons = (
       }
       return { ok: true, discount, coupon };
     },
-    [allCoupons, scope, subtotal],
+    [allCoupons, scope, stableCartItemIds, subtotal],
   );
 
   const remove = useCallback(() => {

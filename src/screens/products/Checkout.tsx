@@ -245,7 +245,7 @@ const Checkout: React.FC = (props: any) => {
         discount: couponDiscount,
         applyCode,
         remove: removeCoupon,
-    } = useCheckoutCoupons('product', subtotal);
+    } = useCheckoutCoupons('product', subtotal, cartItemIds);
 
     const feeQuoteReqId = useRef(0);
     const feeConfigRef = useRef<FeeQuoteConfig | null>(null);
@@ -314,9 +314,7 @@ const Checkout: React.FC = (props: any) => {
             } else if (!feeConfigRef.current) {
                 setFeeConfig(null);
                 setFeeQuoteError(
-                    response?.message ||
-                    response?.data?.message ||
-                    'Unable to load order fees. Please try again.',
+                    'We couldn’t load your bill. Please try again.',
                 );
             }
         } catch (error: any) {
@@ -324,8 +322,7 @@ const Checkout: React.FC = (props: any) => {
             if (!feeConfigRef.current) {
                 setFeeConfig(null);
                 setFeeQuoteError(
-                    error?.message ||
-                    'Unable to load order fees. Please try again.',
+                    'We couldn’t load your bill. Please try again.',
                 );
             }
         } finally {
@@ -817,6 +814,7 @@ const Checkout: React.FC = (props: any) => {
                         payable={total}
                         error={couponError}
                         checkoutScope="product"
+                        cartItemIds={cartItemIds}
                         embedded
                         onApply={applyCode}
                         onRemove={removeCoupon}
@@ -856,7 +854,7 @@ const Checkout: React.FC = (props: any) => {
                                 color={Colors.primaryColor}
                             />
                             <Text style={styles.feeLoadingText}>
-                                Calculating fees
+                                Preparing your bill
                             </Text>
                         </View>
                     ) : feeQuoteError && !feesReady ? (
@@ -877,7 +875,7 @@ const Checkout: React.FC = (props: any) => {
                                 color={Colors.primaryColor}
                             />
                             <Text style={styles.feeLoadingText}>
-                                Updating fees
+                                Updating your bill
                             </Text>
                         </View>
                     ) : null}
@@ -1047,9 +1045,9 @@ const Checkout: React.FC = (props: any) => {
                         <Text style={styles.stickyHint} numberOfLines={1}>
                             {payDisabled
                                 ? feeQuoteLoading
-                                    ? 'Calculating fees…'
+                                    ? 'Preparing your total…'
                                     : feeQuoteError
-                                        ? 'Fees unavailable'
+                                        ? 'Bill unavailable'
                                         : selectedMethod === 'cod'
                                             ? 'Pay on delivery'
                                             : 'Pay now'

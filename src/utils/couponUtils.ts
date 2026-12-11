@@ -31,6 +31,8 @@ export type Coupon = {
   source: CouponSource;
   brand_id: string | null;
   service_category_id: string | null;
+  /** Brand or category offer — only valid for matching cart items. */
+  cart_limited?: boolean;
   starts_at: string | null;
   expires_at: string | null;
   remaining_uses: number | null;
@@ -156,6 +158,45 @@ const parseAppliesTo = (raw: any): CouponAppliesTo => {
   return 'both';
 };
 
+const firstRelationId = (value: any): string | null => {
+  if (value == null || value === '') return null;
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const id = firstRelationId(entry);
+      if (id) return id;
+    }
+    return null;
+  }
+  if (typeof value === 'object') {
+    const id = value.id ?? value.brand_id ?? value.category_id ?? value.uuid;
+    if (id == null || String(id).trim() === '') return null;
+    return String(id);
+  }
+  const text = String(value).trim();
+  return text || null;
+};
+
+const couponRawIsCartLimited = (src: any): boolean => {
+  if (firstRelationId(src.brand_id ?? src.brand ?? src.brands ?? src.brand_ids)) {
+    return true;
+  }
+  if (
+    firstRelationId(
+      src.service_category_id ??
+        src.category_id ??
+        src.product_category_id ??
+        src.categories ??
+        src.category_ids,
+    )
+  ) {
+    return true;
+  }
+  const kind = String(
+    src.coupon_type || src.scope_type || src.restriction || src.applies_on || '',
+  ).toLowerCase();
+  return kind.includes('brand') || kind.includes('category');
+};
+
 const appliesToScope = (appliesTo: CouponAppliesTo): CouponScope => {
   if (appliesTo === 'consultation') return 'consultation';
   if (appliesTo === 'order') return 'product';
@@ -270,14 +311,17 @@ export const normalizeCoupon = (raw: any): Coupon | null => {
       ? 'private'
       : 'general',
     source: String(src.source || raw.source || 'campaign').toLowerCase(),
-    brand_id:
-      src.brand_id != null && src.brand_id !== ''
-        ? String(src.brand_id)
-        : null,
-    service_category_id:
-      src.service_category_id != null && src.service_category_id !== ''
-        ? String(src.service_category_id)
-        : null,
+    brand_id: firstRelationId(
+      src.brand_id ?? src.brand ?? src.brands ?? src.brand_ids,
+    ),
+    service_category_id: firstRelationId(
+      src.service_category_id ??
+        src.category_id ??
+        src.product_category_id ??
+        src.categories ??
+        src.category_ids,
+    ),
+    cart_limited: couponRawIsCartLimited(src),
     starts_at: src.starts_at || src.start_at || src.valid_from || null,
     expires_at:
       src.expires_at || src.expiry || src.valid_till || src.valid_until || null,
@@ -334,10 +378,23 @@ export const calcCouponDiscount = (
 
   discount = Math.min(Math.max(0, Math.round(discount)), amount);
   if (discount <= 0) {
-    return { ok: false, discount: 0, error: 'Coupon is not valid for this amount' };
+    return { ok: false, discount: 0, error: 'This coupon can’t be used on this order' };
   }
   return { ok: true, discount };
 };
+
+/** Why this coupon cannot be used on the current cart or visit. Null when it can. */
+export const couponCartBlockReason = (
+  coupon: Coupon | null | undefined,
+  amount: number,
+): string | null => {
+  const result = calcCouponDiscount(coupon, amount);
+  if (result.ok) return null;
+  return result.error || 'This coupon can’t be used on this order';
+};
+
+export const couponNeedsCartMatch = (coupon: Coupon | null | undefined) =>
+  Boolean(coupon?.cart_limited || coupon?.brand_id || coupon?.service_category_id);
 
 export const findCouponByCode = (coupons: Coupon[], code: string) => {
   const key = String(code || '').trim().toUpperCase();

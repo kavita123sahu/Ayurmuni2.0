@@ -23,6 +23,9 @@ type Props = {
   onApply?: (code: string) => void;
   onCopy?: (code: string) => void;
   applied?: boolean;
+  /** Shown, but the offer cannot be used on this order. */
+  disabled?: boolean;
+  disabledReason?: string;
   applyLabel?: string;
   notchColor?: string;
   /** Denser row for checkout embed */
@@ -35,6 +38,8 @@ const CouponTicket = ({
   onApply,
   onCopy,
   applied,
+  disabled,
+  disabledReason,
   applyLabel = 'APPLY',
   compact,
 }: Props) => {
@@ -47,6 +52,7 @@ const CouponTicket = ({
         styles.wrap,
         compact && styles.wrapCompact,
         applied && styles.wrapApplied,
+        disabled && styles.wrapDisabled,
       ]}
     >
       {!compact ? (
@@ -77,9 +83,10 @@ const CouponTicket = ({
                 styles.applyBtn,
                 compact && styles.applyBtnCompact,
                 applied && styles.applyBtnOn,
+                disabled && styles.applyBtnDisabled,
               ]}
               onPress={() => onApply(coupon.code)}
-              disabled={applied}
+              disabled={applied || disabled}
               activeOpacity={0.85}
             >
               <Text
@@ -87,9 +94,16 @@ const CouponTicket = ({
                   styles.applyText,
                   compact && styles.applyTextCompact,
                   applied && styles.applyTextOn,
+                  disabled && styles.applyTextDisabled,
                 ]}
               >
-                {applied ? 'APPLIED' : applyLabel}
+                {applied
+                  ? 'APPLIED'
+                  : applyLabel === 'CHECKING'
+                    ? 'CHECKING'
+                    : disabled
+                      ? 'UNAVAILABLE'
+                      : applyLabel}
               </Text>
             </TouchableOpacity>
           ) : null}
@@ -115,16 +129,20 @@ const CouponTicket = ({
           </Text>
         </View>
 
-        {!compact ? (
-          <Text style={styles.meta} numberOfLines={1}>
-            {[
-              maxNote,
-              minNote,
-              couponExpiryLabel(coupon),
-              coupon.visibility === 'private' ? 'For you' : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+        {!compact || disabledReason ? (
+          <Text
+            style={[styles.meta, disabled && styles.metaDisabled]}
+            numberOfLines={2}
+          >
+            {disabledReason ||
+              [
+                maxNote,
+                minNote,
+                couponExpiryLabel(coupon),
+                coupon.visibility === 'private' ? 'For you' : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
           </Text>
         ) : null}
       </View>
@@ -155,6 +173,11 @@ const styles = StyleSheet.create({
   wrapApplied: {
     borderColor: Colors.primaryColor,
     backgroundColor: '#F4FBF8',
+  },
+  wrapDisabled: {
+    backgroundColor: '#F8FAFC',
+    borderColor: '#E2E8F0',
+    opacity: 0.72,
   },
   logoWrap: {
     width: 36,
@@ -206,6 +229,9 @@ const styles = StyleSheet.create({
   applyBtnOn: {
     backgroundColor: '#D7E8E1',
   },
+  applyBtnDisabled: {
+    backgroundColor: '#E2E8F0',
+  },
   applyText: {
     color: '#FFFFFF',
     fontSize: 10,
@@ -220,6 +246,9 @@ const styles = StyleSheet.create({
   },
   applyTextOn: {
     color: Colors.primaryColor,
+  },
+  applyTextDisabled: {
+    color: '#64748B',
   },
   midRow: {
     marginTop: 2,
@@ -263,5 +292,8 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     fontFamily: Fonts.PoppinsRegular,
     includeFontPadding: false,
+  },
+  metaDisabled: {
+    color: '#64748B',
   },
 });
