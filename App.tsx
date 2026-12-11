@@ -145,9 +145,9 @@ const toastStyles = StyleSheet.create({
 });
 
 
-console.log = () => { };
-console.warn = () => { };
-console.error = () => { };
+// console.log = () => { };
+// console.warn = () => { };
+// console.error = () => { };
 
 
 // Sentry.init({
@@ -155,7 +155,7 @@ console.error = () => { };
 // });
 
 Sentry.init({
-  dsn: 'https://9001d42ecc147294f70d0b65cfefbde5@o4512179016237056.ingest.us.sentry.io/4512179028295680',
+  dsn: 'https://9001d42ecc147294f70d0b65 cfefbde5@o4512179016237056.ingest.us.sentry.io/4512179028295680',
 });
 
 const App = () => {
@@ -187,6 +187,7 @@ const App = () => {
         <Provider
           store={store}
         >
+
 
           <VideoCallProvider>
 

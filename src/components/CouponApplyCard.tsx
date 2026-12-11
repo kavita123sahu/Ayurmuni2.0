@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -20,7 +20,10 @@ import {
   calcCouponDiscount,
   couponOfferTitle,
   couponMatchesScope,
+  couponCartBlockReason,
+  couponNeedsCartMatch,
 } from '../utils/couponUtils';
+import { validateCoupon } from '../services/CouponServices';
 import { showSuccessToast } from '../config/Key';
 import CouponTicket from './CouponTicket';
 import CouponOffersPanel from './CouponOffersPanel';
@@ -42,6 +45,8 @@ type Props = {
   error?: string | null;
   /** product = order checkout, consultation = booking */
   checkoutScope?: 'product' | 'consultation';
+  /** Shop cart line ids — used to check brand and category coupons. */
+  cartItemIds?: string[];
   /** Strip outer card chrome when nested inside another section */
   embedded?: boolean;
   /** After a coupon is chosen, show only the applied card until Remove. */
@@ -62,6 +67,7 @@ const CouponApplyCard = ({
   payable,
   error,
   checkoutScope,
+  cartItemIds,
   embedded,
   hidePickerWhenApplied,
   onApply,
@@ -70,6 +76,8 @@ const CouponApplyCard = ({
   const insets = useSafeAreaInsets();
   const [code, setCode] = useState('');
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [blockedReasons, setBlockedReasons] = useState<Record<string, string>>({});
+  const [checkingCodes, setCheckingCodes] = useState<string[]>([]);
   const [applying, setApplying] = useState(false);
   const [success, setSuccess] = useState<{
     code: string;
@@ -82,6 +90,63 @@ const CouponApplyCard = ({
     if (!checkoutScope) return coupons;
     return coupons.filter(item => couponMatchesScope(item, checkoutScope));
   }, [coupons, checkoutScope]);
+
+  const cartIdsKey = (cartItemIds || []).join(',');
+
+  useEffect(() => {
+    if (!sheetOpen || checkoutScope !== 'product') {
+      setCheckingCodes([]);
+      return;
+    }
+    const ids = cartIdsKey.split(',').map(id => id.trim()).filter(Boolean);
+    const targets = scopedCoupons.filter(
+      item =>
+        couponNeedsCartMatch(item) &&
+        !couponCartBlockReason(item, cartAmount),
+    );
+    if (!ids.length || !targets.length) {
+      setCheckingCodes([]);
+      return;
+    }
+
+    let cancelled = false;
+    setCheckingCodes(targets.map(item => item.code));
+    const queue = [...targets];
+
+    const worker = async () => {
+      while (queue.length && !cancelled) {
+        const item = queue.shift();
+        if (!item) return;
+        const result = await validateCoupon({
+          coupon_code: item.code,
+          amount: cartAmount,
+          applies_to: 'order',
+          scope: 'product',
+          cart_item_ids: ids,
+        });
+        if (cancelled) return;
+        setCheckingCodes(prev => prev.filter(code => code !== item.code));
+        setBlockedReasons(prev => {
+          const next = { ...prev };
+          if (result.ok) {
+            delete next[item.code];
+          } else {
+            next[item.code] =
+              result.error || 'This coupon can’t be used on this order';
+          }
+          return next;
+        });
+      }
+    };
+
+    Promise.all([worker(), worker(), worker()]).catch(() => {
+      if (!cancelled) setCheckingCodes([]);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sheetOpen, checkoutScope, cartAmount, cartIdsKey, scopedCoupons]);
 
   /** Top 2 — only coupons that pass min_amount for current cart / fee. */
   const preview = useMemo(() => {
@@ -138,6 +203,7 @@ const CouponApplyCard = ({
         setSheetOpen(false);
         setSuccess({ code: next, discount: saved, title });
       } else if (typeof result === 'object' && result?.error) {
+        setBlockedReasons(prev => ({ ...prev, [next]: result.error as string }));
         showSuccessToast(result.error, 'error');
       }
     } finally {
@@ -365,6 +431,9 @@ const CouponApplyCard = ({
               applying={applying}
               error={error}
               checkoutScope={checkoutScope}
+              cartAmount={cartAmount}
+              blockedReasons={blockedReasons}
+              checkingCodes={checkingCodes}
               onApply={submit}
               notchColor="#F1F5F3"
               contentContainerStyle={{

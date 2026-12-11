@@ -37,6 +37,8 @@ import {
   apiReportJoined,
   apiStartCall,
   buildTokenInfo,
+  readCallTokenPatient,
+  CallTokenPatient,
   clearJoinedDeliveryState,
   requestCallPermissions,
   TokenInfo,
@@ -64,6 +66,10 @@ type VideoCallContextValue = {
   loadingLabel: string;
   isJoined: boolean;
   remoteUid: number | null;
+  /** False when the status payload has no doctor_join yet. */
+  doctorJoined: boolean;
+  /** Patient returned by the call token API. */
+  tokenPatient: CallTokenPatient | null;
   errorMsg: string | null;
   isMuted: boolean;
   isCameraOn: boolean;
@@ -99,11 +105,11 @@ const formatVideoCallError = (error: any): string => {
     normalized.includes('not allowed') ||
     error?.status === 403
   ) {
-    return 'Video call is not active yet. Please wait for the doctor to start the consultation.';
+    return 'You are not allowed to start this video call right now.';
   }
 
   if (normalized.includes('not started') || normalized.includes('not_started')) {
-    return 'The doctor has not started the video call yet. Please wait.';
+    return 'Could not start the video call. Please try again.';
   }
 
   if (rawMessage) {
@@ -111,6 +117,11 @@ const formatVideoCallError = (error: any): string => {
   }
 
   return 'Consultation start nahi ho payi. Dobara try karo.';
+};
+
+const hasDoctorJoined = (payload: any) => {
+  const value = payload?.doctor_join;
+  return value != null && value !== '' && value !== false;
 };
 
 export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -121,6 +132,9 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
   const [loadingLabel, setLoadingLabel] = useState('Connecting to the consultation...');
   const [isJoined, setIsJoined] = useState(false);
   const [remoteUid, setRemoteUid] = useState<number | null>(null);
+  const [doctorJoined, setDoctorJoined] = useState(false);
+  const [tokenPatient, setTokenPatient] = useState<CallTokenPatient | null>(null);
+  const tokenPatientRef = useRef<CallTokenPatient | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(false);
   const [isCameraOn, setIsCameraOn] = useState(true);
@@ -141,7 +155,7 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
   const statusPollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isJoinedRef = useRef(false);
   const endCallDueToRemoteRef = useRef<(reason?: string) => Promise<void>>(
-    async () => {},
+    async () => { },
   );
 
   const displayName =
@@ -185,6 +199,9 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
     setIsJoined(false);
     isJoinedRef.current = false;
     setRemoteUid(null);
+    setDoctorJoined(false);
+    setTokenPatient(null);
+    tokenPatientRef.current = null;
     setErrorMsg(null);
     setCallSeconds(0);
     setIsMuted(false);
@@ -259,11 +276,16 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
               : undefined;
             sessionIdRef.current = sessionId;
             // presence_sync-aware retry; soft-fail so Agora handler never throws
-            apiReportJoined(appointmentId, sessionId);
+            apiReportJoined(
+              appointmentId,
+              sessionId,
+              tokenPatientRef.current,
+            );
           },
           onUserJoined: (_connection, uid) => {
             hadRemoteParticipantRef.current = true;
             setRemoteUid(uid);
+            setDoctorJoined(true);
           },
           onUserOffline: (_connection, uid) => {
             setRemoteUid(prev => (prev === uid ? null : prev));
@@ -352,6 +374,9 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
       console.log("sttaussssss", statusRes);
       const callStatus = String(statusRes?.call_status ?? '').toLowerCase();
       const role = callRoleRef.current;
+      if (statusRes && 'doctor_join' in statusRes) {
+        setDoctorJoined(hasDoctorJoined(statusRes));
+      }
 
       if (callStatus === 'ended') {
         setErrorMsg('This consultation has already ended.');
@@ -359,18 +384,21 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
       }
 
       if (callStatus !== 'in_progress') {
-        if (role === 'patient') {
+        if (callStatus === 'not_started') {
+          setLoadingLabel(
+            role === 'patient'
+              ? 'Starting your consultation...'
+              : 'Starting consultation...',
+          );
+          const startRes = await apiStartCall(appointmentId);
+          if (startRes && 'doctor_join' in startRes) {
+            setDoctorJoined(hasDoctorJoined(startRes));
+          }
+        } else if (role === 'patient') {
           setErrorMsg(
-            callStatus === 'not_started'
-              ? 'The doctor has not started the video call yet. Please wait.'
-              : 'Video call is not active right now. Please try again when the consultation starts.',
+            'Video call is not active right now. Please try again when the consultation starts.',
           );
           return;
-        }
-
-        if (callStatus === 'not_started') {
-          setLoadingLabel('Starting consultation...');
-          await apiStartCall(appointmentId);
         } else {
           setErrorMsg('Video call is not available for this appointment.');
           return;
@@ -380,6 +408,12 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
       setLoadingLabel('Preparing secure connection...');
 
       const tokenRes = await apiGetCallToken(appointmentId);
+      const patient = readCallTokenPatient(tokenRes);
+      tokenPatientRef.current = patient;
+      setTokenPatient(patient);
+      if (tokenRes && 'doctor_join' in tokenRes) {
+        setDoctorJoined(hasDoctorJoined(tokenRes));
+      }
 
       if (!tokenRes?.token || !tokenRes?.channel) {
         throw new Error('Token response me token/channel missing hai.');
@@ -572,6 +606,9 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
       try {
         const statusRes = await apiGetCallStatus(appointmentId);
         const callStatus = String(statusRes?.call_status ?? '').toLowerCase();
+        if ('doctor_join' in (statusRes || {})) {
+          setDoctorJoined(hasDoctorJoined(statusRes));
+        }
         if (callStatus === 'ended' || callStatus === 'completed') {
           await endCallDueToRemoteRef.current(
             'The doctor has ended the call.',
@@ -601,6 +638,8 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
       loadingLabel,
       isJoined,
       remoteUid,
+      doctorJoined,
+      tokenPatient,
       errorMsg,
       isMuted,
       isCameraOn,
@@ -628,6 +667,8 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
       isJoined,
       loadingLabel,
       remoteUid,
+      doctorJoined,
+      tokenPatient,
       errorMsg,
       isMuted,
       isCameraOn,

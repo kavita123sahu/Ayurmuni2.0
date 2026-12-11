@@ -54,6 +54,7 @@ const resolveDiscount = (coupon: Coupon, subtotal: number, apiDiscount: number) 
 export const useCheckoutCoupons = (
   scope: CouponScope,
   subtotal: number,
+  cartItemIds: string[] = [],
 ) => {
   const [allCoupons, setAllCoupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,6 +63,15 @@ export const useCheckoutCoupons = (
     null,
   );
   const [error, setError] = useState<string | null>(null);
+  const cartIdsKey = cartItemIds.join(',');
+  const stableCartItemIds = useMemo(
+    () =>
+      cartIdsKey
+        .split(',')
+        .map(id => id.trim())
+        .filter(Boolean),
+    [cartIdsKey],
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -102,21 +112,37 @@ export const useCheckoutCoupons = (
 
       // Local min_amount / max_discount check before (and after) API validate
       const listed = findCouponByCode(allCoupons, key);
-      if (listed) {
+      if (listed && scope !== 'consultation') {
         const localGate = calcCouponDiscount(listed, subtotal);
         if (!localGate.ok) {
           setApplied(null);
           setValidatedDiscount(null);
-          const msg = localGate.error || 'Coupon cannot be applied';
+          const msg = localGate.error || 'This coupon can’t be applied to your cart.';
           setError(msg);
           return { ok: false, discount: 0, coupon: null, error: msg };
         }
+      }
+
+      if (scope === 'product' && stableCartItemIds.length === 0) {
+        setApplied(null);
+        setValidatedDiscount(null);
+        const msg = 'Add items to your cart before applying a coupon.';
+        setError(msg);
+        return { ok: false, discount: 0, coupon: null, error: msg };
       }
 
       const validated = await validateCoupon({
         coupon_code: key,
         amount: subtotal,
         scope,
+        cart_item_ids: scope === 'product' ? stableCartItemIds : undefined,
+        // Dual-use coupons require this whenever an amount is sent.
+        applies_to:
+          scope === 'consultation'
+            ? 'consultation'
+            : scope === 'product'
+              ? 'order'
+              : undefined,
       });
 
       if (!validated.ok || !validated.coupon) {
@@ -139,7 +165,7 @@ export const useCheckoutCoupons = (
         return { ok: false, discount: 0, coupon: null, error: msg };
       }
 
-      if (!isCheckoutSourceCoupon(coupon)) {
+      if (!isCheckoutSourceCoupon(coupon) && scope !== 'consultation') {
         setApplied(null);
         setValidatedDiscount(null);
         const msg =
@@ -149,20 +175,27 @@ export const useCheckoutCoupons = (
       }
 
       const localGate = calcCouponDiscount(coupon, subtotal);
-      if (!localGate.ok) {
+      const apiAccepted = Math.max(0, Number(validated.discount) || 0) > 0;
+      if (scope !== 'consultation' && !apiAccepted && !localGate.ok) {
         setApplied(null);
         setValidatedDiscount(null);
-        const msg = localGate.error || 'Coupon cannot be applied';
+        const msg = localGate.error || 'This coupon can’t be applied to your cart.';
         setError(msg);
         return { ok: false, discount: 0, coupon: null, error: msg };
       }
 
-      const discount = resolveDiscount(coupon, subtotal, validated.discount);
+      const apiDiscount = Math.max(0, Number(validated.discount) || 0);
+      const discount =
+        apiDiscount > 0
+          ? apiDiscount
+          : scope === 'consultation'
+            ? 0
+            : resolveDiscount(coupon, subtotal, validated.discount);
 
       if (discount <= 0) {
         setApplied(null);
         setValidatedDiscount(null);
-        const msg = 'Coupon cannot be applied';
+        const msg = 'This coupon can’t be applied to your cart.';
         setError(msg);
         return { ok: false, discount: 0, coupon: null, error: msg };
       }
@@ -175,7 +208,7 @@ export const useCheckoutCoupons = (
       }
       return { ok: true, discount, coupon };
     },
-    [allCoupons, scope, subtotal],
+    [allCoupons, scope, stableCartItemIds, subtotal],
   );
 
   const remove = useCallback(() => {
@@ -186,16 +219,16 @@ export const useCheckoutCoupons = (
 
   const discount = useMemo(() => {
     if (!applied) return 0;
+    if (validatedDiscount != null && validatedDiscount > 0) {
+      return validatedDiscount;
+    }
     const local = calcCouponDiscount(applied, subtotal);
     if (!local.ok) return 0;
-    if (validatedDiscount != null && validatedDiscount > 0) {
-      return Math.min(validatedDiscount, local.discount, Math.round(subtotal));
-    }
     return local.discount;
   }, [applied, subtotal, validatedDiscount]);
 
   useEffect(() => {
-    if (!applied) return;
+    if (!applied || (validatedDiscount != null && validatedDiscount > 0)) return;
     const result = calcCouponDiscount(applied, subtotal);
     if (!result.ok) {
       setApplied(null);
@@ -209,7 +242,7 @@ export const useCheckoutCoupons = (
         setValidatedDiscount(capped);
       }
     }
-  }, [applied, subtotal, validatedDiscount]);
+  }, [applied, scope, subtotal, validatedDiscount]);
 
   return {
     coupons,

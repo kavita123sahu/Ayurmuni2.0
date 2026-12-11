@@ -245,7 +245,7 @@ const Checkout: React.FC = (props: any) => {
         discount: couponDiscount,
         applyCode,
         remove: removeCoupon,
-    } = useCheckoutCoupons('product', subtotal);
+    } = useCheckoutCoupons('product', subtotal, cartItemIds);
 
     const feeQuoteReqId = useRef(0);
     const feeConfigRef = useRef<FeeQuoteConfig | null>(null);
@@ -314,9 +314,7 @@ const Checkout: React.FC = (props: any) => {
             } else if (!feeConfigRef.current) {
                 setFeeConfig(null);
                 setFeeQuoteError(
-                    response?.message ||
-                    response?.data?.message ||
-                    'Unable to load order fees. Please try again.',
+                    'We couldn’t load your bill. Please try again.',
                 );
             }
         } catch (error: any) {
@@ -324,8 +322,7 @@ const Checkout: React.FC = (props: any) => {
             if (!feeConfigRef.current) {
                 setFeeConfig(null);
                 setFeeQuoteError(
-                    error?.message ||
-                    'Unable to load order fees. Please try again.',
+                    'We couldn’t load your bill. Please try again.',
                 );
             }
         } finally {
@@ -367,6 +364,7 @@ const Checkout: React.FC = (props: any) => {
     const shippingFee = feeBreakdown.shipping;
     const codFee = feeBreakdown.cod;
     const total = feeBreakdown.total;
+    const onlineOrderIsFree = selectedMethod !== 'cod' && Number(total) <= 0;
     const isFreeShip = shippingFee === 0;
     const isLoading = isPlacing || isPaying || isVerifyingPayment;
     // Allow place when we have fees (or quote failed → local fallback). Don't block
@@ -789,7 +787,9 @@ const Checkout: React.FC = (props: any) => {
                         </View>
                     ) : null}
 
-                    {selectedMethod === 'online' && gatewayOptions.length > 0 ? (
+                    {selectedMethod === 'online' &&
+                    !onlineOrderIsFree &&
+                    gatewayOptions.length > 0 ? (
                         <View style={styles.gatewayWrap}>
                             <Text style={styles.sectionLabel}>Pay using</Text>
                             <PaymentGatewaySelector
@@ -814,6 +814,7 @@ const Checkout: React.FC = (props: any) => {
                         payable={total}
                         error={couponError}
                         checkoutScope="product"
+                        cartItemIds={cartItemIds}
                         embedded
                         onApply={applyCode}
                         onRemove={removeCoupon}
@@ -832,7 +833,7 @@ const Checkout: React.FC = (props: any) => {
                             {feesReady ? (
                                 <RupeeAmount
                                     value={total}
-                                    decimals={2}
+                                    decimals={Number(total) === 0 ? 0 : 2}
                                     style={styles.billPeekTotal}
                                     iconSize={12}
                                     iconColor={Colors.primaryColor}
@@ -853,7 +854,7 @@ const Checkout: React.FC = (props: any) => {
                                 color={Colors.primaryColor}
                             />
                             <Text style={styles.feeLoadingText}>
-                                Calculating fees
+                                Preparing your bill
                             </Text>
                         </View>
                     ) : feeQuoteError && !feesReady ? (
@@ -874,7 +875,7 @@ const Checkout: React.FC = (props: any) => {
                                 color={Colors.primaryColor}
                             />
                             <Text style={styles.feeLoadingText}>
-                                Updating fees
+                                Updating your bill
                             </Text>
                         </View>
                     ) : null}
@@ -907,17 +908,6 @@ const Checkout: React.FC = (props: any) => {
                                     decimals: 2,
                                 })}
                             />
-                            {feeBreakdown.discount > 0 ? (
-                                <SummaryRow
-                                    label={
-                                        appliedCoupon?.code
-                                            ? `Coupon (${appliedCoupon.code})`
-                                            : 'Discount'
-                                    }
-                                    value={`− ${formatRupee(feeBreakdown.discount, { decimals: 2 })}`}
-                                    success
-                                />
-                            ) : null}
                             {feeBreakdown.discount > 0 ||
                             feeBreakdown.itemsAfterDiscount !==
                                 feeBreakdown.baseAmount ? (
@@ -964,6 +954,20 @@ const Checkout: React.FC = (props: any) => {
                         </>
                     ) : null}
 
+                    {feesReady && feeBreakdown.discount > 0 ? (
+                        <SummaryRow
+                            label={
+                                appliedCoupon?.code
+                                    ? `Coupon (${appliedCoupon.code})`
+                                    : 'Coupon discount'
+                            }
+                            value={`− ${formatRupee(feeBreakdown.discount, {
+                                decimals: 2,
+                            })}`}
+                            success
+                        />
+                    ) : null}
+
                     <View
                         style={[
                             styles.totalStrip,
@@ -982,7 +986,7 @@ const Checkout: React.FC = (props: any) => {
                             {feesReady ? (
                                 <RupeeAmount
                                     value={total}
-                                    decimals={2}
+                                    decimals={Number(total) === 0 ? 0 : 2}
                                     style={styles.totalStripValue}
                                     iconSize={14}
                                     iconColor={Colors.primaryColor}
@@ -1028,7 +1032,7 @@ const Checkout: React.FC = (props: any) => {
                         {feesReady ? (
                             <RupeeAmount
                                 value={total}
-                                decimals={2}
+                                decimals={Number(total) === 0 ? 0 : 2}
                                 style={styles.stickyPrice}
                                 iconSize={16}
                                 iconColor={Colors.primaryColor}
@@ -1041,15 +1045,17 @@ const Checkout: React.FC = (props: any) => {
                         <Text style={styles.stickyHint} numberOfLines={1}>
                             {payDisabled
                                 ? feeQuoteLoading
-                                    ? 'Calculating fees…'
+                                    ? 'Preparing your total…'
                                     : feeQuoteError
-                                        ? 'Fees unavailable'
+                                        ? 'Bill unavailable'
                                         : selectedMethod === 'cod'
                                             ? 'Pay on delivery'
                                             : 'Pay now'
                                 : selectedMethod === 'cod'
                                     ? 'Pay on delivery'
-                                    : 'Pay now'}
+                                    : onlineOrderIsFree
+                                        ? 'Place order'
+                                        : 'Pay now'}
                             {' · '}
                             {itemUnits} {itemUnits === 1 ? 'item' : 'items'}
                         </Text>
@@ -1089,7 +1095,7 @@ const Checkout: React.FC = (props: any) => {
                             ) : (
                                 <>
                                     <Text style={styles.primaryBtnText}>
-                                        {selectedMethod === 'cod'
+                                        {selectedMethod === 'cod' || onlineOrderIsFree
                                             ? 'Place order'
                                             : 'Pay now'}
                                     </Text>

@@ -17,6 +17,7 @@ import TablerIcon from './TablerIcon';
 import CouponTicket from './CouponTicket';
 import {
   type Coupon,
+  couponCartBlockReason,
 } from '../utils/couponUtils';
 import { showSuccessToast } from '../config/Key';
 
@@ -31,6 +32,12 @@ type Props = {
   initialCode?: string;
   /** When set, hide the opposite Orders/Consult chip — list is already scoped */
   checkoutScope?: 'product' | 'consultation' | 'all';
+  /** Current cart or visit amount — coupons below the minimum stay visible but locked. */
+  cartAmount?: number;
+  /** Extra reasons from the validate API, keyed by coupon code. */
+  blockedReasons?: Record<string, string>;
+  /** Codes still being checked against the cart. */
+  checkingCodes?: string[];
   filter?: CouponFilterKey;
   onFilterChange?: (key: CouponFilterKey) => void;
   onApply: (code: string) => void | Promise<void>;
@@ -54,6 +61,9 @@ const CouponOffersPanel = ({
   showApplyBar = true,
   initialCode = '',
   checkoutScope,
+  cartAmount,
+  blockedReasons,
+  checkingCodes,
   filter: controlledFilter,
   onFilterChange,
   onApply,
@@ -154,6 +164,18 @@ const CouponOffersPanel = ({
     });
   }, [code, coupons, filter, checkoutScope]);
 
+  const reasonFor = (item: Coupon) => {
+    if (cartAmount != null) {
+      const local = couponCartBlockReason(item, cartAmount);
+      if (local) return local;
+    }
+    const extra = blockedReasons?.[item.code];
+    return extra || null;
+  };
+
+  const usable = filtered.filter(item => !reasonFor(item));
+  const unavailable = filtered.filter(item => Boolean(reasonFor(item)));
+
   const pasteCode = async () => {
     try {
       const text = await Clipboard.getString();
@@ -242,7 +264,7 @@ const CouponOffersPanel = ({
       </ScrollView>
 
       <Text style={styles.sectionLabel}>
-        Available coupons{filtered.length ? ` (${filtered.length})` : ''}
+        Available coupons{usable.length ? ` (${usable.length})` : ''}
       </Text>
 
       {loading ? (
@@ -256,12 +278,37 @@ const CouponOffersPanel = ({
           contentContainerStyle={[styles.list, contentContainerStyle]}
           keyboardShouldPersistTaps="handled"
         >
-          {filtered.map(item => (
+          {usable.map(item => (
             <CouponTicket
               key={item.id}
               coupon={item}
               applied={appliedCode === item.code}
-              applyLabel={applyLabel}
+              applyLabel={
+                checkingCodes?.includes(item.code) ? 'CHECKING' : applyLabel
+              }
+              disabled={checkingCodes?.includes(item.code)}
+              disabledReason={
+                checkingCodes?.includes(item.code)
+                  ? 'Checking this offer for your cart'
+                  : undefined
+              }
+              onApply={submit}
+              onCopy={copyCode}
+              notchColor={notchColor}
+            />
+          ))}
+          {unavailable.length ? (
+            <Text style={styles.sectionLabel}>
+              Not for this order ({unavailable.length})
+            </Text>
+          ) : null}
+          {unavailable.map(item => (
+            <CouponTicket
+              key={item.id}
+              coupon={item}
+              applied={false}
+              disabled
+              disabledReason={reasonFor(item) || 'This coupon can’t be used on this order'}
               onApply={submit}
               onCopy={copyCode}
               notchColor={notchColor}

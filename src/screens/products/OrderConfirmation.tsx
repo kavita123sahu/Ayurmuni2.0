@@ -28,6 +28,10 @@ import {
 import { resolveProductImageUri } from '../../utils/imageUtils';
 import { formatOrderId } from '../../utils/formatDisplayId';
 import { formatRupee } from '../../utils/currencyUtils';
+import {
+    orderPayableAmount,
+    orderPaymentStatusLabel,
+} from '../../utils/orderPayload';
 
 type DeliveryAddress = {
     id: string;
@@ -242,7 +246,14 @@ const OrderConfirmation: React.FC = (props: any) => {
 
     const shipping = Number(orderResult?.shipping_charges ?? 0);
     const codCharges = Number(orderResult?.cod_charges ?? 0);
-    const discount = Number(orderResult?.total_discount ?? 0);
+    const discount = Number(
+        orderResult?.total_discount ??
+            (orderResult as any)?.coupon_discount ??
+            (orderResult as any)?.summary?.coupon_discount ??
+            0,
+    );
+    const payable = orderPayableAmount(orderResult);
+    const paymentStatus = orderPaymentStatusLabel(orderResult);
 
     const renderItem: ListRenderItem<OrderItemType> = ({ item }) => (
         <OrderItem
@@ -342,9 +353,16 @@ const OrderConfirmation: React.FC = (props: any) => {
                         <Text style={styles.value}>
                             {orderResult?.payment_type === 'cod'
                                 ? 'Cash on Delivery'
-                                : orderResult?.payment_method ?? '—'}
+                                : orderResult?.payment_method || 'Online'}
                         </Text>
                     </View>
+
+                    {!!paymentStatus && (
+                        <View style={styles.rowBetween}>
+                            <Text style={styles.label}>Payment status</Text>
+                            <Text style={styles.value}>{paymentStatus}</Text>
+                        </View>
+                    )}
 
                     {!!address && (
                         <View style={{ marginTop: 6 }}>
@@ -408,7 +426,9 @@ const OrderConfirmation: React.FC = (props: any) => {
                     <View style={styles.rowBetween}>
                         <Text style={styles.totalLabel}>Total</Text>
                         <Text style={styles.totalValue}>
-                            {formatCurrency(orderResult?.total_amount)}
+                            {formatRupee(payable, {
+                                decimals: payable === 0 ? 0 : 2,
+                            })}
                         </Text>
                     </View>
                 </Animated.View>

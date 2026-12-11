@@ -117,13 +117,20 @@ const isRetryableJoinedError = (error: any) => {
 
 /**
  * Stop retrying joined when presence_sync says not needed / not allowed /
- * slot ended / max retry window elapsed. Without presence_sync, stop once
- * call is no longer in_progress.
+ * slot ended / max retry window elapsed. Without presence_sync, keep trying
+ * while the call is not_started or in_progress so a patient who just started
+ * the room still reports joined.
  */
 const shouldStopJoinedRetry = (status: any, appointmentId: string) => {
   const sync = status?.presence_sync;
   if (!sync) {
-    return status?.call_status !== 'in_progress';
+    const callStatus = String(status?.call_status || '').toLowerCase();
+    return (
+      callStatus === 'ended' ||
+      callStatus === 'completed' ||
+      callStatus === 'cancelled' ||
+      callStatus === 'canceled'
+    );
   }
   if (!sync.should_report_joined) return true;
   if (!sync.can_report_presence) return true;
@@ -148,6 +155,7 @@ async function postCallEvent(
   appointmentId: string,
   event: 'joined' | 'left',
   sessionId?: string,
+  patient?: CallTokenPatient | null,
 ) {
   const res = await apiClient(
     `doctors/appointments/${appointmentId}/call/events/`,
@@ -156,7 +164,12 @@ async function postCallEvent(
       body: JSON.stringify({
         event_type: event,
         session_id: sessionId ?? null,
-        metadata: { source: 'agora_sdk' },
+        metadata: {
+          source: 'agora_sdk',
+          ...(patient?.id ? { patient_id: patient.id } : {}),
+          ...(patient?.name ? { patient_name: patient.name } : {}),
+          ...(patient?.phone ? { patient_phone: patient.phone } : {}),
+        },
       }),
     },
   );
@@ -208,6 +221,7 @@ export function clearJoinedDeliveryState(appointmentId?: string | null) {
 export async function reportJoinedEvent(
   appointmentId: string,
   sessionId?: string,
+  patient?: CallTokenPatient | null,
 ) {
   if (!appointmentId) {
     return { stopped: true as const, reason: 'missing_appointment' };
@@ -257,7 +271,12 @@ export async function reportJoinedEvent(
       }
 
       try {
-        const data = await postCallEvent(appointmentId, 'joined', sessionId);
+        const data = await postCallEvent(
+          appointmentId,
+          'joined',
+          sessionId,
+          patient,
+        );
         joinedDeliveredSuccessfully.add(appointmentId);
         joinedAttemptStartByAppointment.delete(appointmentId);
         return data;
@@ -288,9 +307,10 @@ export async function reportJoinedEvent(
 export async function apiReportJoined(
   appointmentId: string,
   sessionId?: string,
+  patient?: CallTokenPatient | null,
 ) {
   try {
-    return await reportJoinedEvent(appointmentId, sessionId);
+    return await reportJoinedEvent(appointmentId, sessionId, patient);
   } catch (e) {
     console.log('[API] reportJoined failed:', e);
     return null;
@@ -327,6 +347,65 @@ export type TokenInfo = {
   appId: string;
   expiresAt: number;
 };
+
+export type CallTokenPatient = {
+  id?: string;
+  name?: string;
+  image?: string;
+  phone?: string;
+  gender?: string;
+  age?: string;
+};
+
+const firstText = (...values: unknown[]) => {
+  for (const value of values) {
+    const text = String(value ?? '').trim();
+    if (text) return text;
+  }
+  return '';
+};
+
+/** Patient identity returned with the call token, so we know who joined. */
+export function readCallTokenPatient(tokenRes: any): CallTokenPatient | null {
+  if (!tokenRes || typeof tokenRes !== 'object') return null;
+  const patient =
+    tokenRes.patient ||
+    tokenRes.patient_details ||
+    tokenRes.patient_detail ||
+    tokenRes.data?.patient ||
+    null;
+
+  const details: CallTokenPatient = {
+    id: firstText(
+      patient?.id,
+      patient?.patient_id,
+      tokenRes.patient_id,
+    ) || undefined,
+    name: firstText(
+      patient?.patient_name,
+      patient?.name,
+      patient?.full_name,
+      tokenRes.patient_name,
+    ) || undefined,
+    image: firstText(
+      patient?.profile_image,
+      patient?.image,
+      patient?.avatar,
+      tokenRes.patient_image,
+    ) || undefined,
+    phone: firstText(
+      patient?.phone,
+      patient?.mobile,
+      patient?.phone_number,
+      tokenRes.patient_phone,
+    ) || undefined,
+    gender: firstText(patient?.gender, tokenRes.patient_gender) || undefined,
+    age: firstText(patient?.age, tokenRes.patient_age) || undefined,
+  };
+
+  if (!details.id && !details.name && !details.phone) return null;
+  return details;
+}
 
 export function buildTokenInfo(tokenRes: any): TokenInfo {
   const now = Date.now();

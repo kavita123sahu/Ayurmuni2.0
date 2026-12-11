@@ -151,6 +151,7 @@ const MyCart = ({ navigation, route }: any) => {
         productName: string;
     } | null>(null);
     const qtyConfirmBusyRef = useRef(false);
+    const checkoutBusyRef = useRef(false);
     /** Baseline doctor-prescribed qty per prescribed cart line id */
     const doctorQtyByLineRef = useRef<Record<string, number>>({});
 
@@ -887,49 +888,95 @@ const MyCart = ({ navigation, route }: any) => {
         // Both tabs stay enabled even when empty — never auto-switch away.
     }, [cartCount, prescribedCount]);
 
-    const handleCheckout = () => {
-        if (selectedProducts.length === 0) {
+    const handleCheckout = async () => {
+        if (checkoutBusyRef.current || selectedProducts.length === 0) {
             return;
         }
+        checkoutBusyRef.current = true;
 
-        // Ensure only in-stock items are sent to checkout
-        const checkoutProducts = selectedProducts.filter(item => !item?._isOutOfStock);
-        if (checkoutProducts.length === 0) {
+        const ready: any[] = [];
+        const limitedNotes: string[] = [];
+        let leftOutOfStock = false;
+
+        for (const item of selectedProducts as any[]) {
+            const stock = getCartInventoryQty(item);
+            const qty = Math.max(0, Number(item.quantity) || 0);
+            const unavailable =
+                Boolean(item?._isOutOfStock) || (stock != null && stock <= 0);
+
+            if (unavailable || qty <= 0) {
+                leftOutOfStock = true;
+                continue;
+            }
+
+            if (stock != null && qty > stock) {
+                const nextQty = Math.max(1, Math.floor(stock));
+                const name = String(item.name || 'This item').trim();
+                try {
+                    await dispatch(
+                        addToCart({
+                            variantId: String(item.variant_id),
+                            quantity: nextQty,
+                            source:
+                                item.source === 'prescribed' ? 'prescribed' : 'cart',
+                            cartItemId: String(item.cart_item_id || item.id),
+                            currentQuantity: qty,
+                            prescriptionRequired: false,
+                            suppressAddedToast: true,
+                        }),
+                    ).unwrap();
+                } catch {
+                    // Keep going with the quantity that is actually available.
+                }
+                limitedNotes.push(
+                    nextQty === 1
+                        ? `${name} has only 1 left. Checkout will continue with 1.`
+                        : `${name} has only ${nextQty} left. Checkout will continue with ${nextQty}.`,
+                );
+                ready.push({ ...item, quantity: nextQty });
+                continue;
+            }
+
+            ready.push(item);
+        }
+
+        if (ready.length === 0) {
+            checkoutBusyRef.current = false;
             showSuccessToast(
-                'Out of stock. Remove it and continue with in-stock items.',
+                'These items are out of stock. Remove them to continue.',
                 'error',
             );
             return;
         }
 
-        const overStock = checkoutProducts.find((item: any) => {
-            const msg = getAddQtyBlockMessage(item, Number(item.quantity) || 0, {
-                cartLine: true,
-            });
-            return Boolean(msg);
-        });
-        if (overStock) {
-            const msg = getAddQtyBlockMessage(
-                overStock,
-                Number(overStock.quantity) || 0,
-                { cartLine: true },
-            );
+        if (limitedNotes.length === 1 && !leftOutOfStock) {
+            showSuccessToast(limitedNotes[0], 'success');
+        } else if (limitedNotes.length > 0) {
             showSuccessToast(
-                msg || 'Some items are out of stock. Please update quantities.',
-                'error',
+                'Some items have limited stock. Checkout will continue with what’s available.',
+                'success',
             );
-            return;
+        } else if (leftOutOfStock) {
+            showSuccessToast(
+                'Out-of-stock items were left out. Checkout will continue with the rest.',
+                'success',
+            );
         }
 
         const checkoutSubtotal = Math.round(
-            checkoutProducts.reduce((sum: number, item: any) => {
-                const unitPrice = resolveCartItemSellingPrice(item) || Number(item.price) || 0;
+            ready.reduce((sum: number, item: any) => {
+                const unitPrice =
+                    resolveCartItemSellingPrice(item) || Number(item.price) || 0;
                 const qty = Number(item.quantity) || 0;
                 return sum + unitPrice * qty;
             }, 0),
         );
 
-        navigateToCheckout(navigation, checkoutProducts, checkoutSubtotal);
+        try {
+            navigateToCheckout(navigation, ready, checkoutSubtotal);
+        } finally {
+            checkoutBusyRef.current = false;
+        }
     };
 
     // Tab MyCart needs space for bottom bar; stack MyCart (from product flow) does not

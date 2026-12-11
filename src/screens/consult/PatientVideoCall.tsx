@@ -31,6 +31,8 @@ const PatientVideoCallScreen: React.FC = () => {
     loadingLabel,
     isJoined,
     remoteUid,
+    doctorJoined,
+    tokenPatient,
     errorMsg,
     isMuted,
     isCameraOn,
@@ -166,7 +168,11 @@ const PatientVideoCallScreen: React.FC = () => {
               ]}
             />
             <Text style={styles.headerStatusText}>
-              {remoteAvailable ? `Connected • ${formatDuration(callSeconds)}` : loadingLabel}
+              {remoteAvailable
+                ? `Connected • ${formatDuration(callSeconds)}`
+                : isJoined && params?.role !== 'doctor' && !doctorJoined
+                  ? 'Doctor has not joined. Please wait.'
+                  : loadingLabel}
             </Text>
           </View>
         </View>
@@ -226,7 +232,9 @@ const PatientVideoCallScreen: React.FC = () => {
             <Text style={styles.loadingText}>
               {!isJoined
                 ? loadingLabel
-                : `Waiting for ${displayName} to join the consultation...`}
+                : params?.role !== 'doctor' && !doctorJoined && !remoteAvailable
+                  ? 'The doctor has not joined yet. Please wait.'
+                  : `Waiting for ${displayName} to join the consultation...`}
             </Text>
             {!errorMsg && isJoined && (
               <ActivityIndicator color="#fff" style={{ marginTop: 10 }} />
@@ -259,7 +267,9 @@ const PatientVideoCallScreen: React.FC = () => {
               </View>
             )}
             <View style={styles.nameTag}>
-              <Text style={styles.nameTagText}>You</Text>
+              <Text style={styles.nameTagText} numberOfLines={1}>
+                {tokenPatient?.name ? `You · ${tokenPatient.name}` : 'You'}
+              </Text>
             </View>
             {!showLocalBig && (
               <View style={styles.swapHintBadge}>
