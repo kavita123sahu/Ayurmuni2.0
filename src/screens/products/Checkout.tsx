@@ -835,7 +835,7 @@ const Checkout: React.FC = (props: any) => {
                             {feesReady ? (
                                 <RupeeAmount
                                     value={total}
-                                    decimals={2}
+                                    decimals={Number(total) === 0 ? 0 : 2}
                                     style={styles.billPeekTotal}
                                     iconSize={12}
                                     iconColor={Colors.primaryColor}
@@ -910,17 +910,6 @@ const Checkout: React.FC = (props: any) => {
                                     decimals: 2,
                                 })}
                             />
-                            {feeBreakdown.discount > 0 ? (
-                                <SummaryRow
-                                    label={
-                                        appliedCoupon?.code
-                                            ? `Coupon (${appliedCoupon.code})`
-                                            : 'Discount'
-                                    }
-                                    value={`− ${formatRupee(feeBreakdown.discount, { decimals: 2 })}`}
-                                    success
-                                />
-                            ) : null}
                             {feeBreakdown.discount > 0 ||
                             feeBreakdown.itemsAfterDiscount !==
                                 feeBreakdown.baseAmount ? (
@@ -967,6 +956,20 @@ const Checkout: React.FC = (props: any) => {
                         </>
                     ) : null}
 
+                    {feesReady && feeBreakdown.discount > 0 ? (
+                        <SummaryRow
+                            label={
+                                appliedCoupon?.code
+                                    ? `Coupon (${appliedCoupon.code})`
+                                    : 'Coupon discount'
+                            }
+                            value={`− ${formatRupee(feeBreakdown.discount, {
+                                decimals: 2,
+                            })}`}
+                            success
+                        />
+                    ) : null}
+
                     <View
                         style={[
                             styles.totalStrip,
@@ -985,7 +988,7 @@ const Checkout: React.FC = (props: any) => {
                             {feesReady ? (
                                 <RupeeAmount
                                     value={total}
-                                    decimals={2}
+                                    decimals={Number(total) === 0 ? 0 : 2}
                                     style={styles.totalStripValue}
                                     iconSize={14}
                                     iconColor={Colors.primaryColor}
@@ -1031,7 +1034,7 @@ const Checkout: React.FC = (props: any) => {
                         {feesReady ? (
                             <RupeeAmount
                                 value={total}
-                                decimals={2}
+                                decimals={Number(total) === 0 ? 0 : 2}
                                 style={styles.stickyPrice}
                                 iconSize={16}
                                 iconColor={Colors.primaryColor}

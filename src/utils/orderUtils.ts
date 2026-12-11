@@ -1,5 +1,6 @@
 import { resolveProductImageUri } from './imageUtils';
 import { formatOrderId } from './formatDisplayId';
+import { orderPayableAmount } from './orderPayload';
 
 export type OrderListItem = {
   id: string;
@@ -68,7 +69,7 @@ export const mapOrderToListItem = (order: any): OrderListItem => {
     title,
     status: String(order?.order_status ?? 'pending'),
     date: formatOrderDate(order?.created_at),
-    amount: String(order?.total_amount ?? '0.00'),
+    amount: String(orderPayableAmount(order)),
     image: resolveProductImageUri(firstItem),
     moreCount,
     medicineNames,

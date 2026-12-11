@@ -93,6 +93,118 @@ const isHardPaymentFailure = (msg: string): boolean =>
 export const isPaymentAlreadyVerified = (response: any): boolean =>
   getResponseMessage(response).includes('already verified');
 
+const flagIsTrue = (value: unknown) =>
+  value === true || value === 'true' || value === 1 || value === '1';
+
+const flagIsFalse = (value: unknown) =>
+  value === false || value === 'false' || value === 0 || value === '0';
+
+/** Gateway ids like `free_...` are already settled. Do not open Razorpay or Cashfree. */
+export const isFreeGatewayOrderId = (value: unknown): boolean =>
+  /^free_/i.test(String(value ?? '').trim());
+
+export const readGatewayOrderId = (source: any): string => {
+  const candidates = [
+    source?.gateway_order_id,
+    source?.order?.gateway_order_id,
+    source?.payment?.gateway_order_id,
+    source?.razorpay_order_id,
+    source?.cashfree_order_id,
+  ];
+  for (const value of candidates) {
+    const id = String(value ?? '').trim();
+    if (id) return id;
+  }
+  return '';
+};
+
+/** True when POST /order/ already confirmed the visit and no gateway should open. */
+export const isFreePrepaidOrder = (
+  orderResponse: any,
+  paymentData?: any,
+): boolean => {
+  const data = orderResponse?.data;
+  const paymentRequired =
+    paymentData?.payment_required ??
+    data?.payment_required ??
+    data?.order?.payment_required ??
+    data?.payment?.payment_required ??
+    orderResponse?.payment_required;
+  const gatewayOrderId =
+    readGatewayOrderId(paymentData) ||
+    readGatewayOrderId(data) ||
+    readGatewayOrderId(orderResponse);
+  if (isFreeGatewayOrderId(gatewayOrderId)) return true;
+  if (flagIsTrue(paymentRequired)) return false;
+  return flagIsFalse(paymentRequired);
+};
+
+/** Verify body for a free_ order. The server answers without calling the gateway. */
+export const buildFreeOrderVerifyBody = (paymentData: any): Record<string, string> => {
+  const body: Record<string, string> = {};
+  const paymentId = String(paymentData?.payment_id ?? '').trim();
+  const gatewayOrderId = readGatewayOrderId(paymentData);
+  if (paymentId) body.payment_id = paymentId;
+  if (gatewayOrderId) {
+    body.gateway_order_id = gatewayOrderId;
+    if (isFreeGatewayOrderId(gatewayOrderId)) {
+      body.gateway_payment_id = gatewayOrderId;
+    }
+  }
+  return body;
+};
+
+const firstFiniteAmount = (...values: unknown[]): number | null => {
+  for (const value of values) {
+    if (value == null || value === '') continue;
+    const amount = Number(value);
+    if (Number.isFinite(amount)) return Math.max(0, Math.round(amount * 100) / 100);
+  }
+  return null;
+};
+
+/** Amount the customer still had to pay. ₹0 stays ₹0. */
+export const orderPayableAmount = (order: any): number => {
+  const summary = order?.summary;
+  const explicit = firstFiniteAmount(
+    summary?.total_payable_amount,
+    order?.total_payable_amount,
+    order?.amount_paid,
+    order?.paid_amount,
+  );
+  if (explicit != null) return explicit;
+
+  const free =
+    flagIsFalse(order?.payment_required) ||
+    flagIsTrue(order?.confirmed) ||
+    isFreeGatewayOrderId(order?.gateway_order_id);
+  if (free) {
+    return firstFiniteAmount(order?.prepaid_amount) ?? 0;
+  }
+
+  return (
+    firstFiniteAmount(
+      order?.total_amount,
+      order?.grand_total,
+      order?.prepaid_amount,
+    ) ?? 0
+  );
+};
+
+/** Payment status shown on confirmation, details, and history. */
+export const orderPaymentStatusLabel = (order: any): string => {
+  const raw = String(order?.payment_status ?? '').trim();
+  if (/already verified|paid|success|captured|confirmed/i.test(raw)) return 'Paid';
+  if (
+    flagIsFalse(order?.payment_required) ||
+    flagIsTrue(order?.confirmed) ||
+    isFreeGatewayOrderId(order?.gateway_order_id)
+  ) {
+    return 'Paid';
+  }
+  return raw;
+};
+
 /**
  * After place/verify — treat as success if order was created,
  * even when Unicommerce / stock sync returns an error message.

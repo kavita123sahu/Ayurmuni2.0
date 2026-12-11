@@ -63,10 +63,13 @@ import {
 } from '../services/CashfreeService';
 import * as _ORDER_SERVICES from '../services/OrderService';
 import {
+  buildFreeOrderVerifyBody,
   buildPrepaidOrderPayload,
   getVerifiedOrderResult,
+  isFreePrepaidOrder,
   isPaymentAlreadyVerified,
   isPrepaidVerifyAcceptable,
+  orderPayableAmount,
   OrderCartLine,
 } from '../utils/orderPayload';
 import { formatOrderStockError } from '../utils/productStockUtils';
@@ -159,23 +162,6 @@ const pickRazorpayOrderId = (paymentData: any): string => {
     if (id) return id;
   }
   return '';
-};
-
-const flagIsTrue = (value: unknown) =>
-  value === true || value === 'true' || value === 1 || value === '1';
-const flagIsFalse = (value: unknown) =>
-  value === false || value === 'false' || value === 0 || value === '0';
-
-/** Prepaid place-order already confirmed a ₹0 order — do not open a gateway. */
-const isOrderConfirmedWithoutPayment = (orderResponse: any, paymentData: any) => {
-  const data = orderResponse?.data;
-  const paymentRequired =
-    paymentData?.payment_required ??
-    data?.payment_required ??
-    data?.order?.payment_required ??
-    orderResponse?.payment_required;
-  if (flagIsTrue(paymentRequired)) return false;
-  return flagIsFalse(paymentRequired);
 };
 
 const verifySucceeded = (response: any) =>
@@ -374,25 +360,60 @@ export const useProductOnlinePayment = () => {
           );
         };
 
-        // ₹0 prepaid order is already confirmed. Do not open Razorpay or Cashfree.
-        if (isOrderConfirmedWithoutPayment(orderResponse, paymentData)) {
+        const orderedLines = cartItems.map((item: any) => ({
+          id: item.id,
+          cart_item_id: item.id ?? item.cart_item_id,
+          variant_id: String(item.variant_id),
+          quantity: Number(item.quantity),
+          name: item.name,
+          image: item.image,
+          price: item.price,
+          source: item.source,
+        }));
+
+        // ₹0 order: verify the free_ id, then confirm. Do not open a gateway.
+        if (isFreePrepaidOrder(orderResponse, paymentData)) {
+          const verifyBody = buildFreeOrderVerifyBody(paymentData);
+          let verifyResponse: any = null;
+          if (verifyBody.payment_id || verifyBody.gateway_order_id) {
+            try {
+              verifyResponse = await _ORDER_SERVICES.verifyOrderPayment(verifyBody);
+            } catch (verifyError: any) {
+              verifyResponse =
+                verifyError?.response ?? verifyError?.data ?? verifyError;
+            }
+            if (
+              verifyResponse &&
+              !verifySucceeded(verifyResponse) &&
+              !isPaymentAlreadyVerified(verifyResponse)
+            ) {
+              showSuccessToast(
+                verifyResponse?.message || 'Payment verification failed',
+                'error',
+              );
+              return;
+            }
+          }
+          const placed =
+            getVerifiedOrderResult(verifyResponse) ??
+            getVerifiedOrderResult(orderResponse) ??
+            paymentData;
+          const payable = orderPayableAmount({
+            ...placed,
+            payment_required: false,
+            prepaid_amount: placed?.prepaid_amount ?? payableAmount,
+          });
           showSuccessToast('Order placed', 'success');
           onSuccess(
-            getVerifiedOrderResult(orderResponse) ?? {
-              ...paymentData,
-              payment_status: 'paid',
+            {
+              ...placed,
+              payment_status: placed?.payment_status || 'paid',
+              payment_required: false,
               confirmed: true,
+              total_payable_amount: payable,
+              prepaid_amount: payable,
             },
-            cartItems.map((item: any) => ({
-              id: item.id,
-              cart_item_id: item.id ?? item.cart_item_id,
-              variant_id: String(item.variant_id),
-              quantity: Number(item.quantity),
-              name: item.name,
-              image: item.image,
-              price: item.price,
-              source: item.source,
-            })),
+            orderedLines,
           );
           return;
         }

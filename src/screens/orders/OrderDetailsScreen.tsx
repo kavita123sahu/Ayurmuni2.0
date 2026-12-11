@@ -50,6 +50,10 @@ import { createDocumentPdfBytes } from '../../documents/createInvoicePdf';
 import { resolveDocumentAccess } from '../../payment/documentAccess';
 import Toast from 'react-native-toast-message';
 import { formatRupee, RUPEE_SYMBOL } from '../../utils/currencyUtils';
+import {
+  orderPayableAmount,
+  orderPaymentStatusLabel,
+} from '../../utils/orderPayload';
 import { SCREEN_THEME } from '../../constants/screenTheme';
 import {
   ReturnRequest,
@@ -1030,7 +1034,10 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
           <DetailRow label="Placed on" value={formatOrderDateTime(order?.created_at)} />
           <DetailRow label="Updated" value={formatOrderDateTime(order?.updated_at)} />
           <DetailRow label="Payment method" value={order?.payment_method ?? order?.payment_type} />
-          <DetailRow label="Payment status" value={order?.payment_status} />
+          <DetailRow
+            label="Payment status"
+            value={orderPaymentStatusLabel(order) || order?.payment_status}
+          />
           <DetailRow label="Shipping method" value={order?.shipping_method} />
         </View>
 
@@ -1150,7 +1157,11 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
           <View style={styles.summaryDivider} />
           <View style={styles.summaryRow}>
             <Text style={styles.totalLabel}>Total paid</Text>
-            <Text style={styles.totalValue}>{formatCurrency(order?.total_amount)}</Text>
+            <Text style={styles.totalValue}>
+              {formatRupee(orderPayableAmount(order), {
+                decimals: orderPayableAmount(order) === 0 ? 0 : 2,
+              })}
+            </Text>
           </View>
         </View>
       </ScrollView>
