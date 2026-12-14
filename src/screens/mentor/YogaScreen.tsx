@@ -21,6 +21,7 @@ import { matchesSearch } from '../../utils/searchUtils';
 import TablerIcon from '../../components/TablerIcon';
 import * as _YOGA_SERVICES from '../../services/YogaServices';
 import {
+  formatYogaDurationLabel,
   normalizeYogaSessionList,
   resolveYogaThumbnailUri,
   resolveYogaVideoUri,
@@ -150,7 +151,7 @@ const YogaScreen = (props: any) => {
   }, [debouncedSearch, sessions]);
 
   const renderItem = ({ item }: { item: any }) => {
-    const meta = [item.difficulty, item.duration].filter(Boolean).join(' • ');
+    const meta = [item.difficulty, formatYogaDurationLabel(item?.duration)].filter(Boolean).join(' • ');
     return (
       <TouchableOpacity
         style={styles.card}
@@ -249,7 +250,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1,
-    maxHeight: 100,
+    // maxHeight: 100,
     borderColor: '#EEF2F6',
     padding: 10,
     marginBottom: 12,

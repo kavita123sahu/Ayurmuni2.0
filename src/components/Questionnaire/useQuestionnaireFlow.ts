@@ -111,7 +111,9 @@ export const useQuestionnaireFlow = (
           item => !isAnswerEmpty(merged, item),
         ).length;
 
-        if (savedCount > 0) {
+        const unfinished =
+          savedCount > 0 && savedCount < questionSteps.length;
+        if (unfinished) {
           const resumeAt = questionSteps.findIndex(item =>
             isAnswerEmpty(merged, item),
           );
@@ -119,7 +121,7 @@ export const useQuestionnaireFlow = (
           setAnswers(merged);
           setSteps(questionSteps);
           setLoadError(result.error);
-          setStep(resumeAt === -1 ? questionSteps.length - 1 : resumeAt);
+          setStep(resumeAt === -1 ? 0 : resumeAt);
           setHasSavedProgress(true);
           setLoading(false);
           return;

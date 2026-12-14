@@ -369,7 +369,9 @@ const DoctorProfile = ({ navigation, route }: any) => {
     const shouldTruncate = aboutText.length > 160;
     const truncatedAbout = useMemo(() => {
         if (!shouldTruncate || showFullAbout) return aboutText;
-        return `${aboutText.substring(0, 150)}`;
+        const cut = aboutText.slice(0, 150);
+        const lastSpace = cut.lastIndexOf(' ');
+        return (lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trimEnd();
     }, [aboutText, shouldTruncate, showFullAbout]);
 
     const reviews = useMemo(() => {
@@ -880,7 +882,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                     onPress={() => setShowFullAbout(v => !v)}
                                     style={styles.readMore}
                                 >
-                                    {showFullAbout ? ' less' : '... more'}
+                                    {showFullAbout ? ' less' : ' ... more'}
                                 </Text>
                             ) : null}
                         </Text>

@@ -466,9 +466,11 @@ const SuggestedCard: React.FC<Props> = ({
             {title}
           </Text>
 
-          <Text style={styles.yogaSubtitle} numberOfLines={2}>
-            {short_description}
-          </Text>
+          {!!short_description && (
+            <Text style={styles.yogaSubtitle} numberOfLines={2}>
+              {short_description}
+            </Text>
+          )}
 
           <View style={styles.yogaMeta}>
             {!!difficulty && (
@@ -707,13 +709,13 @@ const styles = StyleSheet.create({
   },
 
   dietBody: {
+    height: 136,
     paddingHorizontal: 12,
     paddingTop: 10,
     paddingBottom: 12,
   },
 
   dietTitle: {
-    height: 40,
     fontSize: 13,
     lineHeight: 20,
     includeFontPadding: false,
@@ -807,13 +809,13 @@ const styles = StyleSheet.create({
   },
 
   yogaBody: {
+    height: 152,
     paddingHorizontal: 12,
     paddingTop: 10,
     paddingBottom: 12,
   },
 
   yogaTitle: {
-    height: 60,
     fontSize: 14,
     lineHeight: 20,
     includeFontPadding: false,
@@ -822,7 +824,6 @@ const styles = StyleSheet.create({
   },
 
   yogaSubtitle: {
-    height: 36,
     marginTop: 4,
     fontSize: 12,
     lineHeight: 18,
@@ -832,9 +833,10 @@ const styles = StyleSheet.create({
   },
 
   yogaMeta: {
-    marginTop: 6,
-    height: 24,
+    marginTop: 5,
     flexDirection: 'row',
+    flexShrink: 1,
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
   },
@@ -895,7 +897,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     // maxWidth: '100%',
-    flexShrink: 1,
+    // flexShrink: 1,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: '#E2E8F0',

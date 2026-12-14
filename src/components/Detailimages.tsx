@@ -74,7 +74,7 @@ const Detailimages: React.FC<Props> = ({
   const isBanner = mode === 'banner';
   const isProductFullBleed = fullBleed && !isBanner;
   const resizeMode = isBanner
-    ? 'cover'
+    ? (DynamicResize ?? 'cover')
     : (DynamicResize ?? (isProductFullBleed ? 'contain' : 'cover'));
   const allowPreview = enablePreview ?? !isBanner;
 
@@ -149,9 +149,9 @@ const Detailimages: React.FC<Props> = ({
 
       return uri
         ? {
-            uri: String(uri),
-            ...(Platform.OS === 'ios' ? { cache: 'force-cache' as const } : null),
-          }
+          uri: String(uri),
+          ...(Platform.OS === 'ios' ? { cache: 'force-cache' as const } : null),
+        }
         : null;
     },
     [],
@@ -337,9 +337,9 @@ const Detailimages: React.FC<Props> = ({
         style={
           isBanner || isProductFullBleed
             ? {
-                width: '100%',
-                ...(isProductFullBleed ? { height: finalHeight } : {}),
-              }
+              width: '100%',
+              ...(isProductFullBleed ? { height: finalHeight } : {}),
+            }
             : undefined
         }
         showsHorizontalScrollIndicator={false}
@@ -391,7 +391,7 @@ const Detailimages: React.FC<Props> = ({
             styles.indicatorContainer,
             // (isBanner || embedded) && styles.indicatorOverlay,
             isBanner && styles.indicatorBanner,
-            embedded && styles.indicatorEmbedded,
+            embedded && !isBanner && styles.indicatorEmbedded,
           ]}
         >
           {resolvedImages.map((_, index) => {
@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 8,
+    bottom: '2%',
     marginTop: 0,
   },
   indicatorEmbedded: {

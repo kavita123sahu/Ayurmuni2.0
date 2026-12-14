@@ -62,6 +62,9 @@ const CATEGORY_ICONS: Record<string, TablerIconName> = {
   'diet plan': 'salad-filled',
 };
 
+/** Care plans are not a shop shortcut. They crowded this row and wrapped. */
+const HIDDEN_HOME_CATEGORY = /\bcare\s*plans?\b|\bpackages?\b/;
+
 const SERVICE_ROUTES: Record<string, string> = {
   consult: 'ConsultScreen',
   medicine: 'MedicineScreen',
@@ -171,7 +174,11 @@ const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
   );
 
   const services = useMemo(
-    () => (Array.isArray(data) ? data.filter(Boolean) : []),
+    () =>
+      (Array.isArray(data) ? data.filter(Boolean) : []).filter(item => {
+        const name = String(item?.name || '').trim().toLowerCase();
+        return !HIDDEN_HOME_CATEGORY.test(name);
+      }),
     [data],
   );
 

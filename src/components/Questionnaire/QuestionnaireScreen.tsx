@@ -146,23 +146,28 @@ const QuestionnaireScreen = ({
     );
   }
 
+  const answeredCount = flow.steps.filter(
+    step =>
+      step.key !== 'knowPrakriti' &&
+      step.key !== 'prakritiType' &&
+      !isAnswerEmpty(flow.answers, step),
+  ).length;
+  const questionTotal = flow.questionCount || flow.steps.length || answeredCount;
+  const hasPartialProgress =
+    answeredCount > 0 && answeredCount < questionTotal;
+
   if (
     mode === 'prakriti' &&
     questReady &&
     flow.hasSavedProgress &&
+    hasPartialProgress &&
     !resumeDismissed &&
     !flow.loading
   ) {
-    const answered = flow.steps.filter(
-      step =>
-        step.key !== 'knowPrakriti' &&
-        step.key !== 'prakritiType' &&
-        !isAnswerEmpty(flow.answers, step),
-    ).length;
     return (
       <PrakritiResumeScreen
-        answered={answered}
-        total={flow.questionCount || flow.steps.length || answered}
+        answered={answeredCount}
+        total={questionTotal}
         onBack={() => safeGoBack(navigation)}
         onContinue={() => setResumeDismissed(true)}
         onStartOver={() => {

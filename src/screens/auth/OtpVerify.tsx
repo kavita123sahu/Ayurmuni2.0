@@ -142,6 +142,75 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
     }
   };
 
+  const enterApp = async (response: any) => {
+    const data = response?.data ?? {};
+    const customer =
+      data.customer && typeof data.customer === 'object' ? data.customer : {};
+    const loginFlags = { ...data, ...customer };
+    const userId = data.user_id;
+
+    await Promise.all([
+      userId != null
+        ? Utils.storeData('_USER_ID', String(userId))
+        : Promise.resolve(),
+      data.access
+        ? Utils.storeData('_TOKEN', data.access)
+        : Promise.resolve(),
+      data.refresh
+        ? Utils.storeData('_REFRESH_TOKEN', data.refresh)
+        : Promise.resolve(),
+      accountDeleted
+        ? Utils.removeData('_DELETED_ACCOUNT_HOLD')
+        : Promise.resolve(),
+    ]);
+
+    const open = (screen: 'home' | 'access') => {
+      showSuccessToast(
+        response?.message || 'OTP verified successfully',
+        'success',
+      );
+      setIsLoading(false);
+      if (screen === 'home') {
+        resetRootToHomeStack(props.navigation, 'TabStack', { screen: 'Home' });
+        return;
+      }
+      resetRootToHomeStack(props.navigation, 'AccessMode');
+    };
+
+    if (isProfileComplete(loginFlags)) {
+      await syncAccessFromProfile(loginFlags);
+      open('home');
+      void recordPolicyAcceptance();
+      void _PROFILE_SERVICES
+        .user_profile()
+        .then(async (profileRes: any) => {
+          if (!profileRes?.data) return;
+          await Utils.storeData('_USER_INFO', profileRes.data);
+          await syncAccessFromProfile({ ...loginFlags, ...profileRes.data });
+        })
+        .catch(() => undefined);
+      return;
+    }
+
+    try {
+      const profileRes: any = await Promise.all([
+        _PROFILE_SERVICES.user_profile(),
+        recordPolicyAcceptance(),
+      ]).then(([profile]) => profile);
+
+      if (profileRes?.data) {
+        await Utils.storeData('_USER_INFO', profileRes.data);
+      }
+      const merged = { ...loginFlags, ...(profileRes?.data || {}) };
+      const level = await syncAccessFromProfile(merged);
+      open(level === 'full' || isProfileComplete(merged) ? 'home' : 'access');
+    } catch {
+      await markAsGuest();
+      void recordPolicyAcceptance();
+      open('access');
+    }
+  };
+
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(20)).current;
   const shakeAnim = useRef(new Animated.Value(0)).current;
@@ -380,194 +449,23 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
           return;
         }
 
-        // ==========================================
-        // STEP 8: Store User ID
-        // ==========================================
-
-        console.log(
-          '💾 [STEP 8] Storing _USER_ID...',
-        );
-
-        await Utils.storeData(
-          '_USER_ID',
-          String(userId),
-        );
-
-        console.log(
-          '✅ [STEP 8] _USER_ID stored',
-        );
-
-        // ==========================================
-        // STEP 9: Store Access Token
-        // ==========================================
-
-        console.log(
-          '💾 [STEP 9] Storing _TOKEN...',
-        );
-
-        await Utils.storeData(
-          '_TOKEN',
-          accessToken,
-        );
-
-        console.log(
-          '✅ [STEP 9] _TOKEN stored',
-        );
-
-        // ==========================================
-        // STEP 10: Store Refresh Token
-        // ==========================================
-
-        if (refreshToken) {
-          console.log(
-            '💾 [STEP 10] Storing _REFRESH_TOKEN...',
-          );
-
-          await Utils.storeData(
-            '_REFRESH_TOKEN',
-            refreshToken,
-          );
-
-          console.log(
-            '✅ [STEP 10] _REFRESH_TOKEN stored',
-          );
-        }
-
-        console.log(
-          '✅ [STEP 10] ALL AUTH DATA STORED',
-        );
-
-        // ==========================================
-        // STEP 11–12: Welcome push only if subscribed
-        // + OneSignal.login(user_id) External ID linked.
-        // ==========================================
-
-        // ==========================================
-        // STEP 11–12: OneSignal + Welcome Push
-        // ==========================================
-
-        if (!isNotificationEnabled) {
-          console.log(
-            '🔕 [STEP 11] Notifications disabled — skipping OneSignal and welcome push',
-          );
-        } else {
-          try {
-            console.log(
-              '🔔 [STEP 11] Notifications enabled',
-            );
-
-            console.log(
-              '🚀 [STEP 12] Starting OneSignal subscription + welcome push flow',
-            );
-
-            console.log(
-              '👤 [STEP 12] User ID:',
-              String(userId),
-            );
-
-            /**
-             * Push registration must not block the verify spinner. OneSignal
-             * waits on a device token that App Review phones often never return.
-             */
-            void completeWelcomePushFlow(userId)
-              .then(welcomeResult => {
-                console.log(
-                  '🟢 [STEP 12] Welcome push flow result:',
-                  welcomeResult,
-                );
-              })
-              .catch(oneSignalError => {
-                console.log(
-                  '❌ [STEP 12] OneSignal / welcome flow ERROR:',
-                  oneSignalError,
-                );
-              });
-          } catch (oneSignalError: any) {
-            console.error(
-              '❌ [STEP 12] OneSignal / welcome flow ERROR:',
-              oneSignalError?.message ?? oneSignalError,
-            );
-
-            // Registration should continue even if welcome push fails.
-          }
-        }
-        // ==========================================
-        // STEP 13: markAsGuest
-        // ==========================================
-
-        console.log(
-          '🔵 [STEP 13] Calling markAsGuest...',
-        );
-
-        try {
-          await markAsGuest();
-
-          console.log(
-            '✅ [STEP 13] markAsGuest SUCCESS',
-          );
-        } catch (
-        guestError: any
-        ) {
-          console.error(
-            '❌ [STEP 13] markAsGuest ERROR:',
-            guestError,
-          );
-
-          console.error(
-            '❌ [STEP 13] guestError message:',
-            guestError?.message,
-          );
-
-          throw guestError;
-        }
-
-        // ==========================================
-        // STEP 14: Success Toast
-        // ==========================================
-
-        console.log(
-          '🟢 [STEP 14] Showing success toast',
-        );
-
-        showSuccessToast(
-          response?.message ||
-          'OTP verified successfully',
-          'success',
-        );
-
-        // ==========================================
-        // STEP 15: Navigation — Home if profile done, else AccessMode
-        // ==========================================
-
-        console.log(
-          '🚀 [STEP 15] Resolving post-register destination...',
-        );
-
-        try {
-          const profileRes: any =
-            await _PROFILE_SERVICES.user_profile();
-          if (profileRes?.data) {
-            await Utils.storeData('_USER_INFO', profileRes.data);
-          }
-          await recordPolicyAcceptance();
-          const level = await syncAccessFromProfile(profileRes?.data);
-          if (level === 'full' || isProfileComplete(profileRes?.data)) {
-            resetRootToHomeStack(props.navigation, 'TabStack', {
-              screen: 'Home',
+        if (isNotificationEnabled) {
+          void completeWelcomePushFlow(userId)
+            .then(welcomeResult => {
+              console.log(
+                '🟢 [STEP 12] Welcome push flow result:',
+                welcomeResult,
+              );
+            })
+            .catch(oneSignalError => {
+              console.log(
+                '❌ [STEP 12] OneSignal / welcome flow ERROR:',
+                oneSignalError,
+              );
             });
-          } else {
-            await markAsGuest();
-            resetRootToHomeStack(props.navigation, 'AccessMode');
-          }
-        } catch {
-          await recordPolicyAcceptance();
-          await markAsGuest();
-          resetRootToHomeStack(props.navigation, 'AccessMode');
         }
 
-        console.log(
-          '✅ [STEP 15] Navigation successful',
-        );
+        await enterApp(response);
       } else {
         // ==========================================
         // OTP FAILURE
@@ -683,12 +581,6 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
       );
 
       if (response?.success) {
-        showSuccessToast(
-          response.message ||
-          'OTP verified successfully',
-          'success',
-        );
-
         /**
          * 2️⃣ Get user ID returned by backend
          *
@@ -701,34 +593,6 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
           '👤 Backend User ID:',
           userId,
         );
-
-        if (!userId) {
-          console.log(
-            '⚠️ User ID missing from login response',
-          );
-        }
-
-        /**
-         * 3️⃣ Store existing authentication data
-         */
-        await Utils.storeData(
-          '_USER_ID',
-          userId,
-        );
-
-        await Utils.storeData(
-          '_TOKEN',
-          response?.data?.access,
-        );
-
-        await Utils.storeData(
-          '_REFRESH_TOKEN',
-          response?.data?.refresh,
-        );
-
-        if (accountDeleted) {
-          await Utils.removeData('_DELETED_ACCOUNT_HOLD');
-        }
 
         if (userId) {
           // Push setup can wait on an APNs token that never arrives
@@ -743,81 +607,7 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
             });
         }
 
-        /**
-         * 5️⃣ Route by profile completeness (not only nested customer_id)
-         */
-        const customerOnboard = response?.data?.customer;
-        const loginFlags = {
-          ...(typeof response?.data === 'object' ? response.data : {}),
-          ...(typeof customerOnboard === 'object' ? customerOnboard : {}),
-        };
-
-        /**
-         * 6️⃣ Profile API — completed → Home; incomplete → AccessMode
-         */
-        try {
-          const profileRes: any =
-            await _PROFILE_SERVICES.user_profile();
-
-          if (profileRes?.data) {
-            await Utils.storeData(
-              '_USER_INFO',
-              profileRes.data,
-            );
-          }
-
-          // Login checkbox already gates Terms/Privacy; sync acceptance after auth
-          await recordPolicyAcceptance();
-
-          const mergedProfile = {
-            ...loginFlags,
-            ...(profileRes?.data || {}),
-          };
-          const level =
-            await syncAccessFromProfile(mergedProfile);
-
-          if (level === 'full' || isProfileComplete(mergedProfile)) {
-            resetRootToHomeStack(
-              props.navigation,
-              'TabStack',
-              {
-                screen: 'Home',
-              },
-            );
-          } else {
-            await markAsGuest();
-            // Incomplete profile → AccessMode
-            resetRootToHomeStack(
-              props.navigation,
-              'AccessMode',
-            );
-          }
-        } catch (profileError) {
-          console.log(
-            '⚠️ Profile API error:',
-            profileError,
-          );
-
-          await recordPolicyAcceptance();
-
-          // Login payload already says profile done → Home
-          if (isProfileComplete(loginFlags)) {
-            await syncAccessFromProfile(loginFlags);
-            resetRootToHomeStack(
-              props.navigation,
-              'TabStack',
-              {
-                screen: 'Home',
-              },
-            );
-          } else {
-            await markAsGuest();
-            resetRootToHomeStack(
-              props.navigation,
-              'AccessMode',
-            );
-          }
-        }
+        await enterApp(response);
       } else {
         showSuccessToast(
           response?.message ||

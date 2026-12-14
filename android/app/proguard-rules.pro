@@ -28,6 +28,11 @@
 -keep class com.facebook.hermes.** { *; }
 -keep class com.facebook.jni.** { *; }
 
+-keep class com.facebook.appevents.** { *; }
+-keep class com.facebook.FacebookSdk { *; }
+-keep class com.facebook.internal.** { *; }
+-dontwarn com.facebook.appevents.**
+
 -keep class com.onesignal.** { *; }
 -dontwarn com.onesignal.**
 -keep class com.ayurmuniecosystem.AyurmuniNotificationServiceExtension { *; }

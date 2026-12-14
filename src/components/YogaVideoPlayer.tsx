@@ -7,9 +7,10 @@ import {
   Pressable,
   Modal,
   StatusBar,
+  Platform,
   LayoutChangeEvent,
 } from 'react-native';
-import Video, { VideoRef } from 'react-native-video';
+import Video, { SelectedTrackType, VideoRef } from 'react-native-video';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TablerIcon from './TablerIcon';
 import { Fonts } from '../common/Fonts';
@@ -43,8 +44,19 @@ const YogaVideoPlayer = ({
   const [barWidth, setBarWidth] = useState(1);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [aspectRatio, setAspectRatio] = useState(16 / 9);
+  const currentRef = useRef(0);
+  const wasFullscreenRef = useRef(false);
+  currentRef.current = current;
 
   const activeRef = fullscreen ? fullRef : inlineRef;
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    if (wasFullscreenRef.current && !fullscreen) {
+      inlineRef.current?.seek(Math.max(0, currentRef.current));
+    }
+    wasFullscreenRef.current = fullscreen;
+  }, [fullscreen]);
 
   useEffect(() => {
     if (seekTo == null || !Number.isFinite(seekTo)) return;
@@ -55,10 +67,10 @@ const YogaVideoPlayer = ({
   }, [seekTo, fullscreen, onSeekHandled, activeRef]);
 
   useEffect(() => {
-    if (!controlsVisible || paused) return;
-    const t = setTimeout(() => setControlsVisible(false), 3200);
+    if (!controlsVisible) return;
+    const t = setTimeout(() => setControlsVisible(false), 2500);
     return () => clearTimeout(t);
-  }, [controlsVisible, paused]);
+  }, [controlsVisible]);
 
   const bumpVolume = useCallback((delta: number) => {
     setMuted(false);
@@ -78,22 +90,27 @@ const YogaVideoPlayer = ({
   };
 
   const progress = duration > 0 ? Math.min(1, current / duration) : 0;
-  const showControls = controlsVisible || paused;
+  const showControls = controlsVisible;
 
   const toggleControls = () => {
     setControlsVisible(visible => !visible);
   };
 
-  const renderVideo = (isFull: boolean) => (
+  const renderVideo = (isFull: boolean) => {
+    const silenceInline =
+      Platform.OS === 'ios' && fullscreen && !isFull;
+    return (
     <Video
       ref={isFull ? fullRef : inlineRef}
       source={{ uri: videoUri as string }}
       style={styles.video}
       resizeMode="contain"
-      paused={paused}
-      muted={muted}
-      volume={volume}
+      paused={paused || silenceInline}
+      muted={muted || silenceInline}
+      volume={silenceInline ? 0 : volume}
       controls={false}
+      selectedTextTrack={{ type: SelectedTrackType.DISABLED }}
+      subtitleStyle={{ fontSize: 0, opacity: 0, paddingTop: 0, paddingBottom: 0 }}
       repeat={false}
       poster={posterUri || undefined}
       playInBackground={false}
@@ -111,17 +128,22 @@ const YogaVideoPlayer = ({
           (isFull ? fullRef : inlineRef).current?.seek(current);
         }
       }}
-      onProgress={p => setCurrent(Number(p?.currentTime) || 0)}
+      onProgress={p => {
+        if (silenceInline) return;
+        setCurrent(Number(p?.currentTime) || 0);
+      }}
       onEnd={() => {
+        if (silenceInline) return;
         setPaused(true);
         setCurrent(duration);
         setControlsVisible(true);
       }}
     />
-  );
+    );
+  };
 
   const renderStage = (isFull: boolean) => (
-    <View style={isFull ? styles.fullScreen : styles.frame}>
+    <View style={isFull ? styles.fullScreen : [styles.frame, { aspectRatio }]}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         {renderVideo(isFull)}
       </View>
@@ -138,6 +160,7 @@ const YogaVideoPlayer = ({
       <View
         style={[
           styles.overlay,
+          isFull && styles.overlayFull,
           isFull && { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 },
         ]}
         pointerEvents="box-none"
@@ -151,25 +174,16 @@ const YogaVideoPlayer = ({
             <TablerIcon name="minimize" size={18} color="#FFFFFF" />
             <Text style={styles.topBtnText}>Minimize</Text>
           </Pressable>
-        ) : (
-          <View />
-        )}
-
-        <Pressable
-          style={styles.centerPlay}
-          onPress={() => setPaused(p => !p)}
-        >
-          <View style={styles.centerPlayInner}>
-            <TablerIcon
-              name={paused ? 'play' : 'pause'}
-              size={28}
-              color="#FFFFFF"
-            />
-          </View>
-        </Pressable>
+        ) : null}
 
         <View style={styles.bottomBar}>
-          <Pressable onPress={() => setPaused(p => !p)} hitSlop={8}>
+          <Pressable
+            onPress={() => {
+              setPaused(p => !p);
+              setControlsVisible(true);
+            }}
+            hitSlop={8}
+          >
             <TablerIcon
               name={paused ? 'play' : 'pause'}
               size={18}
@@ -238,13 +252,7 @@ const YogaVideoPlayer = ({
 
   return (
     <>
-      <Pressable
-        style={[styles.frame, { aspectRatio }]}
-        onPress={() => setControlsVisible(v => !v)}
-      >
-        {renderVideo(false)}
-        {renderControls(false)}
-      </Pressable>
+      {renderStage(false)}
 
       <Modal
         visible={fullscreen}
@@ -286,10 +294,13 @@ const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 2,
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(0,0,0,0.22)',
+    justifyContent: 'flex-end',
+    backgroundColor: 'transparent',
     paddingHorizontal: 12,
     paddingVertical: 10,
+  },
+  overlayFull: {
+    justifyContent: 'space-between',
   },
   topBtn: {
     alignSelf: 'flex-start',
@@ -305,17 +316,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 12,
     fontFamily: Fonts.PoppinsMedium,
-  },
-  centerPlay: {
-    alignSelf: 'center',
-  },
-  centerPlayInner: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: 'rgba(15,23,42,0.62)',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   bottomBar: {
     flexDirection: 'row',

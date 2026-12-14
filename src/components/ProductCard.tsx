@@ -238,7 +238,15 @@ const ProductCard: React.FC<Props> = ({
             {lowStockNote || item.brand_name || item.variant_title || ' '}
           </Text>
 
-          <View style={styles.ratingRow}>
+       
+        </View>
+
+        <View style={styles.priceRow}>
+          <RupeeAmount
+            value={item?.selling_price || item?.price || 0}
+            style={styles.price}
+          /> 
+           <View style={styles.ratingRow}>
             <View style={styles.ratingIconWrap}>
               <TablerIcon
                 name="star-filled"
@@ -254,13 +262,7 @@ const ProductCard: React.FC<Props> = ({
               {item?.avg_rating || '0'}
             </Text>
           </View>
-        </View>
-
-        <View style={styles.priceRow}>
-          <RupeeAmount
-            value={item?.selling_price || item?.price || 0}
-            style={styles.price}
-          />
+            
         </View>
 
         <View style={styles.mrpRow}>
@@ -433,7 +435,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 2,
+    marginLeft: 5,
     minHeight: 14,
   },
   ratingIconWrap: {

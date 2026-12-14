@@ -82,10 +82,10 @@ const ReviewSection = ({
       ?.toUpperCase() || 'U';
 
   const ratingData = useMemo(() => {
-    const total = reviews?.length || 0;
+    const total = normalizedReviews?.length || 0;
     const counts: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
 
-    reviews?.forEach((r: any) => {
+    normalizedReviews?.forEach((r: any) => {
       const rating = Math.round(Number(r.rating));
       if (rating >= 1 && rating <= 5) {
         counts[rating] += 1;
@@ -99,11 +99,11 @@ const ReviewSection = ({
     }));
 
     return {
-      average: getAverageRating(reviews),
+      average: getAverageRating(normalizedReviews),
       totalReviews: total,
       breakdown,
     };
-  }, [reviews]);
+  }, [normalizedReviews]);
 
   const MAX_VISIBLE_IMAGES = 5;
   const allImages = useMemo(
@@ -269,7 +269,13 @@ const ReviewSection = ({
           const rating = Number(item?.rating) || 0;
           const dateLabel = formatReviewDate(item?.created_at);
           const cardKey = String(item.id || `rev-${index}`);
-          const cardCollapsed = Boolean(collapsedCards[cardKey]);
+          const reviewText = String(item?.review || '').trim();
+          const hasBody =
+            reviewText.length > 0 ||
+            (Array.isArray(item?.image_urls) && item.image_urls.length > 0) ||
+            String(item?.doctor_reply || '').trim().length > 0;
+          if (!hasBody && rating <= 0) return null;
+          const cardCollapsed = hasBody ? Boolean(collapsedCards[cardKey]) : true;
           return (
             <View
               key={cardKey}
@@ -316,27 +322,29 @@ const ReviewSection = ({
                     )}
                   </View>
                 </View>
-                <TouchableOpacity
-                  onPress={() =>
-                    setCollapsedCards(prev => ({
-                      ...prev,
-                      [cardKey]: !prev[cardKey],
-                    }))
-                  }
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  style={styles.cardCollapse}
-                >
-                  <TablerIcon
-                    name={cardCollapsed ? 'chevron-down' : 'chevron-up'}
-                    size={16}
-                    color="#64748B"
-                  />
-                </TouchableOpacity>
+                {hasBody ? (
+                  <TouchableOpacity
+                    onPress={() =>
+                      setCollapsedCards(prev => ({
+                        ...prev,
+                        [cardKey]: !prev[cardKey],
+                      }))
+                    }
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    style={styles.cardCollapse}
+                  >
+                    <TablerIcon
+                      name={cardCollapsed ? 'chevron-down' : 'chevron-up'}
+                      size={16}
+                      color="#64748B"
+                    />
+                  </TouchableOpacity>
+                ) : null}
               </View>
 
-              {!cardCollapsed && !!item?.review?.trim?.() ? (
+              {!cardCollapsed && reviewText ? (
                 <Text style={styles.reviewText} numberOfLines={3}>
-                  {item.review}
+                  {reviewText}
                 </Text>
               ) : null}
 

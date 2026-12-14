@@ -614,7 +614,8 @@ const HomePage: React.FC = (props: any) => {
               <View style={styles.bannerSection}>
                 <Detailimages
                   images={homeBannerImages}
-                  DynamicResize="cover"
+                  DynamicResize="contain"
+                  aspectRatio={2.05}
                   autoSlide
                   embedded
                   mode="banner"
@@ -645,7 +646,7 @@ const HomePage: React.FC = (props: any) => {
                   doctor
                   variant="concern"
                 />
-              </View>
+              </View> 
             )}
 
             {brandListData.length > 0 ? (
@@ -1025,7 +1026,6 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   bannerSection: {
-    // Full-bleed past list padding on iOS + Android
     width: SCREEN.width,
     marginLeft: -SCREEN_PADDING_H,
     alignSelf: 'flex-start',

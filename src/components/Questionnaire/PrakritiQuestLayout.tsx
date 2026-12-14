@@ -246,6 +246,7 @@ const JourneyTrack = memo(
     trackColor,
     label,
     detail,
+    aside,
   }: {
     level: number;
     total: number;
@@ -254,6 +255,7 @@ const JourneyTrack = memo(
     trackColor: string;
     label?: string;
     detail?: string;
+    aside?: string;
   }) => {
     const nodeCount = Math.min(Math.max(total, 1), MAX_NODES);
     const mapped =
@@ -270,9 +272,15 @@ const JourneyTrack = memo(
               {label || `LEVEL ${level} OF ${total}`}
             </Text>
           </View>
-          <View style={[styles.pctBubble, { backgroundColor: accent }]}>
-            <Text style={styles.pctText}>{Math.round(percent)}%</Text>
-          </View>
+          {aside ? (
+            <Text style={[styles.trackAside, { color: accent }]} numberOfLines={1}>
+              {aside}
+            </Text>
+          ) : (
+            <View style={[styles.pctBubble, { backgroundColor: accent }]}>
+              <Text style={styles.pctText}>{Math.round(percent)}%</Text>
+            </View>
+          )}
         </View>
         {detail ? (
           <Text style={[styles.trackDetail, { color: accent }]}>{detail}</Text>
@@ -390,6 +398,10 @@ const QuestLayoutInner = ({
   }, [answers, currentStep?.key, questionCount, steps]);
   const questLast =
     isLastStep && currentStep?.key !== 'knowPrakriti';
+  const onTimedQuestion =
+    !!currentStep &&
+    currentStep.key !== 'knowPrakriti' &&
+    currentStep.key !== 'prakritiType';
 
   const resolveImage = (item: any) => {
     if (currentStep?.key === 'knowPrakriti' && item?.value === 'Yes') {
@@ -557,11 +569,20 @@ const QuestLayoutInner = ({
           percent={isMedical ? progress : quest.percent}
           accent={accent}
           trackColor={theme.track}
-          label={isMedical ? undefined : quest.label}
+          label={
+            onTimedQuestion
+              ? quest.label
+              : isMedical
+                ? undefined
+                : quest.label
+          }
+          aside={onTimedQuestion ? quest.timeLeft : undefined}
           detail={
-            isMedical
+            onTimedQuestion
               ? undefined
-              : `${quest.answered} answered · ${quest.remaining} left`
+              : isMedical
+                ? undefined
+                : `${quest.answered} answered · ${quest.remaining} left`
           }
         />
 
@@ -878,6 +899,13 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 10,
     letterSpacing: 0.3,
+  },
+  trackAside: {
+    flexShrink: 1,
+    marginLeft: 8,
+    fontFamily: Fonts.PoppinsMedium,
+    fontSize: 11,
+    textAlign: 'right',
   },
   trackDetail: {
     fontFamily: Fonts.PoppinsMedium,
