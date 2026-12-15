@@ -118,6 +118,28 @@ const readStockField = (source: any): number | null => {
  */
 export const getCartInventoryQty = (item: any): number | null => {
   if (!item || typeof item !== 'object') return null;
+
+  const lineQty = Math.max(0, Number(item.quantity) || 0);
+  const positiveInventory = [
+    item.variant?.quantity,
+    item.variant?.stock,
+    item.stock_quantity,
+    item.variant?.stock_quantity,
+    item.inventory_quantity,
+    item.variant?.inventory_quantity,
+  ]
+    .map(toNumber)
+    .find(qty => qty != null && qty > 0);
+
+  // Stock 1 with 1 already in the cart is still a valid order line.
+  if (
+    positiveInventory != null &&
+    lineQty > 0 &&
+    lineQty <= positiveInventory
+  ) {
+    return positiveInventory;
+  }
+
   if (hasOutOfStockFlag(item)) return 0;
 
   const fromFields =
@@ -245,7 +267,7 @@ export const formatOrderStockError = (message?: string | null): string | null =>
     lower.includes('unavailable variant') ||
     lower.includes('invalid or unavailable')
   ) {
-    return 'Some items are out of stock. Please update your cart and try again.';
+    return 'Out of stock';
   }
   return null;
 };
@@ -274,6 +296,132 @@ export const rejectedCartItemIds = (
     const id = String(cartItemIds[index] || '').trim();
     if (id && !rejected.includes(id)) rejected.push(id);
   });
+  return rejected;
+};
+
+type StockCartLine = {
+  cart_item_id?: string;
+  id?: string;
+  name?: string;
+  product_name?: string;
+  title?: string;
+  variant_title?: string;
+  quantity?: number;
+  variant?: any;
+};
+
+const stockErrorText = (response: any): string =>
+  [response?.message, response?.data?.message, response?.data?.detail]
+    .map(part => String(part || '').trim())
+    .filter(Boolean)
+    .join(' ');
+
+const compactStockName = (value: string): string =>
+  value.toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+const lineStockLabel = (item: StockCartLine): string =>
+  compactStockName(
+    [
+      item.name,
+      item.product_name,
+      item.variant_title,
+      item.title,
+      item.variant?.variant_title,
+      item.variant?.title,
+      item.variant?.product_name,
+      item.variant?.name,
+      item.variant?.product?.name,
+    ]
+      .map(part => String(part || '').trim())
+      .filter(Boolean)
+      .join(' '),
+  );
+
+const quotedStockNames = (text: string): string[] => {
+  const names: string[] = [];
+  const quoted = /[''"“”]([^'"“”]+)[''"“”]/g;
+  let match: RegExpExecArray | null;
+  while ((match = quoted.exec(text))) {
+    const name = String(match[1] || '').trim();
+    if (name) names.push(name);
+  }
+  if (!names.length) {
+    const plain = text.match(
+      /insufficient stock for\s+(.+?)\s+only\s+\d+/i,
+    );
+    const plainName = String(plain?.[1] || '')
+      .replace(/[.]+$/g, '')
+      .trim();
+    if (plainName) names.push(plainName);
+  }
+  return names;
+};
+
+/**
+ * Place-order can reject a line by name instead of index:
+ * Insufficient stock for 'Product name'. Only 80 item(s) available.
+ * Those cart item ids must be left out of the next order request.
+ */
+export const cartItemsLeftOutForStock = (
+  response: any,
+  lines: Array<string | StockCartLine>,
+): string[] => {
+  const items = lines.map(line =>
+    typeof line === 'string' ? { cart_item_id: line, id: line } : line,
+  );
+  const ids = items.map(item => String(item.cart_item_id || item.id || '').trim());
+  const indexed = rejectedCartItemIds(response, ids);
+  if (indexed.length) return indexed;
+
+  const text = stockErrorText(response);
+  const lower = text.toLowerCase();
+  const isStock =
+    lower.includes('insufficient stock') ||
+    lower.includes('out of stock') ||
+    lower.includes('not available');
+  if (!isStock) return [];
+
+  const names = quotedStockNames(text);
+  const rejected: string[] = [];
+  const pushId = (item: StockCartLine) => {
+    const id = String(item.cart_item_id || item.id || '').trim();
+    if (id && !rejected.includes(id)) rejected.push(id);
+  };
+
+  const availableMatch = text.match(/only\s+(\d+)\s+item/i);
+  const available = availableMatch ? Number(availableMatch[1]) : NaN;
+  const prescribedInStock = (item: StockCartLine) => {
+    if (String((item as any).source || '') !== 'prescribed') return false;
+    const qty = Number(item.quantity) || 0;
+    if (!Number.isFinite(available)) return true;
+    return qty > 0 && qty <= available;
+  };
+
+  if (names.length) {
+    items.forEach(item => {
+      if (prescribedInStock(item)) return;
+      const label = lineStockLabel(item);
+      if (!label) return;
+      const hit = names.some(name => {
+        const needle = compactStockName(name);
+        if (needle.length < 8) return false;
+        return label.includes(needle);
+      });
+      if (hit) pushId(item);
+    });
+  }
+
+  if (rejected.length) return rejected;
+
+  // "Only 80 item(s) available" — drop the one non-prescribed line above that.
+  if (Number.isFinite(available)) {
+    const over = items.filter(
+      item =>
+        String((item as any).source || '') !== 'prescribed' &&
+        Number(item.quantity) > available,
+    );
+    if (over.length === 1) pushId(over[0]);
+  }
   return rejected;
 };
 

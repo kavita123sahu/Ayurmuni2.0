@@ -13,6 +13,9 @@ export type GetOrdersParams = {
   buy_again?: boolean;
 };
 
+/** Identical fee quotes started together share one POST. */
+const feeQuoteFlights = new Map<string, Promise<any>>();
+
 /**
  * POST /order/fee-quote/
  * Returns GST / platform / shipping configuration. Amounts are calculated in the app.
@@ -31,25 +34,24 @@ export const getOrderFeeQuote = async (payload: {
     body.cod_charges = Number(payload.cod_charges);
   }
 
-  return apiClient('order/fee-quote/', {
+  const key = JSON.stringify(body);
+  const pending = feeQuoteFlights.get(key);
+  if (pending) return pending;
+
+  const run = apiClient('order/fee-quote/', {
     method: 'POST',
     body: JSON.stringify(body),
+  }).finally(() => {
+    if (feeQuoteFlights.get(key) === run) {
+      feeQuoteFlights.delete(key);
+    }
   });
+  feeQuoteFlights.set(key, run);
+  return run;
 };
 
 export const place_order_API = async (data: Object) => {
   try {
-    console.log(
-      'PLACE_ORDER_API =>',
-      JSON.stringify(
-        {
-          payment_gateway: (data as any)?.payment_gateway,
-          payment_type: (data as any)?.payment_type,
-        },
-        null,
-        2,
-      ),
-    );
     const response = await apiClient('order/', {
       method: 'POST',
       body: JSON.stringify(data),

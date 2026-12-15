@@ -296,10 +296,12 @@ const HomeHeader = ({
                 fetchCustomerData(false);
                 dispatch(fetchCart(false));
             }
-            // Always re-read prakriti/info on focus so retake → Vata shows immediately
+            // Re-read prakriti on focus. The mount effect uses the same
+            // throttle so opening Home does not fire this request twice.
             let cancelled = false;
             (async () => {
                 if (!isPrakritiComplete) return;
+                if (!shouldRunThrottled('prakriti-info', 3_000)) return;
                 try {
                     const res: any = await _PROFILE_SERVICES.get_prakriti_info();
                     const apiName = resolvePrakritiName(
@@ -356,7 +358,9 @@ const HomeHeader = ({
                 return;
             }
 
-            // Always hit prakriti/info — this is the source of truth after retake
+            // Same throttle as Home focus so profile refresh does not
+            // start a second prakriti request. Keep the name already shown.
+            if (!shouldRunThrottled('prakriti-info', 3_000)) return;
             let apiName = '';
             try {
                 const res: any = await _PROFILE_SERVICES.get_prakriti_info();

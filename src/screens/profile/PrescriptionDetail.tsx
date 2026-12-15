@@ -383,7 +383,13 @@ const PrescriptionDetail = (props: any) => {
 
   const openDietPlan = useCallback(
     (diet: any) => {
-      const planId = diet?.diet_plan_id || diet?.id || diet?.plan_id || null;
+      const planId =
+        diet?.diet_plan_id ||
+        diet?.diet_plan?.id ||
+        diet?.plan?.id ||
+        diet?.plan_id ||
+        diet?.id ||
+        null;
       if (!planId) {
         showSuccessToast('Diet plan unavailable', 'error');
         return;

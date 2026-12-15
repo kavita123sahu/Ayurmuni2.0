@@ -275,6 +275,8 @@ type Options = {
   listType?: 'all' | null;
   /** Server-side list filters (search / prakriti / paid / sort / …) */
   listFilters?: DietListFilters;
+  /** Prescription (or other) diet used when it is missing from the catalog list. */
+  fallbackPlan?: any;
 };
 
 const normalizeListFilters = (filters?: DietListFilters): DietListFilters => {
@@ -338,7 +340,9 @@ const filtersKey = (filters?: DietListFilters) =>
 
 export const useDietPlans = (options: Options = {}) => {
   /** Default: suggested (no type). Pass listType: 'all' for View all catalog. */
-  const { initialPlanId = null, listType = null, listFilters } = options;
+  const { initialPlanId = null, listType = null, listFilters, fallbackPlan } = options;
+  const fallbackPlanRef = useRef<any>(fallbackPlan ?? null);
+  fallbackPlanRef.current = fallbackPlan ?? null;
   const normalizedFilters = useMemo(
     () => normalizeListFilters(listFilters),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -761,21 +765,42 @@ export const useDietPlans = (options: Options = {}) => {
           catalogPlanId = String(listSummary.id);
         }
 
-        const detailRes = await _PATIENT.getDietPlans({ id: catalogPlanId });
+        let detailRes = await _PATIENT.getDietPlans({ id: catalogPlanId });
         if (requestId !== detailRequestIdRef.current) return null;
 
         let detail = extractDietPlanDetail(detailRes);
+
+        // Not in the suggested list — still load it from the full catalog.
+        if (!detail || detailRes?.success === false) {
+          const allRes = await _PATIENT.getDietPlans({
+            id: catalogPlanId,
+            type: 'all',
+          });
+          if (requestId !== detailRequestIdRef.current) return null;
+          const fromAll = extractDietPlanDetail(allRes);
+          if (fromAll && allRes?.success !== false) {
+            detailRes = allRes;
+            detail = fromAll;
+          }
+        }
 
         if (!detail || detailRes?.success === false) {
           console.log('DIET_DETAIL_FAILED =>', detailRes);
           if (listSummary) {
             detail = { ...listSummary };
           } else {
-            showSuccessToast(
-              extractDietApiError(detailRes, 'Diet plan not found.'),
-              'error',
-            );
-            detail = mapDietPlanSummary({ id: catalogPlanId });
+            const fallback = fallbackPlanRef.current;
+            detail = mapDietPlanSummary({
+              ...(fallback || {}),
+              id: catalogPlanId,
+              diet_plan_id:
+                fallback?.diet_plan_id || fallback?.id || catalogPlanId,
+              name:
+                fallback?.name ||
+                fallback?.title ||
+                fallback?.plan_name ||
+                'Diet Plan',
+            });
           }
         } else {
           // Detail API is source of truth for assignment status.

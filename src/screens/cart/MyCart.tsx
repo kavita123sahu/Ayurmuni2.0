@@ -122,11 +122,17 @@ const previewItemsFor = (group: { meta: any; items: any[] }) => {
 };
 
 const markCartProductStock = (product: any, sourceItem: any) => {
-    const outOfStock =
-        isCartLineOutOfStock(sourceItem) ||
-        isCartLineOutOfStock(product) ||
-        (getCartInventoryQty(sourceItem) != null &&
-            Number(getCartInventoryQty(sourceItem)) <= 0);
+    const stock = getCartInventoryQty(sourceItem);
+    const lineQty = Math.max(
+        0,
+        Number(sourceItem?.quantity ?? product?.quantity) || 0,
+    );
+    const covered = stock != null && stock > 0 && lineQty <= stock;
+    const outOfStock = covered
+        ? false
+        : isCartLineOutOfStock(sourceItem) ||
+          isCartLineOutOfStock(product) ||
+          (stock != null && stock <= 0);
     return {
         ...product,
         _isOutOfStock: outOfStock,
@@ -726,26 +732,30 @@ const MyCart = ({ navigation, route }: any) => {
                 .filter(Boolean),
         [selectedProducts],
     );
+    const cartItemIdsKey = cartItemIds.join(',');
+    const subtotalRef = useRef(subtotal);
+    subtotalRef.current = subtotal;
 
     const [feeConfig, setFeeConfig] = useState<FeeQuoteConfig | null>(null);
     const [feeQuoteLoading, setFeeQuoteLoading] = useState(false);
 
     useEffect(() => {
-        if (!cartItemIds.length) {
+        if (!cartItemIdsKey) {
             setFeeConfig(null);
             setFeeQuoteLoading(false);
             return;
         }
+        const ids = cartItemIdsKey.split(',');
         let active = true;
         setFeeQuoteLoading(true);
         (async () => {
             try {
                 const response = await getOrderFeeQuote({
-                    cart_item_ids: cartItemIds,
+                    cart_item_ids: ids,
                 });
                 if (!active) return;
                 if (response?.success === false) {
-                    const rejected = rejectedCartItemIds(response, cartItemIds);
+                    const rejected = rejectedCartItemIds(response, ids);
                     if (rejected.length) {
                         setSelectedItems(prev =>
                             prev.filter(id => !rejected.includes(String(id))),
@@ -755,11 +765,12 @@ const MyCart = ({ navigation, route }: any) => {
                     return;
                 }
                 const quoteData = response?.data ?? response;
+                const amount = subtotalRef.current;
                 setFeeConfig(
-                    parseFeeQuoteConfig(quoteData, subtotal, {
+                    parseFeeQuoteConfig(quoteData, amount, {
                         ignoreConsultationFee: true,
                     }) ??
-                    parseFeeQuoteConfig(response, subtotal, {
+                    parseFeeQuoteConfig(response, amount, {
                         ignoreConsultationFee: true,
                     }),
                 );
@@ -772,7 +783,7 @@ const MyCart = ({ navigation, route }: any) => {
         return () => {
             active = false;
         };
-    }, [cartItemIds, subtotal]);
+    }, [cartItemIdsKey, subtotal]);
 
     const feeBreakdown = useMemo(
         () =>
@@ -782,8 +793,6 @@ const MyCart = ({ navigation, route }: any) => {
             }),
         [feeConfig, subtotal],
     );
-    console.log("feeBreakdownfeeBreakdownfeeBreakdown", feeBreakdown, subtotal, feeConfig);
-
     const total = feeConfig ? feeBreakdown.total : subtotal;
 
     const cartSection = sections.find(item => item.type === 'cart');
@@ -969,7 +978,7 @@ const MyCart = ({ navigation, route }: any) => {
         checkoutBusyRef.current = true;
 
         const ready: any[] = [];
-        const limitedNotes: string[] = [];
+        const needLessQty: string[] = [];
         let leftOutOfStock = false;
 
         for (const item of selectedProducts as any[]) {
@@ -984,35 +993,13 @@ const MyCart = ({ navigation, route }: any) => {
             }
 
             if (stock != null && qty > stock) {
-                const nextQty = Math.max(1, Math.floor(stock));
                 const name = String(item.name || 'This item').trim();
-                try {
-                    await dispatch(
-                        addToCart({
-                            variantId: String(item.variant_id),
-                            quantity: nextQty,
-                            source:
-                                item.source === 'prescribed' ? 'prescribed' : 'cart',
-                            cartItemId: String(item.cart_item_id || item.id),
-                            currentQuantity: qty,
-                            prescriptionRequired: false,
-                            suppressAddedToast: true,
-                        }),
-                    ).unwrap();
-                } catch {
-                    // Keep going with the quantity that is actually available.
-                }
-                limitedNotes.push(
-                    nextQty === 1
-                        ? `${name} has only 1 left. Checkout will continue with 1.`
-                        : `${name} has only ${nextQty} left. Checkout will continue with ${nextQty}.`,
+                const left = Math.floor(stock);
+                needLessQty.push(
+                    left === 1
+                        ? `${name} has only 1 in stock. Decrease quantity from ${qty}.`
+                        : `${name} has only ${left} in stock. Decrease quantity from ${qty}.`,
                 );
-                ready.push({
-                    ...item,
-                    quantity: nextQty,
-                    available_quantity: nextQty,
-                    _isOutOfStock: false,
-                });
                 continue;
             }
 
@@ -1021,6 +1008,12 @@ const MyCart = ({ navigation, route }: any) => {
                 available_quantity: stock,
                 _isOutOfStock: false,
             });
+        }
+
+        if (needLessQty.length) {
+            checkoutBusyRef.current = false;
+            showSuccessToast(needLessQty.join(' '), 'error');
+            return;
         }
 
         if (ready.length === 0) {
@@ -1032,14 +1025,7 @@ const MyCart = ({ navigation, route }: any) => {
             return;
         }
 
-        if (limitedNotes.length === 1 && !leftOutOfStock) {
-            showSuccessToast(limitedNotes[0], 'success');
-        } else if (limitedNotes.length > 0) {
-            showSuccessToast(
-                'Some items have limited stock. Checkout will continue with what’s available.',
-                'success',
-            );
-        } else if (leftOutOfStock) {
+        if (leftOutOfStock) {
             showSuccessToast(
                 'Out-of-stock items were left out. Checkout will continue with the rest.',
                 'success',

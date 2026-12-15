@@ -1834,3 +1834,75 @@ export const OrderHistorySkeleton = ({ count = 6 }: { count?: number }) => (
     ))}
   </View>
 );
+
+/** Home hero while banners are still loading. Matches the full-bleed banner. */
+export const HomeBannerSkeleton = () => {
+  const bannerWidth = width;
+  const bannerHeight = Math.round(bannerWidth / 2.05);
+  return (
+    <SkeletonPlaceholder borderRadius={0} speed={1200}>
+      <SkeletonPlaceholder.Item
+        width={bannerWidth}
+        height={bannerHeight}
+      />
+    </SkeletonPlaceholder>
+  );
+};
+
+/** Home health-concern row while categories are still loading. */
+export const HealthConcernSkeleton = () => {
+  const tile = Math.min(96, Math.round(width / 5));
+  const circle = Math.round(tile * 0.78);
+  return (
+    <View>
+      <SkeletonPlaceholder borderRadius={8} speed={1200}>
+        <SkeletonPlaceholder.Item
+          width={148}
+          height={16}
+          borderRadius={6}
+          marginBottom={14}
+        />
+      </SkeletonPlaceholder>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {Array.from({ length: 5 }).map((_, index) => (
+          <SkeletonPlaceholder key={`concern-skeleton-${index}`} borderRadius={circle / 2} speed={1200}>
+            <SkeletonPlaceholder.Item alignItems="center" width={tile}>
+              <SkeletonPlaceholder.Item
+                width={circle}
+                height={circle}
+                borderRadius={circle / 2}
+              />
+              <SkeletonPlaceholder.Item
+                width={tile - 10}
+                height={10}
+                borderRadius={4}
+                marginTop={8}
+              />
+            </SkeletonPlaceholder.Item>
+          </SkeletonPlaceholder>
+        ))}
+      </View>
+    </View>
+  );
+};
+
+/** Home trusted-brand row while brand logos are still loading. */
+export const TrustedBrandSkeleton = () => (
+  <View>
+    <SkeletonPlaceholder borderRadius={8} speed={1200}>
+      <SkeletonPlaceholder.Item
+        width={140}
+        height={16}
+        borderRadius={6}
+        marginBottom={14}
+      />
+    </SkeletonPlaceholder>
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      {Array.from({ length: 4 }).map((_, index) => (
+        <SkeletonPlaceholder key={`brand-skeleton-${index}`} borderRadius={16} speed={1200}>
+          <SkeletonPlaceholder.Item width={90} height={90} borderRadius={16} />
+        </SkeletonPlaceholder>
+      ))}
+    </View>
+  </View>
+);

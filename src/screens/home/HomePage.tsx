@@ -90,7 +90,7 @@ import {
 } from '../../constants/layout';
 import { useHomeData } from '../../hooks/UseHomeData';
 import { sortDoctorsByAvailability } from '../../utils/doctorUtils';
-import { HomeCategorySkeleton, HorizontalAppointmentSkeleton, TopDoctorsCardSkeleton, TopSellingListSkeleton } from '../../simmerScreen/ShimmerHook';
+import { HealthConcernSkeleton, HomeBannerSkeleton, HomeCategorySkeleton, HorizontalAppointmentSkeleton, TopDoctorsCardSkeleton, TopSellingListSkeleton, TrustedBrandSkeleton } from '../../simmerScreen/ShimmerHook';
 import HomeJoinAppointmentsSection from '../../components/HomeJoinAppointmentsSection';
 import CategoryList from '../../components/CategoryList';
 import { useUpcomingAppointmentsPreview } from '../../hooks/useConsultData';
@@ -203,11 +203,12 @@ const HomePage: React.FC = (props: any) => {
 
   const {
     categories: healthConcerns,
+    loading: healthConcernsLoading,
     refresh: refreshHealthConcerns,
   } = useHealthConcernCategories(medicineCategoryId);
   const safeHealthConcerns = Array.isArray(healthConcerns) ? healthConcerns : [];
 
-  const { brands, refresh: refreshBrands } = useBrands();
+  const { brands, loading: brandsLoading, refresh: refreshBrands } = useBrands();
   const brandListData = useMemo(
     () =>
       (Array.isArray(brands) ? brands : []).map((brand: any) => {
@@ -610,7 +611,7 @@ const HomePage: React.FC = (props: any) => {
         removeClippedSubviews={false}
         renderItem={() => (
           <View style={styles.sections}>
-            {homeBannerImages.length > 0 && (
+            {homeBannerImages.length > 0 ? (
               <View style={styles.bannerSection}>
                 <Detailimages
                   images={homeBannerImages}
@@ -622,7 +623,17 @@ const HomePage: React.FC = (props: any) => {
                   enablePreview={false}
                 />
               </View>
-            )}
+            ) : bannersLoading ? (
+              <View style={styles.bannerSection}>
+                <HomeBannerSkeleton />
+              </View>
+            ) : null}
+
+            {healthConcernsLoading && safeHealthConcerns.length === 0 ? (
+              <View style={styles.homeSection}>
+                <HealthConcernSkeleton />
+              </View>
+            ) : null}
 
             {safeHealthConcerns.length > 0 && (
               <View style={styles.homeSection}>
@@ -648,6 +659,12 @@ const HomePage: React.FC = (props: any) => {
                 />
               </View> 
             )}
+
+            {brandsLoading && brandListData.length === 0 ? (
+              <View style={styles.homeSection}>
+                <TrustedBrandSkeleton />
+              </View>
+            ) : null}
 
             {brandListData.length > 0 ? (
               <View style={styles.homeSection}>

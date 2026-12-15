@@ -62,6 +62,13 @@ const MyProductCard = ({
         Boolean(item?._isOutOfStock) || (stockQty != null && stockQty <= 0);
     const increaseBlocked =
         !isOutOfStock && stockQty != null && qty >= stockQty;
+    const overStockNote =
+        !isOutOfStock &&
+            stockQty != null &&
+            stockQty > 0 &&
+            qty > stockQty
+            ? `Only ${Math.floor(stockQty)} in stock. Decrease quantity.`
+            : '';
     const lowStockNote =
         !isOutOfStock &&
             stockQty != null &&
@@ -135,7 +142,11 @@ const MyProductCard = ({
                     </Text>
 
                     <View style={styles.metaRow}>
-                        {lowStockNote ? (
+                        {overStockNote ? (
+                            <Text numberOfLines={2} style={styles.overStockHint}>
+                                {overStockNote}
+                            </Text>
+                        ) : lowStockNote ? (
                             <Text numberOfLines={1} style={styles.stockNote}>
                                 {lowStockNote}
                             </Text>
@@ -396,6 +407,13 @@ const styles = StyleSheet.create({
         flexShrink: 1,
         fontSize: 10,
         color: '#047857',
+        fontFamily: Fonts.PoppinsMedium,
+    },
+    overStockHint: {
+        marginTop: 4,
+        fontSize: 11,
+        lineHeight: 15,
+        color: '#B45309',
         fontFamily: Fonts.PoppinsMedium,
     },
     prescribedHint: {

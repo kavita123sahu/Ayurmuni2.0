@@ -371,7 +371,12 @@ const DietPlanDetailScreen = (props: any) => {
     hasMore,
     loadMore,
     resolveActiveAssignment,
-  } = useDietPlans({ initialPlanId, listType, listFilters });
+  } = useDietPlans({
+    initialPlanId,
+    listType,
+    listFilters,
+    fallbackPlan: routeItem,
+  });
 
   const [switchModalVisible, setSwitchModalVisible] = useState(false);
   const [congratsVisible, setCongratsVisible] = useState(false);

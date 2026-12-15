@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo } from 'react';
+import React, { memo, useMemo } from 'react';
 import {
   View,
   Text,
@@ -130,17 +130,6 @@ const RenderAppoint = ({
   );
   const canJoin = useJoinWindow(item);
   const showJoinCall = canJoin;
-  useEffect(() => {
-    if (canJoin) {
-      console.log('APPOINTMENT_JOIN_VISIBLE =>', {
-        id: item?.appointment_id,
-        date: item?.date,
-        time: item?.time,
-        status: item?.status,
-        call: item?.call_status,
-      });
-    }
-  }, [canJoin, item]);
   const showActionRow =
     withinModifyWindow || showViewPrescription || showJoinCall;
 

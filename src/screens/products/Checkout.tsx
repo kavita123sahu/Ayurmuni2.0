@@ -25,7 +25,7 @@ import { showSuccessToast } from '../../config/Key';
 import { resolveImageUri, resolveProductImageUri } from '../../utils/imageUtils';
 import { resolveCartItemImage } from '../../common/DataInterface';
 import { isOrderVerifySuccessful } from '../../utils/orderPayload';
-import { formatOrderStockError, rejectedCartItemIds } from '../../utils/productStockUtils';
+import { cartItemsLeftOutForStock, formatOrderStockError } from '../../utils/productStockUtils';
 import {
     isCodAvailableForItems,
     resolvePayOnDelivery,
@@ -191,9 +191,17 @@ const Checkout: React.FC = (props: any) => {
                 .filter((item: any) => {
                     const lineId = String(item.cart_item_id || item.id || '').trim();
                     if (lineId && excludedIds.includes(lineId)) return false;
+                    // Doctor-prescribed lines stay in checkout when they are in stock.
+                    if (String(item?.source || '') === 'prescribed') return true;
                     if (item?._isOutOfStock) return false;
                     const stock = item?.available_quantity;
-                    if (stock != null && stock !== '' && Number(stock) <= 0) {
+                    const lineQty = Math.max(0, Number(item?.quantity) || 0);
+                    if (
+                        stock != null &&
+                        stock !== '' &&
+                        Number(stock) <= 0 &&
+                        !(lineQty > 0 && Number(stock) >= lineQty)
+                    ) {
                         return false;
                     }
                     return true;
@@ -209,6 +217,12 @@ const Checkout: React.FC = (props: any) => {
                     quantity: item.quantity,
                     price: item.price,
                     name: item.name,
+                    product_name:
+                        item.product_name ||
+                        item.variant?.product_name ||
+                        item.variant?.product?.name,
+                    title: item.variant?.title || item.title,
+                    variant_title: item.variant?.variant_title,
                     image:
                         resolveImageUri(item.image) ||
                         resolveCartItemImage(item) ||
@@ -223,14 +237,13 @@ const Checkout: React.FC = (props: any) => {
     );
 
     const dropUnavailableItems = useCallback(
-        (response: any, ids: string[]) => {
-            const rejected = rejectedCartItemIds(response, ids);
+        (response: any, ids: any[], quiet = false) => {
+            const rejected = cartItemsLeftOutForStock(response, ids);
             if (!rejected.length) return false;
             setExcludedIds(prev => [...new Set([...prev, ...rejected])]);
-            showSuccessToast(
-                'Out-of-stock products were left out. Your order continues with the available items.',
-                'error',
-            );
+            if (!quiet) {
+                showSuccessToast('Out of stock', 'error');
+            }
             return true;
         },
         [],
@@ -318,7 +331,7 @@ const Checkout: React.FC = (props: any) => {
             });
             if (reqId !== feeQuoteReqId.current) return;
 
-            if (dropUnavailableItems(response, cartItemIds)) {
+            if (dropUnavailableItems(response, cartItems)) {
                 setFeeQuoteLoading(false);
                 return;
             }
@@ -334,7 +347,7 @@ const Checkout: React.FC = (props: any) => {
                     cart_item_ids: cartItemIds,
                 });
                 if (reqId !== feeQuoteReqId.current) return;
-                if (dropUnavailableItems(baseResponse, cartItemIds)) {
+                if (dropUnavailableItems(baseResponse, cartItems)) {
                     return;
                 }
                 if (baseResponse?.success !== false) {
@@ -365,7 +378,7 @@ const Checkout: React.FC = (props: any) => {
                 setFeeQuoteLoading(false);
             }
         }
-    }, [cartItemIdsKey, cartItemIds, appliedCoupon?.code, parseQuoteResponse, dropUnavailableItems]);
+    }, [cartItemIdsKey, cartItemIds, cartItems, appliedCoupon?.code, parseQuoteResponse, dropUnavailableItems]);
 
     // Debounce coupon-driven fee refetches; fetch immediately on first cart load
     useEffect(() => {
@@ -409,14 +422,7 @@ const Checkout: React.FC = (props: any) => {
     const payDisabled =
         isLoading || (feeQuoteLoading && !feeConfig);
 
-    const itemUnits = useMemo(
-        () =>
-            cartItems.reduce(
-                (sum: number, item: any) => sum + (Number(item.quantity) || 0),
-                0,
-            ),
-        [cartItems],
-    );
+    const itemCount = cartItems.length;
 
     const addressLine = useMemo(() => {
         if (!defaultAddress) return '';
@@ -492,9 +498,51 @@ const Checkout: React.FC = (props: any) => {
             return;
         }
 
-        if (
-            dropUnavailableItems(result, cartItems.map((item: any) => item.cart_item_id))
-        ) {
+        const rejectedIds = cartItemsLeftOutForStock(result, cartItems);
+        if (rejectedIds.length) {
+            const kept = cartItems.filter(
+                (item: any) =>
+                    !rejectedIds.includes(String(item.cart_item_id || item.id || '')),
+            );
+            dropUnavailableItems(result, cartItems, true);
+            // showSuccessToast('Out of stock', 'error');
+            if (!kept.length) {
+                return;
+            }
+            const removedValue = cartItems
+                .filter((item: any) =>
+                    rejectedIds.includes(String(item.cart_item_id || item.id || '')),
+                )
+                .reduce(
+                    (sum: number, item: any) =>
+                        sum + Number(item.price || 0) * Number(item.quantity || 0),
+                    0,
+                );
+            const retry = await placeOrder(kept, {
+                delivery_address_id: defaultAddress.id,
+                shipping_charges: shippingFee,
+                cod_charges: codFee,
+                payment_type: 'cod',
+                payment_method: 'cash',
+                shipping_method: deliveryMethod === 'express' ? 'EXPRESS' : 'STD',
+                prepaid_amount: Math.max(0, Math.round(Number(total) - removedValue)),
+                coupon_code: appliedCoupon?.code,
+            });
+            if (isOrderVerifySuccessful(retry)) {
+                props.navigation.replace('OrderConfirmation', {
+                    orderResult: retry?.data?.order ?? retry?.data,
+                    orderedCartItems: kept.map((item: any) => ({
+                        id: item.cart_item_id || item.id,
+                        cart_item_id: item.cart_item_id || item.id,
+                        variant_id: String(item.variant_id),
+                        quantity: Number(item.quantity),
+                        name: item.name,
+                        image: item.image,
+                        price: item.price,
+                        source: item.source,
+                    })),
+                });
+            }
             return;
         }
 
@@ -540,10 +588,7 @@ const Checkout: React.FC = (props: any) => {
                 removeCoupon();
             },
             onUnavailableItems: response => {
-                dropUnavailableItems(
-                    response,
-                    cartItems.map((item: any) => String(item.cart_item_id || item.id || '')),
-                );
+                dropUnavailableItems(response, cartItems, true);
             },
             onSuccess: (orderResult, orderedCartItems) => {
                 props.navigation.replace('OrderConfirmation', {
@@ -706,8 +751,8 @@ const Checkout: React.FC = (props: any) => {
                 <View style={styles.card}>
                     <View style={[styles.cardHeader, styles.cardHeaderTight]}>
                         <Text style={styles.cardTitle}>
-                            {itemUnits}{' '}
-                            {itemUnits === 1 ? 'item' : 'items'} in order
+                            {itemCount}{' '}
+                            {itemCount === 1 ? 'item' : 'items'} in order
                         </Text>
                     </View>
 
@@ -1127,7 +1172,7 @@ const Checkout: React.FC = (props: any) => {
                                         ? 'Place order'
                                         : 'Pay now'}
                             {' · '}
-                            {itemUnits} {itemUnits === 1 ? 'item' : 'items'}
+                            {itemCount} {itemCount === 1 ? 'item' : 'items'}
                         </Text>
                     </View>
 

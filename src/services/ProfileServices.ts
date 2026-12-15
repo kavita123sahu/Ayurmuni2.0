@@ -1,13 +1,22 @@
 
 import { apiClient } from "./APIconfig";
 
+let profileFlight: Promise<any> | null = null;
+let profileReuse: { at: number; value: any } | null = null;
+const PROFILE_REUSE_MS = 2_000;
+
+const clearProfileReuse = () => {
+    profileReuse = null;
+};
+
 export const update_Profile = async (data: any) => {
     try {
+        clearProfileReuse();
         const response = await apiClient('customers/profile/', {
             method: 'PUT',
             body: JSON.stringify(data)
         });
-        console.log("response", response);
+        clearProfileReuse();
         return response;
     } catch (error) {
         throw error;
@@ -15,15 +24,25 @@ export const update_Profile = async (data: any) => {
 }
 
 export const user_profile = async () => {
-    try {
-        const response = await apiClient('customers/profile/', {
-            method: 'GET',
-        });
-        console.log("responseuserporfileee", response);
-        return response;
-    } catch (error) {
-        throw error;
+    const now = Date.now();
+    if (profileReuse && now - profileReuse.at < PROFILE_REUSE_MS) {
+        return profileReuse.value;
     }
+    if (profileFlight) return profileFlight;
+
+    profileFlight = (async () => {
+        try {
+            const response = await apiClient('customers/profile/', {
+                method: 'GET',
+            });
+            profileReuse = { at: Date.now(), value: response };
+            return response;
+        } finally {
+            profileFlight = null;
+        }
+    })();
+
+    return profileFlight;
 };
 
 export const deleteAccount = async () => {
@@ -334,7 +353,6 @@ export const get_prakriti_info = async () => {
         const response = await apiClient(`customers/prakriti/info/`, {
             method: 'GET',
         });
-        console.log("get_prakriti_info", response);
         return response;
     } catch (error) {
         throw error;

@@ -156,7 +156,7 @@ const toastStyles = StyleSheet.create({
 // });
 
 Sentry.init({
-  dsn: 'https://9001d42ecc147294f70d0b65 cfefbde5@o4512179016237056.ingest.us.sentry.io/4512179028295680',
+  dsn: 'https://9001d42ecc147294f70d0b65cfefbde5@o4512179016237056.ingest.us.sentry.io/4512179028295680',
 });
 
 const App = () => {
