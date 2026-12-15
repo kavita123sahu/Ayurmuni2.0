@@ -185,9 +185,9 @@ const DoctorAvatar = ({
     fill
       ? styles.fill
       : {
-          width: size,
-          height: size,
-        },
+        width: size,
+        height: size,
+      },
     { borderRadius: radius },
     style,
   ];

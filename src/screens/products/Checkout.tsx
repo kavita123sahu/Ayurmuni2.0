@@ -207,32 +207,32 @@ const Checkout: React.FC = (props: any) => {
                     return true;
                 })
                 .map((item: any) => {
-                const lineId = String(
-                    item.cart_item_id || item.id || '',
-                ).trim();
-                return {
-                    id: lineId,
-                    cart_item_id: lineId,
-                    variant_id: item.variant_id,
-                    quantity: item.quantity,
-                    price: item.price,
-                    name: item.name,
-                    product_name:
-                        item.product_name ||
-                        item.variant?.product_name ||
-                        item.variant?.product?.name,
-                    title: item.variant?.title || item.title,
-                    variant_title: item.variant?.variant_title,
-                    image:
-                        resolveImageUri(item.image) ||
-                        resolveCartItemImage(item) ||
-                        resolveProductImageUri(item),
-                    discount: item.discount ?? 0,
-                    source: item.source,
-                    gift_wrap: Boolean(item.gift_wrap),
-                    pay_on_delivery: resolvePayOnDelivery(item),
-                };
-            }),
+                    const lineId = String(
+                        item.cart_item_id || item.id || '',
+                    ).trim();
+                    return {
+                        id: lineId,
+                        cart_item_id: lineId,
+                        variant_id: item.variant_id,
+                        quantity: item.quantity,
+                        price: item.price,
+                        name: item.name,
+                        product_name:
+                            item.product_name ||
+                            item.variant?.product_name ||
+                            item.variant?.product?.name,
+                        title: item.variant?.title || item.title,
+                        variant_title: item.variant?.variant_title,
+                        image:
+                            resolveImageUri(item.image) ||
+                            resolveCartItemImage(item) ||
+                            resolveProductImageUri(item),
+                        discount: item.discount ?? 0,
+                        source: item.source,
+                        gift_wrap: Boolean(item.gift_wrap),
+                        pay_on_delivery: resolvePayOnDelivery(item),
+                    };
+                }),
         [selectedProducts, excludedIds],
     );
 
@@ -792,7 +792,7 @@ const Checkout: React.FC = (props: any) => {
                                 <RupeeAmount
                                     value={Math.round(
                                         Number(item.price) *
-                                            Number(item.quantity),
+                                        Number(item.quantity),
                                     )}
                                     style={styles.itemPrice}
                                     iconSize={12}
@@ -813,7 +813,7 @@ const Checkout: React.FC = (props: any) => {
                             style={[
                                 styles.payChip,
                                 selectedMethod === 'online' &&
-                                    styles.payChipActive,
+                                styles.payChipActive,
                             ]}
                             onPress={() => setSelectedMethod('online')}
                             activeOpacity={0.85}
@@ -831,7 +831,7 @@ const Checkout: React.FC = (props: any) => {
                                 style={[
                                     styles.payChipTitle,
                                     selectedMethod === 'online' &&
-                                        styles.payChipTitleActive,
+                                    styles.payChipTitleActive,
                                 ]}
                             >
                                 Online
@@ -867,15 +867,15 @@ const Checkout: React.FC = (props: any) => {
                                     !codAvailable
                                         ? '#94A3B8'
                                         : selectedMethod === 'cod'
-                                          ? Colors.primaryColor
-                                          : '#64748B'
+                                            ? Colors.primaryColor
+                                            : '#64748B'
                                 }
                             />
                             <Text
                                 style={[
                                     styles.payChipTitle,
                                     selectedMethod === 'cod' &&
-                                        styles.payChipTitleActive,
+                                    styles.payChipTitleActive,
                                     !codAvailable && styles.payChipMuted,
                                 ]}
                             >
@@ -903,8 +903,8 @@ const Checkout: React.FC = (props: any) => {
                     ) : null}
 
                     {selectedMethod === 'online' &&
-                    !onlineOrderIsFree &&
-                    gatewayOptions.length > 0 ? (
+                        !onlineOrderIsFree &&
+                        gatewayOptions.length > 0 ? (
                         <View style={styles.gatewayWrap}>
                             <Text style={styles.sectionLabel}>Pay using</Text>
                             <PaymentGatewaySelector
@@ -1000,16 +1000,16 @@ const Checkout: React.FC = (props: any) => {
                             label={
                                 feeBreakdown.freeDelivery
                                     ? `Delivery · free above ${formatRupee(
-                                          feeBreakdown.freeDeliveryMinimum,
-                                      )}`
+                                        feeBreakdown.freeDeliveryMinimum,
+                                    )}`
                                     : 'Delivery'
                             }
                             value={
                                 isFreeShip
                                     ? 'FREE'
                                     : formatRupee(shippingFee, {
-                                          decimals: 2,
-                                      })
+                                        decimals: 2,
+                                    })
                             }
                             success={isFreeShip}
                         />
@@ -1024,7 +1024,7 @@ const Checkout: React.FC = (props: any) => {
                                 })}
                             />
                             {feeBreakdown.discount > 0 ||
-                            feeBreakdown.itemsAfterDiscount !==
+                                feeBreakdown.itemsAfterDiscount !==
                                 feeBreakdown.baseAmount ? (
                                 <SummaryRow
                                     label="Subtotal"
