@@ -1567,7 +1567,7 @@
 //     marginBottom: 0,
 //     paddingVertical: 13,
 //     borderRadius: 12,
-    
+
 //     paddingHorizontal: 10,
 //     borderWidth: 1,
 //     borderColor: '#FECACA',
@@ -1628,7 +1628,6 @@ import {
   formatAppointmentTimeLabel,
   getAppointmentActorLabel,
   getAppointmentIds,
-  getAppointmentPatientId,
   normalizeAppointmentListItem,
   resolveAppointmentLookupId,
   resolveAppointmentDateTime,
@@ -1636,14 +1635,13 @@ import {
   isAppointmentInPast,
 } from '../../utils/appointmentUtils';
 import { useJoinWindow } from '../../hooks/useJoinWindow';
+import { isDoctorChatButtonVisible } from '../../chatSystem/utils/chatAccessUtils';
 import { getStatusStyle, shadow, Theme } from '../../common/DataInterface';
 import DoctorConsultationSection from '../../components/consult/DoctorConsultationSection';
 import { consultationHasPrescription } from '../../utils/prescriptionDetailUtils';
 import { hasPrescribedData } from '../../utils/doctorSlipUtils';
 import { formatRupee, RupeeAmount } from '../../utils/currencyUtils';
 import { SCREEN_THEME } from '../../constants/screenTheme';
-import CommonModal from '../../components/LogoutModal';
-import { usePatientData } from '../../hooks/usePatientData';
 import DoctorAvatar from '../../components/DoctorAvatar';
 import DietitianBadge from '../../components/DietitianBadge';
 import LinearGradient from 'react-native-linear-gradient';
@@ -1711,16 +1709,6 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
   )
     .trim()
     .toLowerCase();
-  const isTerminalStatus = [
-    'cancelled',
-    'canceled',
-    'missed',
-    'expired',
-    'no_show',
-    'noshow',
-    'rejected',
-    'cancellation_requested',
-  ].includes(appointmentStatusKey);
   const joinAppointment = {
     ...data,
     appointment: data?.appointment,
@@ -1733,9 +1721,16 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
   };
   // Same 5‑min → end_time window as Home banner / appointment list
   const canJoin = useJoinWindow(joinAppointment, 5);
-  // Chat follows the same window; never after cancel
+  const followUpInfo = getFollowUpInfo(data?.prescription, data?.appointment);
+  // Visible from the consultation date for 3 days. A later follow-up date keeps it open.
   const canOpenChat =
-    !!appointmentData.consultationId && !isTerminalStatus && canJoin;
+    !!appointmentData.consultationId &&
+    isDoctorChatButtonVisible({
+      appointmentDate: data?.appointment?.appointment_date,
+      followUpDate:
+        followUpInfo.hasContent && followUpInfo.date ? followUpInfo.date : null,
+      status: appointmentStatusKey,
+    });
 
   return (
     <LinearGradient
@@ -1886,14 +1881,7 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
   const [showRescheduleModal, setShowRescheduleModal] = useState(false);
   const [token, setToken] = useState('');
   const [showCancelModal, setShowCancelModal] = useState(false);
-  const [showActivatePatientModal, setShowActivatePatientModal] =
-    useState(false);
-  const [activatingPatient, setActivatingPatient] = useState(false);
-  const [pendingPatientAction, setPendingPatientAction] = useState<
-    'cancel' | 'chat' | null
-  >(null);
   const [refreshing, setRefreshing] = useState(false);
-  const { fetchPatients, switchPatient } = usePatientData();
 
   const [showModal, setShowModal] = useState(false);
 
@@ -2194,85 +2182,13 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
     });
   }, [detail, navigation]);
 
-  const ensureAppointmentPatientActive = useCallback(
-    async (action: 'cancel' | 'chat') => {
-      const patientId = getAppointmentPatientId(
-        detail?.appointment
-          ? {
-              appointment: detail.appointment,
-              patient: detail.appointment?.patient,
-            }
-          : detail,
-      );
+  const openCancelFlow = useCallback(() => {
+    setShowCancelModal(true);
+  }, []);
 
-      if (!patientId) {
-        if (action === 'cancel') setShowCancelModal(true);
-        else navigateToAppointmentChat();
-        return;
-      }
-
-      const list = (await fetchPatients()) || [];
-      const active = list.find((p: any) => p?.is_active_profile);
-      const appointmentPatient = list.find(
-        (p: any) => String(p?.id) === String(patientId),
-      );
-      const isActiveProfile =
-        String(active?.id || '') === String(patientId) ||
-        appointmentPatient?.is_active_profile === true;
-
-      if (!isActiveProfile) {
-        setPendingPatientAction(action);
-        setShowActivatePatientModal(true);
-        return;
-      }
-
-      if (action === 'cancel') setShowCancelModal(true);
-      else navigateToAppointmentChat();
-    },
-    [detail, fetchPatients, navigateToAppointmentChat],
-  );
-
-  const openCancelFlow = useCallback(async () => {
-    await ensureAppointmentPatientActive('cancel');
-  }, [ensureAppointmentPatientActive]);
-
-  const openChatFlow = useCallback(async () => {
-    await ensureAppointmentPatientActive('chat');
-  }, [ensureAppointmentPatientActive]);
-
-  const confirmActivatePatientThenContinue = useCallback(async () => {
-    const action = pendingPatientAction || 'cancel';
-    const patientId = getAppointmentPatientId(
-      detail?.appointment
-        ? { appointment: detail.appointment, patient: detail.appointment?.patient }
-        : detail,
-    );
-    if (!patientId) {
-      setShowActivatePatientModal(false);
-      setPendingPatientAction(null);
-      if (action === 'cancel') setShowCancelModal(true);
-      else navigateToAppointmentChat();
-      return;
-    }
-
-    setActivatingPatient(true);
-    try {
-      const ok = await switchPatient(patientId);
-      if (!ok) {
-        showSuccessToast(
-          'Unable to activate this patient. Please try again.',
-          'error',
-        );
-        return;
-      }
-      setShowActivatePatientModal(false);
-      setPendingPatientAction(null);
-      if (action === 'cancel') setShowCancelModal(true);
-      else navigateToAppointmentChat();
-    } finally {
-      setActivatingPatient(false);
-    }
-  }, [detail, navigateToAppointmentChat, pendingPatientAction, switchPatient]);
+  const openChatFlow = useCallback(() => {
+    navigateToAppointmentChat();
+  }, [navigateToAppointmentChat]);
 
   const handleCancel = async (
     appointmentId: string,
@@ -2354,9 +2270,9 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
   const appointment = detail?.appointment;
   const consultationIdForInvoice = String(
     appointment?.consultation_id ||
-      normalizedAppointment?.consultation_id ||
-      routeLookupId ||
-      '',
+    normalizedAppointment?.consultation_id ||
+    routeLookupId ||
+    '',
   ).trim();
   const documentAccess = useMemo(
     () =>
@@ -2371,10 +2287,10 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
           kind: 'consultation',
           amount: Number(
             detail?.payment?.amount ??
-              detail?.payment?.total_amount ??
-              appointment?.amount ??
-              appointment?.consultation_fees ??
-              0,
+            detail?.payment?.total_amount ??
+            appointment?.amount ??
+            appointment?.consultation_fees ??
+            0,
           ),
         },
       ),
@@ -2460,18 +2376,18 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
     // Fee / GST / platform breakdown renders in dedicated Payment section
     !paymentBreakdown && paymentAmount != null
       ? {
-          icon: 'cash-outline',
-          label: 'Amount Paid',
-          value: paymentAmount,
-          amountValue: paymentAmount,
-        }
+        icon: 'cash-outline',
+        label: 'Amount Paid',
+        value: paymentAmount,
+        amountValue: paymentAmount,
+      }
       : null,
     !paymentBreakdown && paymentStatusValue
       ? {
-          icon: 'cash-outline',
-          label: 'Payment',
-          value: formatLabel(paymentStatusValue),
-        }
+        icon: 'cash-outline',
+        label: 'Payment',
+        value: formatLabel(paymentStatusValue),
+      }
       : null,
     {
       icon: 'repeat-outline',
@@ -2527,8 +2443,8 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
       label: 'Cancellation Reason',
       value: formatCancellationReasonLabel(
         appointment?.cancellation_reason_detail ||
-          appointment?.patient_cancellation_reason ||
-          appointment?.cancellation_reason,
+        appointment?.patient_cancellation_reason ||
+        appointment?.cancellation_reason,
       ) || undefined,
     },
     { icon: 'refresh-outline', label: 'Reschedule Reason', value: appointment?.reschedule_reason },
@@ -2949,6 +2865,7 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
           }}
         />
 
+        {/* Activate-patient modal is not used. Chat and cancel continue for the customer directly.
         <CommonModal
           visible={showActivatePatientModal}
           title="Activate Patient"
@@ -2969,6 +2886,7 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
           }}
           onConfirm={confirmActivatePatientThenContinue}
         />
+        */}
       </ScrollView>
     </SafeAreaView>
   );
@@ -3453,7 +3371,7 @@ const styles = StyleSheet.create({
     marginBottom: 0,
     paddingVertical: 13,
     borderRadius: 12,
-    
+
     paddingHorizontal: 10,
     borderWidth: 1,
     borderColor: '#FECACA',

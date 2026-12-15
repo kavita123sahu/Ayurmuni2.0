@@ -439,6 +439,18 @@ export const styles = StyleSheet.create({
         color: '#475569',
         fontFamily: Fonts.PoppinsSemiBold,
     },
+    uploadRemove: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        marginLeft: 'auto',
+        marginRight: 12,
+    },
+    uploadRemoveText: {
+        fontSize: 12,
+        color: '#B91C1C',
+        fontFamily: Fonts.PoppinsSemiBold,
+    },
     uploadDetails: {
         flexDirection: 'row',
         alignItems: 'center',

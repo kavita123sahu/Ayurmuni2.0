@@ -240,11 +240,41 @@ export const formatOrderStockError = (message?: string | null): string | null =>
     lower.includes('out_of_stock') ||
     lower.includes('insufficient stock') ||
     lower.includes('not available') ||
-    lower.includes('no stock')
+    lower.includes('no stock') ||
+    lower.includes('product not found') ||
+    lower.includes('unavailable variant') ||
+    lower.includes('invalid or unavailable')
   ) {
     return 'Some items are out of stock. Please update your cart and try again.';
   }
   return null;
+};
+
+/**
+ * fee-quote / place-order reject a cart line by index when its variant is
+ * unavailable: `{ cart_item_ids: { "1": { variant_id: ["Invalid..."] } } }`.
+ * Returns the cart item ids at those indexes so they are not sent again.
+ */
+export const rejectedCartItemIds = (
+  response: any,
+  cartItemIds: string[],
+): string[] => {
+  const errors =
+    response?.errors?.cart_item_ids ??
+    response?.data?.errors?.cart_item_ids;
+  if (!errors || typeof errors !== 'object' || Array.isArray(errors)) {
+    return [];
+  }
+  const rejected: string[] = [];
+  Object.keys(errors).forEach(key => {
+    const index = Number(key);
+    if (!Number.isInteger(index) || index < 0 || index >= cartItemIds.length) {
+      return;
+    }
+    const id = String(cartItemIds[index] || '').trim();
+    if (id && !rejected.includes(id)) rejected.push(id);
+  });
+  return rejected;
 };
 
 export type ProductStockTone = 'out_of_stock' | 'low_stock' | 'in_stock';

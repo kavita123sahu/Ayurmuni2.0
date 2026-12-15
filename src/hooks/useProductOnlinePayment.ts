@@ -72,7 +72,7 @@ import {
   orderPayableAmount,
   OrderCartLine,
 } from '../utils/orderPayload';
-import { formatOrderStockError } from '../utils/productStockUtils';
+import { formatOrderStockError, rejectedCartItemIds } from '../utils/productStockUtils';
 
 type CartLine = OrderCartLine & {
   variant_id: string | number;
@@ -97,6 +97,8 @@ type OnlinePaymentArgs = {
   /** cashfree | razorpay | icici — sent as payment_gateway on POST /order/ */
   gateway?: PaymentGateway;
   onCouponRejected?: () => void;
+  /** Place-order rejected some cart lines as unavailable. Caller drops them. */
+  onUnavailableItems?: (response: any) => void;
   onSuccess: (
     orderResult: any,
     orderedCartItems: Array<{
@@ -208,6 +210,7 @@ export const useProductOnlinePayment = () => {
       prepaidAmount,
       gateway = 'cashfree',
       onCouponRejected,
+      onUnavailableItems,
       onSuccess,
     }: OnlinePaymentArgs) => {
       if (isPaying || paymentStartedRef.current) return;
@@ -277,6 +280,13 @@ export const useProductOnlinePayment = () => {
         console.log('ONLINE_ORDER_RESPONSE_DATA =>', orderResponse?.data);
 
         if (!orderResponse?.success) {
+          const sentIds = cartItems.map((item: any) =>
+            String(item.cart_item_id || item.id || ''),
+          );
+          if (rejectedCartItemIds(orderResponse, sentIds).length) {
+            onUnavailableItems?.(orderResponse);
+            return;
+          }
           const failMsg = String(
             orderResponse?.message ||
               orderResponse?.data?.message ||

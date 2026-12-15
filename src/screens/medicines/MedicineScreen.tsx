@@ -122,7 +122,7 @@ const MedicineScreen = (props: any) => {
 
   const { brands, refresh: refreshBrands } = useBrands();
   const { recentProducts, loading: ordersLoading, refresh: refreshOrders } =
-    useOrders({ pageSize: 5 });
+    useOrders({ pageSize: 5, buyAgain: true });
 
   const brandListData = useMemo(
     () =>

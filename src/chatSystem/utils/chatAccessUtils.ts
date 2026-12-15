@@ -62,10 +62,60 @@ const isWithinDefaultChatWindow = (
   if (!apptDay) {
     return false;
   }
+  const today = startOfDay(new Date());
+  if (today < apptDay) {
+    return false;
+  }
   const cutoff = new Date(apptDay);
   cutoff.setDate(cutoff.getDate() + DEFAULT_CHAT_DAYS);
-  return startOfDay(new Date()) <= cutoff;
+  return today <= cutoff;
 };
+
+const TERMINAL_CHAT_STATUSES = new Set([
+  'cancelled',
+  'canceled',
+  'missed',
+  'expired',
+  'no_show',
+  'noshow',
+  'rejected',
+  'cancellation_requested',
+]);
+
+/**
+ * Chat with Doctor is visible from the consultation date.
+ * Default window is 3 days after that date starts.
+ * A follow-up date keeps the button until that date when it is later.
+ */
+export function isDoctorChatButtonVisible(options: {
+  appointmentDate?: string | null;
+  followUpDate?: string | null;
+  status?: string | null;
+}): boolean {
+  const status = normalize(options.status || '');
+  if (status && TERMINAL_CHAT_STATUSES.has(status)) {
+    return false;
+  }
+
+  const apptDay = parseDate(options.appointmentDate);
+  if (!apptDay) {
+    return false;
+  }
+
+  const today = startOfDay(new Date());
+  if (today < apptDay) {
+    return false;
+  }
+
+  const defaultEnd = new Date(apptDay);
+  defaultEnd.setDate(defaultEnd.getDate() + DEFAULT_CHAT_DAYS);
+
+  const followUpDay = parseDate(options.followUpDate);
+  const end =
+    followUpDay && followUpDay > defaultEnd ? followUpDay : defaultEnd;
+
+  return today <= startOfDay(end);
+}
 
 /** True while follow-up date is today or in the future (inclusive).
  *

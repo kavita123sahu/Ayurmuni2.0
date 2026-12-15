@@ -6,13 +6,14 @@ import {
 import * as _PATIENT_SERVICES from '../services/PatientServices';
 import { Utils } from '../common/Utils';
 import *as _PROFILE_SERVICES from '../services/ProfileServices';
-import { pick } from '@react-native-documents/picker';
+import { errorCodes, isErrorWithCode, pick, types } from '@react-native-documents/picker';
 import { AddMedicalRecord } from '../services/PatientServices';
 import {
     launchCamera,
 } from 'react-native-image-picker';
 import { Alert, PermissionsAndroid, Platform } from 'react-native';
 import { extractUploadUrl } from '../utils/reviewUtils';
+import { findPatientForCustomer } from '../services/PayerDetails';
 
 const requestCameraPermission = async (): Promise<boolean> => {
     if (Platform.OS !== 'android') return true;
@@ -56,11 +57,9 @@ export const usePatientData = () => {
 
                 setPatients(data);
 
-                const activePatient = data.find((item: any) => item?.is_active_profile);
-
-                setSelectedPatient(
-                    activePatient || null,
-                );
+                const user: any = (await Utils.getData('_USER_INFO')) || {};
+                const customerId = String(user?.customer_id ?? user?.id ?? '').trim();
+                setSelectedPatient(findPatientForCustomer(data, customerId));
 
                 return data as any[];
 
@@ -293,13 +292,11 @@ export const useMedicalRecord = () => {
 
                 const response = await _PATIENT_SERVICES.getPatientList();
                 const data = response?.data?.results || [];
-                const activePatient = data.find(
-                    (item: any) => item.is_active_profile === true
-                );
+                const user: any = (await Utils.getData('_USER_INFO')) || {};
+                const customerId = String(user?.customer_id ?? user?.id ?? '').trim();
+                const matched = findPatientForCustomer(data, customerId);
 
-                console.log("activepatienttt", activePatient);
-
-                setPatientList(activePatient || null);
+                setPatientList(matched);
 
             } catch (error) {
 
@@ -356,18 +353,23 @@ export const useMedicalUpload = (
     const selectFile = async () => {
         try {
             const result = await pick({
-                mode: 'open',
-                type: ['image/*', 'application/pdf'],
+                mode: 'import',
+                allowMultiSelection: false,
+                presentationStyle: 'fullScreen',
+                type: [types.images, types.pdf],
             });
 
             const file = result?.[0];
-            if (!file) return;
+            if (!file?.uri) return;
 
             setPickedFile(file);
             setModalVisible(true);
-
         } catch (error) {
+            if (isErrorWithCode(error) && error.code === errorCodes.OPERATION_CANCELED) {
+                return;
+            }
             console.log('PICK FILE ERROR =>', error);
+            Alert.alert('Could not open files', 'Please try again.');
         }
     };
 

@@ -9,6 +9,8 @@ export type GetOrdersParams = {
   page_size?: number;
   /** Server-side search (order code, product name, status, etc.) */
   search?: string;
+  /** Recent-order strips only. Order history must omit this. */
+  buy_again?: boolean;
 };
 
 /**
@@ -139,6 +141,7 @@ export const getOrders = async (params?: GetOrdersParams) => {
     if (params?.page_size) query.set('page_size', String(params.page_size));
     const search = String(params?.search || '').trim();
     if (search) query.set('search', search);
+    if (params?.buy_again) query.set('buy_again', 'true');
 
     const path = query.toString() ? `order/?${query.toString()}` : 'order/';
 

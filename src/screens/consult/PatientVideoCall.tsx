@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { RtcSurfaceView, RenderModeType } from 'react-native-agora';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRoute, useNavigation } from '@react-navigation/native';
+import { CommonActions, useRoute, useNavigation } from '@react-navigation/native';
 import { MaterialIcons } from '../../common/Vector';
 import { useVideoCall, VideoCallParams } from '../../context/VideoCallContext';
 import { popVideoCallAndGoToAppointments } from '../../navigation/navigationUtils';
@@ -24,6 +24,7 @@ const PatientVideoCallScreen: React.FC = () => {
   const navigation = useNavigation();
   const params = route.params as VideoCallParams;
   const endingCallRef = useRef(false);
+  const openingChatRef = useRef(false);
   const pulseAnim = useRef(new Animated.Value(0)).current;
 
   const {
@@ -74,7 +75,12 @@ const PatientVideoCallScreen: React.FC = () => {
 
   useEffect(() => {
     const unsubscribe = navigation.addListener('beforeRemove', e => {
-      if (endingCallRef.current || viewMode === 'idle' || viewMode === 'minimized') {
+      if (
+        endingCallRef.current ||
+        openingChatRef.current ||
+        viewMode === 'idle' ||
+        viewMode === 'minimized'
+      ) {
         return;
       }
       e.preventDefault();
@@ -138,6 +144,34 @@ const PatientVideoCallScreen: React.FC = () => {
 
   const handleEndCall = leaveCallAndGoToAppointments;
 
+  const openChatDuringCall = () => {
+    const role = params?.role === 'doctor' ? 'doctor' : 'patient';
+    const chatParams = {
+      appointmentId: String(params?.appointmentId || params?.consultationId || ''),
+      role,
+      doctorName: role === 'patient' ? params?.otherPartyName || '' : '',
+      patientName: role === 'doctor' ? params?.otherPartyName || '' : '',
+      doctorAvatar: role === 'patient' ? params?.otherPartyImage : undefined,
+      patientAvatar: role === 'doctor' ? params?.otherPartyImage : undefined,
+      appointmentDate: params?.appointmentDate,
+    };
+    openingChatRef.current = true;
+    minimizeCall();
+    navigation.dispatch(state => {
+      const routes = state.routes
+        .filter(route => route.name !== 'PatientVideoCallScreen')
+        .concat({
+          name: 'ChatScreen',
+          params: chatParams,
+          key: `chat-call-${Date.now()}`,
+        });
+      return CommonActions.reset({
+        index: routes.length - 1,
+        routes,
+      });
+    });
+  };
+
   const showLocalBig = isLocalViewBig;
   const remoteAvailable = remoteUid !== null;
   const pulseScale = pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.9] });
@@ -176,23 +210,13 @@ const PatientVideoCallScreen: React.FC = () => {
             </Text>
           </View>
         </View>
-        {isJoined ? (
-          <TouchableOpacity
-            style={styles.minimizeBtn}
-            onPress={() => {
-              minimizeCall();
-              requestAnimationFrame(() => {
-                // @ts-ignore
-                if (navigation.canGoBack?.()) {
-                  navigation.goBack();
-                }
-              });
-            }}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <MaterialIcons name="picture-in-picture-alt" size={22} color="#fff" />
-          </TouchableOpacity>
-        ) : null}
+        <TouchableOpacity
+          style={styles.chatBtn}
+          onPress={openChatDuringCall}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <MaterialIcons name="chat" size={22} color="#fff" />
+        </TouchableOpacity>
       </View>
 
       {errorMsg && (
@@ -247,14 +271,14 @@ const PatientVideoCallScreen: React.FC = () => {
             key="local-video-tile"
             style={showLocalBig ? styles.bigVideoWrap : styles.pipWrap}
             activeOpacity={showLocalBig ? 1 : 0.85}
-            disabled={showLocalBig}
+            disabled={showLocalBig || !remoteAvailable}
             onPress={swapViews}
           >
             {isCameraOn ? (
               <RtcSurfaceView
                 canvas={{ uid: 0, renderMode: RenderModeType.RenderModeFit }}
                 style={styles.fillVideo}
-                zOrderMediaOverlay
+                zOrderMediaOverlay={!showLocalBig}
               />
             ) : (
               <View style={styles.cameraOffPlaceholder}>
@@ -266,16 +290,19 @@ const PatientVideoCallScreen: React.FC = () => {
                 <Text style={styles.cameraOffText}>Camera off</Text>
               </View>
             )}
-            <View style={styles.nameTag}>
+            <View style={styles.nameTag} pointerEvents="none">
               <Text style={styles.nameTagText} numberOfLines={1}>
                 {tokenPatient?.name ? `You · ${tokenPatient.name}` : 'You'}
               </Text>
             </View>
-            {!showLocalBig && (
-              <View style={styles.swapHintBadge}>
+            {!showLocalBig && remoteAvailable ? (
+              <View style={styles.swapHintBadge} pointerEvents="none">
                 <MaterialIcons name="flip-camera-android" size={14} color="#fff" />
               </View>
-            )}
+            ) : null}
+            {!showLocalBig && remoteAvailable ? (
+              <TouchableOpacity style={styles.pipHit} onPress={swapViews} activeOpacity={0.85} />
+            ) : null}
           </TouchableOpacity>
         )}
 
@@ -283,13 +310,14 @@ const PatientVideoCallScreen: React.FC = () => {
           <TouchableOpacity
             key="remote-video-tile"
             style={!showLocalBig ? styles.bigVideoWrap : styles.pipWrap}
-            activeOpacity={!showLocalBig ? 1 : 0.85}
+            activeOpacity={showLocalBig ? 0.85 : 1}
             disabled={!showLocalBig}
             onPress={swapViews}
           >
             <RtcSurfaceView
               canvas={{ uid: remoteUid!, renderMode: RenderModeType.RenderModeFit }}
               style={styles.fillVideo}
+              zOrderMediaOverlay={showLocalBig}
             />
             <View style={styles.nameTag}>
               <Text style={styles.nameTagText} numberOfLines={1}>
@@ -297,10 +325,13 @@ const PatientVideoCallScreen: React.FC = () => {
               </Text>
             </View>
             {showLocalBig && (
-              <View style={styles.swapHintBadge}>
+              <View style={styles.swapHintBadge} pointerEvents="none">
                 <MaterialIcons name="flip-camera-android" size={14} color="#fff" />
               </View>
             )}
+            {showLocalBig ? (
+              <TouchableOpacity style={styles.pipHit} onPress={swapViews} activeOpacity={0.85} />
+            ) : null}
           </TouchableOpacity>
         )}
       </View>
@@ -380,6 +411,15 @@ const styles = StyleSheet.create({
   headerStatusRow: { flexDirection: 'row', alignItems: 'center', marginTop: 3 },
   statusDot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
   headerStatusText: { color: '#9a9aa5', fontSize: 12.5 },
+  chatBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#2a2a33',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+  },
   minimizeBtn: {
     width: 40,
     height: 40,
@@ -410,6 +450,10 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     zIndex: 1,
+  },
+  pipHit: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 20,
   },
   pipWrap: {
     position: 'absolute',

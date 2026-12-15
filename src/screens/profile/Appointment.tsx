@@ -28,18 +28,15 @@ import RenderAppoint from '../../components/RenderAppoint';
 import { AppointmentSkeletonList } from '../../simmerScreen/ShimmerHook';
 import RescheduleModal from '../../components/RescheduleModal';
 import CancelAppointmentModal from '../../components/CancelAppointModal';
-import CommonModal from '../../components/LogoutModal';
 import { showSuccessToast } from '../../config/Key';
 import { handleAppointmentAction } from '../../hooks/AppointmentData';
 import {
   canOfferReschedule,
-  getAppointmentPatientId,
   isCancelRefundEligible,
   normalizeAppointmentListItem,
   resolveAppointmentDateTime,
 } from '../../utils/appointmentUtils';
 import SegmentTabs from '../../components/SegmentTabs';
-import { usePatientData } from '../../hooks/usePatientData';
 
 const APPOINTMENT_TABS = [
   { key: 'upcoming', label: 'Upcoming' },
@@ -156,11 +153,7 @@ const AppointmentScreen = (props: any) => {
   const [datePicker, setDatePicker] = useState<null | 'from' | 'to'>(null);
   const [showRescheduleModal, setShowRescheduleModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
-  const [showActivatePatientModal, setShowActivatePatientModal] =
-    useState(false);
-  const [activatingPatient, setActivatingPatient] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<any>(null);
-  const { fetchPatients, switchPatient } = usePatientData();
 
   const timeframe =
     upcomingOnly && activeTab === 'past' ? 'upcoming' : activeTab;
@@ -260,59 +253,11 @@ const AppointmentScreen = (props: any) => {
     setShowRescheduleModal(true);
   }, []);
 
-  const openCancel = useCallback(
-    async (item: any) => {
-      const normalized = normalizeAppointmentListItem(item);
-      setSelectedAppointment({ ...item, ...normalized });
-      const patientId = getAppointmentPatientId(normalized);
-      if (!patientId) {
-        setShowCancelModal(true);
-        return;
-      }
-
-      const list = (await fetchPatients()) || [];
-      const active = list.find((p: any) => p?.is_active_profile);
-      const appointmentPatient = list.find(
-        (p: any) => String(p?.id) === String(patientId),
-      );
-      const isActiveProfile =
-        String(active?.id || '') === String(patientId) ||
-        appointmentPatient?.is_active_profile === true;
-
-      if (!isActiveProfile) {
-        setShowActivatePatientModal(true);
-        return;
-      }
-
-      setShowCancelModal(true);
-    },
-    [fetchPatients],
-  );
-
-  const confirmActivatePatientThenCancel = useCallback(async () => {
-    const patientId = getAppointmentPatientId(selectedAppointment);
-    if (!patientId) {
-      setShowActivatePatientModal(false);
-      setShowCancelModal(true);
-      return;
-    }
-
-    setActivatingPatient(true);
-    try {
-      const ok = await switchPatient(patientId);
-      if (!ok) {
-        showSuccessToast(
-          'Unable to activate this patient. Please try again.',
-          'error',
-        );
-        return;
-      }
-      setShowActivatePatientModal(false);
-      setShowCancelModal(true);
-    } finally {
-      setActivatingPatient(false);
-    }
-  }, [selectedAppointment, switchPatient]);
+  const openCancel = useCallback((item: any) => {
+    const normalized = normalizeAppointmentListItem(item);
+    setSelectedAppointment({ ...item, ...normalized });
+    setShowCancelModal(true);
+  }, []);
 
   const handleReschedule = useCallback(
     async (
@@ -661,6 +606,7 @@ const AppointmentScreen = (props: any) => {
         />
       ) : null}
 
+      {/* Activate-patient modal is not used. Cancel continues for the customer directly.
       <CommonModal
         visible={showActivatePatientModal}
         title="Activate Patient"
@@ -681,6 +627,7 @@ const AppointmentScreen = (props: any) => {
         }}
         onConfirm={confirmActivatePatientThenCancel}
       />
+      */}
     </SafeAreaView>
   );
 };

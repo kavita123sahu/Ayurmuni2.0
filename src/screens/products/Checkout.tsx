@@ -25,7 +25,7 @@ import { showSuccessToast } from '../../config/Key';
 import { resolveImageUri, resolveProductImageUri } from '../../utils/imageUtils';
 import { resolveCartItemImage } from '../../common/DataInterface';
 import { isOrderVerifySuccessful } from '../../utils/orderPayload';
-import { formatOrderStockError } from '../../utils/productStockUtils';
+import { formatOrderStockError, rejectedCartItemIds } from '../../utils/productStockUtils';
 import {
     isCodAvailableForItems,
     resolvePayOnDelivery,
@@ -183,9 +183,22 @@ const Checkout: React.FC = (props: any) => {
         }
     }, [defaultFromProfile, selectedAddress?.id]);
 
+    const [excludedIds, setExcludedIds] = useState<string[]>([]);
+
     const cartItems = useMemo(
         () =>
-            selectedProducts.map((item: any) => {
+            selectedProducts
+                .filter((item: any) => {
+                    const lineId = String(item.cart_item_id || item.id || '').trim();
+                    if (lineId && excludedIds.includes(lineId)) return false;
+                    if (item?._isOutOfStock) return false;
+                    const stock = item?.available_quantity;
+                    if (stock != null && stock !== '' && Number(stock) <= 0) {
+                        return false;
+                    }
+                    return true;
+                })
+                .map((item: any) => {
                 const lineId = String(
                     item.cart_item_id || item.id || '',
                 ).trim();
@@ -206,7 +219,21 @@ const Checkout: React.FC = (props: any) => {
                     pay_on_delivery: resolvePayOnDelivery(item),
                 };
             }),
-        [selectedProducts],
+        [selectedProducts, excludedIds],
+    );
+
+    const dropUnavailableItems = useCallback(
+        (response: any, ids: string[]) => {
+            const rejected = rejectedCartItemIds(response, ids);
+            if (!rejected.length) return false;
+            setExcludedIds(prev => [...new Set([...prev, ...rejected])]);
+            showSuccessToast(
+                'Out-of-stock products were left out. Your order continues with the available items.',
+                'error',
+            );
+            return true;
+        },
+        [],
     );
 
     const [feeConfig, setFeeConfig] = useState<FeeQuoteConfig | null>(null);
@@ -291,6 +318,11 @@ const Checkout: React.FC = (props: any) => {
             });
             if (reqId !== feeQuoteReqId.current) return;
 
+            if (dropUnavailableItems(response, cartItemIds)) {
+                setFeeQuoteLoading(false);
+                return;
+            }
+
             let parsed =
                 response?.success === false
                     ? null
@@ -302,6 +334,9 @@ const Checkout: React.FC = (props: any) => {
                     cart_item_ids: cartItemIds,
                 });
                 if (reqId !== feeQuoteReqId.current) return;
+                if (dropUnavailableItems(baseResponse, cartItemIds)) {
+                    return;
+                }
                 if (baseResponse?.success !== false) {
                     parsed = parseQuoteResponse(baseResponse, null);
                     response = baseResponse;
@@ -330,7 +365,7 @@ const Checkout: React.FC = (props: any) => {
                 setFeeQuoteLoading(false);
             }
         }
-    }, [cartItemIdsKey, cartItemIds, appliedCoupon?.code, parseQuoteResponse]);
+    }, [cartItemIdsKey, cartItemIds, appliedCoupon?.code, parseQuoteResponse, dropUnavailableItems]);
 
     // Debounce coupon-driven fee refetches; fetch immediately on first cart load
     useEffect(() => {
@@ -421,6 +456,14 @@ const Checkout: React.FC = (props: any) => {
             return;
         }
 
+        if (!cartItems.length) {
+            showSuccessToast(
+                'These items are out of stock. Remove them to continue.',
+                'error',
+            );
+            return;
+        }
+
         const result = await placeOrder(cartItems, {
             delivery_address_id: defaultAddress.id,
             shipping_charges: shippingFee,
@@ -449,6 +492,12 @@ const Checkout: React.FC = (props: any) => {
             return;
         }
 
+        if (
+            dropUnavailableItems(result, cartItems.map((item: any) => item.cart_item_id))
+        ) {
+            return;
+        }
+
         const failMsg =
             formatOrderStockError(result?.message) ||
             formatOrderStockError(result?.data?.message) ||
@@ -469,6 +518,14 @@ const Checkout: React.FC = (props: any) => {
     };
 
     const handleOnline = async () => {
+        if (!cartItems.length) {
+            showSuccessToast(
+                'These items are out of stock. Remove them to continue.',
+                'error',
+            );
+            return;
+        }
+
         await payOnline({
             cartItems,
             address: defaultAddress,
@@ -481,6 +538,12 @@ const Checkout: React.FC = (props: any) => {
             gateway,
             onCouponRejected: () => {
                 removeCoupon();
+            },
+            onUnavailableItems: response => {
+                dropUnavailableItems(
+                    response,
+                    cartItems.map((item: any) => String(item.cart_item_id || item.id || '')),
+                );
             },
             onSuccess: (orderResult, orderedCartItems) => {
                 props.navigation.replace('OrderConfirmation', {
@@ -508,6 +571,13 @@ const Checkout: React.FC = (props: any) => {
     const handlePlaceOrder = () => {
         // Only block first fee load — background revalidation must not stall COD/Online
         if (feeQuoteLoading && !feeConfig) {
+            return;
+        }
+        if (!cartItems.length) {
+            showSuccessToast(
+                'These items are out of stock. Remove them to continue.',
+                'error',
+            );
             return;
         }
         if (!defaultAddress?.id) {

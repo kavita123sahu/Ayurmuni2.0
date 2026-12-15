@@ -19,7 +19,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AppState, AppStateStatus } from 'react-native';
+import { AppState, AppStateStatus, Platform } from 'react-native';
 import {
   createAgoraRtcEngine,
   IRtcEngine,
@@ -275,6 +275,14 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
               ? `${connection.channelId}-${connection.localUid}`
               : undefined;
             sessionIdRef.current = sessionId;
+            try {
+              agoraEngineRef.current?.setEnableSpeakerphone(true);
+              if (Platform.OS === 'ios') {
+                agoraEngineRef.current?.setDefaultAudioRouteToSpeakerphone(true);
+              }
+            } catch {
+              // speaker route is best-effort
+            }
             // presence_sync-aware retry; soft-fail so Agora handler never throws
             apiReportJoined(
               appointmentId,
@@ -310,7 +318,19 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
             if (err === 110 || err === 109) {
               tokenInfoRef.current = null;
             }
-            setErrorMsg(`Connection error (${err}): ${msg}`);
+            // Camera flip / mute warnings are not a failed call. Showing them
+            // surfaces "undefined" from Agora's empty message.
+            const fatal = err === 17 || err === 101 || err === 102 || err === 109 || err === 110;
+            if (!fatal) {
+              console.log('[Agora] non-fatal error', err, msg);
+              return;
+            }
+            const detail = String(msg || '').trim();
+            setErrorMsg(
+              detail && detail.toLowerCase() !== 'undefined'
+                ? `Connection error (${err}): ${detail}`
+                : `Connection error (${err}). Please try again.`,
+            );
           },
           onConnectionStateChanged: (_connection, state, reason) => {
             if (state === 5) {
@@ -323,7 +343,13 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
 
         agoraEngine.registerEventHandler(eventHandler);
         agoraEngine.initialize({ appId: tokenInfo.appId });
+        agoraEngine.enableAudio();
         agoraEngine.enableVideo();
+        try {
+          agoraEngine.setDefaultAudioRouteToSpeakerphone(true);
+        } catch {
+          // older builds may not expose the default route helper
+        }
         agoraEngine.startPreview();
 
         try {
@@ -518,8 +544,11 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const toggleCamera = useCallback(() => {
     const next = !isCameraOn;
+    const engine = agoraEngineRef.current;
+    if (!engine) return;
     try {
-      agoraEngineRef.current?.muteLocalVideoStream(!next);
+      engine.enableLocalVideo(next);
+      engine.muteLocalVideoStream(!next);
       setIsCameraOn(next);
     } catch (e) {
       console.log('[Agora] camera toggle error:', e);
@@ -528,8 +557,13 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const toggleSpeaker = useCallback(() => {
     const next = !isSpeakerOn;
+    const engine = agoraEngineRef.current;
+    if (!engine) return;
     try {
-      agoraEngineRef.current?.setEnableSpeakerphone(next);
+      if (Platform.OS === 'ios') {
+        engine.setDefaultAudioRouteToSpeakerphone(next);
+      }
+      engine.setEnableSpeakerphone(next);
       setIsSpeakerOn(next);
     } catch (e) {
       console.log('[Agora] speaker toggle error:', e);
@@ -537,12 +571,14 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [isSpeakerOn]);
 
   const flipCamera = useCallback(() => {
+    const engine = agoraEngineRef.current;
+    if (!engine || !isCameraOn) return;
     try {
-      agoraEngineRef.current?.switchCamera();
+      engine.switchCamera();
     } catch (e) {
       console.log('[Agora] switchCamera error:', e);
     }
-  }, []);
+  }, [isCameraOn]);
 
   const swapViews = useCallback(() => {
     setIsLocalViewBig(prev => !prev);

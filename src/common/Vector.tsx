@@ -35,6 +35,10 @@ const NAME_MAP: Record<string, TablerIconName> = {
   'body-outline': 'user',
   'medkit-outline': 'file-medical',
   'chatbubble-ellipses-outline': 'message',
+  chat: 'message',
+  'mark-unread-chat-alt': 'message',
+  'chat-bubble': 'message',
+  'chat-bubble-outline': 'message',
   'document-text-outline': 'file',
   'document-text': 'file',
   'cloud-upload-outline': 'upload',
@@ -71,7 +75,7 @@ type LegacyIconProps = {
 
 const LegacyIcon = ({ name, size = 22, color = '#1E293B' }: LegacyIconProps) => (
   <TablerIcon
-    name={NAME_MAP[name] || 'chevron-right'}
+    name={NAME_MAP[name] || name as TablerIconName}
     size={size}
     color={color}
   />

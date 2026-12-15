@@ -14,6 +14,7 @@ import {
     StatusBar,
     RefreshControl,
     Image,
+    Alert,
 } from 'react-native';
 
 import { useFocusEffect } from '@react-navigation/native';
@@ -56,10 +57,11 @@ import {
     type FeeQuoteConfig,
 } from '../../utils/feeQuote';
 import CommonModal from '../../components/LogoutModal';
-import { isCartLineOutOfStock } from '../../services/CartService';
+import { AddupdateCart, isCartLineOutOfStock } from '../../services/CartService';
 import {
     getAddQtyBlockMessage,
     getCartInventoryQty,
+    rejectedCartItemIds,
 } from '../../utils/productStockUtils';
 import { resolveImageUri } from '../../utils/imageUtils';
 import {
@@ -743,6 +745,12 @@ const MyCart = ({ navigation, route }: any) => {
                 });
                 if (!active) return;
                 if (response?.success === false) {
+                    const rejected = rejectedCartItemIds(response, cartItemIds);
+                    if (rejected.length) {
+                        setSelectedItems(prev =>
+                            prev.filter(id => !rejected.includes(String(id))),
+                        );
+                    }
                     setFeeConfig(null);
                     return;
                 }
@@ -888,6 +896,72 @@ const MyCart = ({ navigation, route }: any) => {
         // Both tabs stay enabled even when empty — never auto-switch away.
     }, [cartCount, prescribedCount]);
 
+    const removingUploadRef = useRef(false);
+
+    const removeUploadedPrescription = useCallback(
+        (group: { items: any[] }) => {
+            const lines = (group?.items ?? []).filter(
+                (item: any) =>
+                    String(item?.variant_id || '').trim() &&
+                    String(item?.cart_item_id || item?.id || '').trim(),
+            );
+            if (!lines.length) {
+                showSuccessToast('This prescription cannot be removed.', 'error');
+                return;
+            }
+            Alert.alert(
+                'Remove prescription',
+                'Remove this uploaded prescription and its items from your cart?',
+                [
+                    { text: 'Keep', style: 'cancel' },
+                    {
+                        text: 'Remove',
+                        style: 'destructive',
+                        onPress: () => {
+                            if (removingUploadRef.current) return;
+                            removingUploadRef.current = true;
+                            void (async () => {
+                                try {
+                                    for (const item of lines) {
+                                        const result = await AddupdateCart({
+                                            variant_id: String(item.variant_id),
+                                            quantity: 0,
+                                            cart_item_id: String(
+                                                item.cart_item_id || item.id,
+                                            ),
+                                        });
+                                        if (result?.success === false) {
+                                            throw new Error(
+                                                result?.message ||
+                                                    'Could not remove this prescription',
+                                            );
+                                        }
+                                    }
+                                    await dispatch(
+                                        fetchCart({ force: true, silent: true }),
+                                    );
+                                    showSuccessToast('Prescription removed', 'success');
+                                } catch (error: any) {
+                                    showSuccessToast(
+                                        error?.message ||
+                                            'Could not remove this prescription',
+                                        'error',
+                                    );
+                                    await dispatch(
+                                        fetchCart({ force: true, silent: true }),
+                                    );
+                                } finally {
+                                    removingUploadRef.current = false;
+                                }
+                            })();
+                        },
+                    },
+                ],
+            );
+        },
+        [dispatch],
+    );
+
     const handleCheckout = async () => {
         if (checkoutBusyRef.current || selectedProducts.length === 0) {
             return;
@@ -933,11 +1007,20 @@ const MyCart = ({ navigation, route }: any) => {
                         ? `${name} has only 1 left. Checkout will continue with 1.`
                         : `${name} has only ${nextQty} left. Checkout will continue with ${nextQty}.`,
                 );
-                ready.push({ ...item, quantity: nextQty });
+                ready.push({
+                    ...item,
+                    quantity: nextQty,
+                    available_quantity: nextQty,
+                    _isOutOfStock: false,
+                });
                 continue;
             }
 
-            ready.push(item);
+            ready.push({
+                ...item,
+                available_quantity: stock,
+                _isOutOfStock: false,
+            });
         }
 
         if (ready.length === 0) {
@@ -1481,10 +1564,19 @@ const MyCart = ({ navigation, route }: any) => {
                                                                                         <Text style={styles.uploadItemMeta}>
                                                                                             {outOfStock
                                                                                                 ? 'Out of stock'
-                                                                                                : `×${item.quantity || 1}`} 
-                                                                                           <Text style={[styles.uploadItemPrice,{fontFamily: Fonts.PoppinsBold}]}>  {subtotal != null && Number.isFinite(subtotal)
-                                                                                                ? formatRupee(subtotal, { decimals: 2 })
-                                                                                                : null}</Text>
+                                                                                                : `×${item.quantity || 1}`}
+                                                                                            {!outOfStock ? (
+                                                                                                <Text style={[styles.uploadItemPrice, { fontFamily: Fonts.PoppinsBold }]}>
+                                                                                                    {'  '}
+                                                                                                    {formatRupee(
+                                                                                                        (resolveCartItemSellingPrice(item) ||
+                                                                                                            Number(item.price) ||
+                                                                                                            0) *
+                                                                                                            (Number(item.quantity) || 1),
+                                                                                                        { decimals: 2 },
+                                                                                                    )}
+                                                                                                </Text>
+                                                                                            ) : null}
                                                                                         </Text>
                                                                                     </View>
                                                                                 </TouchableOpacity>
@@ -1712,11 +1804,8 @@ const MyCart = ({ navigation, route }: any) => {
                                                                                          <Text style={styles.uploadItemMeta} numberOfLines={1}>
                                                                                             {outOfStock
                                                                                                 ? 'Out of stock'
-                                                                                                : `×${item.quantity || 1}`} {" "} 
+                                                                                                : `×${item.quantity || 1}`}
                                                                                         </Text>
-                                                                                        <Text style={[styles.uploadItemPrice,{fontFamily: Fonts.PoppinsBold}]}> { subtotal != null && Number.isFinite(subtotal)
-                                                                                ? formatRupee(subtotal, { decimals: 2 })
-                                                                                : null}</Text>
                                                                                        </View>
                                                                                     </View>
                                                                                 </TouchableOpacity>
@@ -1805,6 +1894,20 @@ const MyCart = ({ navigation, route }: any) => {
                                                                         size={14}
                                                                         color="#64748B"
                                                                     />
+                                                                </TouchableOpacity>
+                                                                <TouchableOpacity
+                                                                    style={styles.uploadRemove}
+                                                                    onPress={() =>
+                                                                        removeUploadedPrescription(group)
+                                                                    }
+                                                                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                                                >
+                                                                    <TablerIcon
+                                                                        name="trash"
+                                                                        size={14}
+                                                                        color="#B91C1C"
+                                                                    />
+                                                                    <Text style={styles.uploadRemoveText}>Remove</Text>
                                                                 </TouchableOpacity>
                                                                 <TouchableOpacity
                                                                     style={styles.uploadDetails}

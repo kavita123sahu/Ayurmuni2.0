@@ -109,7 +109,7 @@ const ProductsScreen = () => {
     useProductCategories(null, productsCategoryId);
 
   const { recentProducts, loading: ordersLoading, refresh: refreshOrders } =
-    useOrders({ pageSize: 5 });
+    useOrders({ pageSize: 5, buyAgain: true });
 
   const { onScroll } = useScrollHide();
   const dispatch = useAppDispatch();

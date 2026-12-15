@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Pressable,
   Image,
+  Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../common/Colors';
@@ -243,7 +244,8 @@ const PrescriptionUpload: React.FC<Props> = ({
               style={styles.optionItem}
               onPress={() => {
                 setShowUploadOptions(false);
-                onUpload();
+                // iOS cannot present the file picker while this sheet is still up.
+                setTimeout(() => onUpload(), Platform.OS === 'ios' ? 600 : 0);
               }}
             >
               <View style={styles.optionIcon}>
