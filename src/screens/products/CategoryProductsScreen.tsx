@@ -35,7 +35,6 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { syncCartQuantity } from '../../store/slices/cartSlice';
 import { canAddProductWithoutPrescription } from '../../utils/prescriptionUtils';
 import { getAddQtyBlockMessage } from '../../utils/productStockUtils';
-import AyurmuniCloseCard from '../../components/AyurmuniCloseCard';
 import {
   applyWishlistCache,
   seedWishlistCacheFromList,
@@ -1088,9 +1087,9 @@ const CategoryProductsScreen = (props: any) => {
       <View style={styles.headerWrap}>
         <Header
           title={
-            selectedBrandLabel ||
-            routeParams.brandName ||
-            (!isBrandLanding ? routeParams.categoryName : undefined) ||
+            // selectedBrandLabel ||
+            // routeParams.brandName ||
+            // (!isBrandLanding ? routeParams.categoryName : undefined) ||
             (useHealthRail
               ? 'Shop by Concern'
               : useBothRail
@@ -1101,7 +1100,8 @@ const CategoryProductsScreen = (props: any) => {
           onBack={() => safeGoBack(props.navigation)}
           subtitle={
             selectedBrandLabel || routeParams.brandName
-              ? 'Brand products'
+            ? ( subtitle ) 
+              // ? 'Brand products'
               : subtitle
           }
           onRefreshPress={handleRefresh}
@@ -1236,11 +1236,11 @@ const CategoryProductsScreen = (props: any) => {
             </View>
           )}
 
-          {!loading && (
+          {/* {!loading && (
             <Text style={styles.resultCount}>
               {filteredProducts.length} product{filteredProducts.length === 1 ? '' : 's'}
             </Text>
-          )}
+          )} */}
 
           {loading && products.length === 0 ? (
             <TopSellingListSkeleton />
@@ -1273,11 +1273,6 @@ const CategoryProductsScreen = (props: any) => {
                       color={Colors.primaryColor}
                       style={styles.loader}
                     />
-                  ) : null}
-                  {filteredProducts.length > 0 &&
-                  !(isBothAllView ? bothAllHasMore : hasMore) &&
-                  !listLoadingMore ? (
-                    <AyurmuniCloseCard />
                   ) : null}
                 </View>
               }

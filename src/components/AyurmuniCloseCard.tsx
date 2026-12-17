@@ -11,7 +11,7 @@ const TRUST: { key: string; label: string; mark: TrustMark }[] = [
   { key: 'doctors', label: 'Verified MD Ayurveda doctors', mark: 'doctor' },
   { key: 'medicines', label: 'Top authentic Ayurvedic medicines', mark: 'medicine' },
   { key: 'delivery', label: 'Delivered at your doorstep', mark: 'delivery' },
-  { key: 'Trust', label: 'Price Information', mark: 'price' },
+  // { key: 'Trust', label: 'Price Information', mark: 'price' },
 ];
 
 /** Colored icons on the trust tiles. */
@@ -96,22 +96,30 @@ const BalanceMark = () => (
 
 type Props = {
   style?: ViewStyle;
+  /** tiles = home trust row. balance = “Bringing balance” on Products and Medicines. */
+  variant?: 'tiles' | 'balance';
 };
 
-/** Trust tiles plus the balance line. Used at the close of home, checkout, and product lists. */
-const AyurmuniCloseCard = ({ style }: Props) => {
+/** Home shows the verified tiles. Products and Medicines show the balance line. */
+const AyurmuniCloseCard = ({ style, variant = 'balance' }: Props) => {
+  if (variant === 'tiles') {
+    return (
+      <View style={[styles.wrap, style]} pointerEvents="none">
+        <View style={styles.trustRow}>
+          {TRUST.map(item => (
+            <View key={item.key} style={styles.trustCard}>
+              <TrustGlyph mark={item.mark} />
+              <Text style={styles.trustLabel}>{item.label}</Text>
+            </View>
+          ))}
+        </View>
+        <Text style={styles.deliveryNote}>*Same-day delivery where available.</Text>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.wrap, style]} pointerEvents="none">
-      <View style={styles.trustRow}>
-        {TRUST.map(item => (
-          <View key={item.key} style={styles.trustCard}>
-            <TrustGlyph mark={item.mark} />
-            <Text style={styles.trustLabel}>{item.label}</Text>
-          </View>
-        ))}
-      </View>
-      <Text style={styles.deliveryNote}>*Same-day delivery where available.</Text>
-
       <View style={styles.balance}>
         <BalanceMark />
         <Text style={styles.headline}>

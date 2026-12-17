@@ -942,7 +942,7 @@ const HomePage: React.FC = (props: any) => {
             <View style={styles.homeSection}>
               {/* <SectionHeader home title="Panchakarma" actionText="View All" />
               <PanchakarmaSection /> */}
-              <AyurmuniCloseCard />
+              <AyurmuniCloseCard variant="tiles" />
               <AyurmuniBrandShade showcase />
             </View>
           </View>

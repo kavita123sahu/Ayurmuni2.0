@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Image,
   Linking,
   ActivityIndicator,
   Share,
@@ -16,7 +17,9 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import AppHeader from '../../components/AppHeader';
-import { navigateToMyCart } from '../../navigation/productNavigation';
+import { navigateToMyCart, navigateToProductDetails } from '../../navigation/productNavigation';
+import { resolveImageUri, resolveProductImageUri } from '../../utils/imageUtils';
+import { resolveDietImage } from '../../utils/dietPlanUtils';
 import DoctorAvatar from '../../components/DoctorAvatar';
 import { Fonts } from '../../common/Fonts';
 import { Colors } from '../../common/Colors';
@@ -76,6 +79,73 @@ const C = {
 };
 
 const GRADIENT = ['#0D614E', '#14937A'];
+
+const firstId = (...values: any[]) => {
+  for (const value of values) {
+    const id = String(value ?? '').trim();
+    if (id && id !== 'null' && id !== 'undefined') return id;
+  }
+  return '';
+};
+
+const medicineVariantId = (medicine: any) => {
+  const product = medicine?.product;
+  const variant = medicine?.variant || medicine?.product_variant;
+  const firstVariant = Array.isArray(product?.variants) ? product.variants[0] : null;
+  return firstId(
+    medicine?.variant_id,
+    medicine?.product_variant_id,
+    medicine?.variantId,
+    variant?.variant_id,
+    variant?.id,
+    product?.variant_id,
+    product?.default_variant_id,
+    firstVariant?.variant_id,
+    firstVariant?.id,
+    // Prescription lines identify the catalog item by medicine_id.
+    medicine?.medicine_id,
+    medicine?.medicine?.id,
+    medicine?.product_id,
+    product?.id,
+  );
+};
+
+const extraImageUri = (item: any) =>
+  resolveImageUri(item?.medicine_image) ||
+  resolveImageUri(item?.medicine_image_url) ||
+  resolveImageUri(item?.media_url) ||
+  resolveImageUri(item?.photo) ||
+  resolveImageUri(item?.thumbnail) ||
+  resolveImageUri(item?.product?.media_url) ||
+  resolveImageUri(item?.variant?.media_url) ||
+  '';
+
+const medicineImageUri = (medicine: any) =>
+  resolveProductImageUri(medicine) ||
+  resolveProductImageUri(medicine?.variant) ||
+  resolveProductImageUri(medicine?.product_variant) ||
+  resolveProductImageUri(medicine?.product) ||
+  extraImageUri(medicine) ||
+  extraImageUri(medicine?.product) ||
+  '';
+
+const dietImageSource = (diet: any) => {
+  const nested = diet?.diet_plan || diet?.plan || {};
+  return resolveDietImage({
+    ...nested,
+    ...diet,
+    diet_plan_gallery:
+      diet?.diet_plan_gallery || nested?.diet_plan_gallery || diet?.gallery,
+    diet_gallery: diet?.diet_gallery || nested?.diet_gallery,
+    image_url:
+      diet?.image_url ||
+      diet?.thumbnail_url ||
+      nested?.image_url ||
+      nested?.thumbnail_url,
+    cover_image: diet?.cover_image || nested?.cover_image,
+    thumbnail_url: diet?.thumbnail_url || nested?.thumbnail_url,
+  });
+};
 
 const handleCall = (phoneNumber?: string) => {
   if (!phoneNumber) return;
@@ -380,6 +450,18 @@ const PrescriptionDetail = (props: any) => {
   )
     .replace(/_/g, ' ')
     .trim();
+
+  const openMedicine = useCallback(
+    (medicine: any) => {
+      const variantId = medicineVariantId(medicine);
+      if (!variantId) {
+        showSuccessToast('Product details unavailable', 'error');
+        return;
+      }
+      navigateToProductDetails(props.navigation, variantId);
+    },
+    [props.navigation],
+  );
 
   const openDietPlan = useCallback(
     (diet: any) => {
@@ -842,10 +924,13 @@ const PrescriptionDetail = (props: any) => {
                     !!subtitle &&
                     String(subtitle).toLowerCase() !==
                     String(medicine?.medicine_name || '').toLowerCase();
+                  const imageUri = medicineImageUri(medicine);
 
                   return (
-                    <View
+                    <TouchableOpacity
                       key={medicine?.id || `${medicine?.medicine_name}-${index}`}
+                      activeOpacity={0.85}
+                      onPress={() => openMedicine(medicine)}
                       style={[
                         styles.medItem,
                         index === medicines.length - 1 && styles.medItemLast,
@@ -853,7 +938,15 @@ const PrescriptionDetail = (props: any) => {
                     >
                       <View style={styles.medIconWrap}>
                         <View style={styles.medIcon}>
-                          <TablerIcon name="pill" size={18} color={C.primary} />
+                          {imageUri ? (
+                            <Image
+                              source={{ uri: imageUri }}
+                              style={styles.medImage}
+                              resizeMode="cover"
+                            />
+                          ) : (
+                            <TablerIcon name="pill" size={18} color={C.primary} />
+                          )}
                         </View>
                         <View style={styles.qtyBadge}>
                           <Text style={styles.qtyBadgeText}>×{quantity}</Text>
@@ -893,7 +986,13 @@ const PrescriptionDetail = (props: any) => {
                           </View>
                         )}
                       </View>
-                    </View>
+                      <TablerIcon
+                        name="chevron-right"
+                        size={16}
+                        color={C.soft}
+                        style={styles.medChevron}
+                      />
+                    </TouchableOpacity>
                   );
                 })
               )}
@@ -915,7 +1014,11 @@ const PrescriptionDetail = (props: any) => {
                       onPress={() => openDietPlan(diet)}
                     >
                       <View style={styles.dietIcon}>
-                        <TablerIcon name="leaf" size={18} color={C.primary} />
+                        <Image
+                          source={dietImageSource(diet)}
+                          style={styles.dietImage}
+                          resizeMode="cover"
+                        />
                       </View>
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={styles.dietName} numberOfLines={2}>
@@ -1469,6 +1572,15 @@ const styles = StyleSheet.create({
     borderColor: C.line,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  medImage: {
+    width: 44,
+    height: 44,
+  },
+  medChevron: {
+    marginTop: 4,
+    marginLeft: 4,
   },
   qtyBadge: {
     position: 'absolute',
@@ -1564,12 +1676,17 @@ const styles = StyleSheet.create({
     borderColor: C.line,
   },
   dietIcon: {
-    width: 42,
-    height: 42,
+    width: 52,
+    height: 52,
     borderRadius: 12,
     backgroundColor: C.mint,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  dietImage: {
+    width: 52,
+    height: 52,
   },
   dietName: {
     fontSize: 14,

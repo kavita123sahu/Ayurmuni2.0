@@ -16,8 +16,9 @@ const ROUTE_ALIASES: Record<string, string> = {
   doctorprofilescreen: 'DoctorProfile',
   alldoctors: 'AllDoctors',
   doctors: 'AllDoctors',
-  consult: 'AllDoctors',
-  consulthome: 'AllDoctors',
+  consult: 'Consult',
+  consulthome: 'Consult',
+  consultscreen: 'Consult',
   productdetails: 'ProductDetails',
   product: 'ProductDetails',
   productdetail: 'ProductDetails',
@@ -172,8 +173,6 @@ export const resolveBannerNavigation = (
     const shopScreens = new Set([
       '',
       'CategoryProducts',
-      'ProductsScreen',
-      'MedicineScreen',
       'Home',
     ]);
     let screenFromUrl = '';
@@ -270,9 +269,11 @@ export const resolveBannerNavigation = (
         params: { varientID: entityId },
       };
     }
-    case 'CategoryProducts':
+    case 'MedicineScreen':
+      return { screen: 'MedicineScreen' };
     case 'ProductsScreen':
-    case 'MedicineScreen': {
+      return { screen: 'ProductsScreen' };
+    case 'CategoryProducts': {
       const base = buildBothCategoryProductsParams(bannerItem);
       const hasCategoryTarget = Boolean(
         base.categoryId ||
@@ -382,6 +383,18 @@ export const resolveBannerNavigation = (
             bannerItem?.banner_image ||
             undefined,
           categoryTag: bannerItem?.service_category_name || undefined,
+        },
+      };
+    }
+    case 'Consult': {
+      if (!entityId) return { screen: 'Consult' };
+      return {
+        screen: 'DoctorProfile',
+        params: {
+          doctorData: {
+            id: entityId,
+            doctor_id: entityId,
+          },
         },
       };
     }

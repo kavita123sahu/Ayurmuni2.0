@@ -32,7 +32,6 @@ import {
 } from '../../utils/payOnDeliveryUtils';
 import { formatRupee, RupeeAmount } from '../../utils/currencyUtils';
 import CouponApplyCard from '../../components/CouponApplyCard';
-import AyurmuniCloseCard from '../../components/AyurmuniCloseCard';
 import {
     feeRateLabel,
     calculateOrderFees,
@@ -1124,8 +1123,6 @@ const Checkout: React.FC = (props: any) => {
                     </Text>
                 </View>
 
-                <AyurmuniCloseCard style={styles.closeCard} />
-
                 {!!orderError ? (
                     <View style={styles.errorBox}>
                         <TablerIcon
@@ -1636,10 +1633,6 @@ const styles = StyleSheet.create({
         includeFontPadding: false,
     },
 
-    closeCard: {
-        marginTop: 16,
-        marginBottom: 4,
-    },
     trustLine: {
         flexDirection: 'row',
         alignItems: 'center',

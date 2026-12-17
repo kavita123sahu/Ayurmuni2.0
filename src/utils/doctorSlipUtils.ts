@@ -75,10 +75,10 @@ export const formatSlipTimeRange = (
 export const getDoctorLocationLine = (doctor?: any): string => {
   if (!doctor) return '';
   const parts = [
-    doctor.address_line,
+    // doctor.address_line,
     doctor.city,
     doctor.state,
-    doctor.pincode,
+    // doctor.pincode,
   ].filter(Boolean);
   return parts.join(', ');
 };

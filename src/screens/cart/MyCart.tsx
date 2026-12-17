@@ -116,6 +116,19 @@ const groupRxLines = (lines: any[]) => {
     return [...groups.values()];
 };
 
+const cartLineVariantId = (item: any) =>
+    String(
+        item?.variant_id ||
+            item?.variant?.variant_id ||
+            item?.variant?.id ||
+            item?.product_variant_id ||
+            item?.product?.variant_id ||
+            item?.product?.default_variant_id ||
+            item?.medicine_id ||
+            item?.product_id ||
+            '',
+    ).trim();
+
 const previewItemsFor = (group: { meta: any; items: any[] }) => {
     const raw = Array.isArray(group.meta?.items) ? group.meta.items : [];
     return raw.length ? raw : group.items;
@@ -907,8 +920,20 @@ const MyCart = ({ navigation, route }: any) => {
 
     const removingUploadRef = useRef(false);
 
+    const openRxProduct = useCallback(
+        (item: any) => {
+            const variantId = cartLineVariantId(item);
+            if (!variantId) {
+                showSuccessToast('Product details unavailable', 'error');
+                return;
+            }
+            navigateToProductDetails(navigation, variantId);
+        },
+        [navigation],
+    );
+
     const removeUploadedPrescription = useCallback(
-        (group: { items: any[] }) => {
+        (group: { items: any[] }, kind: 'upload' | 'doctor' = 'upload') => {
             const lines = (group?.items ?? []).filter(
                 (item: any) =>
                     String(item?.variant_id || '').trim() &&
@@ -920,7 +945,9 @@ const MyCart = ({ navigation, route }: any) => {
             }
             Alert.alert(
                 'Remove prescription',
-                'Remove this uploaded prescription and its items from your cart?',
+                kind === 'doctor'
+                    ? 'Remove this doctor prescription and its items from your cart?'
+                    : 'Remove this uploaded prescription and its items from your cart?',
                 [
                     { text: 'Keep', style: 'cancel' },
                     {
@@ -1206,14 +1233,7 @@ const MyCart = ({ navigation, route }: any) => {
                                                     <TouchableOpacity
                                                         style={styles.oosItemTap}
                                                         activeOpacity={0.85}
-                                                        onPress={() =>
-                                                            navigateToProductDetails(
-                                                                navigation,
-                                                                item?.variant_id ??
-                                                                    item?.variant?.variant_id ??
-                                                                    item?.variant?.id,
-                                                            )
-                                                        }
+                                                        onPress={() => openRxProduct(item)}
                                                     >
                                                     {thumb ? (
                                                         <Image
@@ -1330,17 +1350,30 @@ const MyCart = ({ navigation, route }: any) => {
 
                                 {feeBreakdown.freeDeliveryMinimum > 0 ? (
                                     <View style={styles.deliveryCard}>
-                                        <Text style={styles.deliveryTitle}>
-                                            {feeBreakdown.freeDelivery
-                                                ? 'You have free delivery'
-                                                : `Add ${formatRupee(
-                                                    Math.max(
-                                                        0,
-                                                        feeBreakdown.freeDeliveryMinimum -
-                                                        feeBreakdown.itemsAfterDiscount,
-                                                    ),
-                                                )} more to get free delivery`}
-                                        </Text>
+                                        <View style={styles.deliveryTitleRow}>
+                                            <Text style={styles.deliveryTitle}>
+                                                {feeBreakdown.freeDelivery
+                                                    ? 'You have'
+                                                    : `Add ${formatRupee(
+                                                        Math.max(
+                                                            0,
+                                                            feeBreakdown.freeDeliveryMinimum -
+                                                            feeBreakdown.itemsAfterDiscount,
+                                                        ),
+                                                    )} more to get`}
+                                            </Text>
+                                            <LinearGradient
+                                                colors={['#1AA88A', '#0D614E']}
+                                                start={{ x: 0, y: 0 }}
+                                                end={{ x: 1, y: 1 }}
+                                                style={styles.deliveryBadge}
+                                            >
+                                                <TablerIcon name="truck" size={12} color="#FFFFFF" />
+                                                <Text style={styles.deliveryBadgeText}>
+                                                    Free delivery
+                                                </Text>
+                                            </LinearGradient>
+                                        </View>
                                         <View style={styles.deliveryTrack}>
                                             <View
                                                 style={[
@@ -1527,14 +1560,7 @@ const MyCart = ({ navigation, route }: any) => {
                                                                                 <TouchableOpacity
                                                                                     style={styles.uploadItemTap}
                                                                                     activeOpacity={0.85}
-                                                                                    onPress={() =>
-                                                                                        navigateToProductDetails(
-                                                                                            navigation,
-                                                                                            item?.variant_id ??
-                                                                                            item?.variant?.variant_id ??
-                                                                                            item?.variant?.id,
-                                                                                        )
-                                                                                    }
+                                                                                    onPress={() => openRxProduct(item)}
                                                                                 >
                                                                                     {thumb ? (
                                                                                         <Image source={{ uri: thumb }} style={styles.uploadThumb} />
@@ -1572,7 +1598,7 @@ const MyCart = ({ navigation, route }: any) => {
                                                                 </View>
                                                             ) : (
                                                                 <View style={styles.uploadThumbRow}>
-                                                                    {group.items.slice(0, 5).map((item: any, idx: number) => {
+                                                                    {group.items.map((item: any, idx: number) => {
                                                                         const lineId = String(item.id);
                                                                         const outOfStock = Boolean(item?._isOutOfStock);
                                                                         const checked =
@@ -1584,10 +1610,7 @@ const MyCart = ({ navigation, route }: any) => {
                                                                         return (
                                                                             <TouchableOpacity
                                                                                 key={lineId || idx}
-                                                                                disabled={outOfStock}
-                                                                                onPress={() =>
-                                                                                    toggleItemSelection(lineId, outOfStock)
-                                                                                }
+                                                                                onPress={() => openRxProduct(item)}
                                                                                 style={styles.uploadThumbWrap}
                                                                             >
                                                                                 {thumb ? (
@@ -1631,6 +1654,20 @@ const MyCart = ({ navigation, route }: any) => {
                                                                         size={14}
                                                                         color="#64748B"
                                                                     />
+                                                                </TouchableOpacity>
+                                                                <TouchableOpacity
+                                                                    style={styles.uploadRemove}
+                                                                    onPress={() =>
+                                                                        removeUploadedPrescription(group, 'doctor')
+                                                                    }
+                                                                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                                                >
+                                                                    <TablerIcon
+                                                                        name="trash"
+                                                                        size={14}
+                                                                        color="#B91C1C"
+                                                                    />
+                                                                    <Text style={styles.uploadRemoveText}>Remove</Text>
                                                                 </TouchableOpacity>
                                                                 <TouchableOpacity
                                                                     style={styles.uploadDetails}
@@ -1763,14 +1800,7 @@ const MyCart = ({ navigation, route }: any) => {
                                                                                 <TouchableOpacity
                                                                                     style={styles.uploadItemTap}
                                                                                     activeOpacity={0.85}
-                                                                                    onPress={() =>
-                                                                                        navigateToProductDetails(
-                                                                                            navigation,
-                                                                                            item?.variant_id ??
-                                                                                            item?.variant?.variant_id ??
-                                                                                            item?.variant?.id,
-                                                                                        )
-                                                                                    }
+                                                                                    onPress={() => openRxProduct(item)}
                                                                                 >
                                                                                     {thumb ? (
                                                                                         <Image
@@ -1811,7 +1841,7 @@ const MyCart = ({ navigation, route }: any) => {
                                                                 </View>
                                                             ) : (
                                                                 <View style={styles.uploadThumbRow}>
-                                                                    {group.items.slice(0, 5).map((item: any, idx: number) => {
+                                                                    {group.items.map((item: any, idx: number) => {
                                                                         const lineId = String(item.id);
                                                                         const outOfStock = Boolean(item?._isOutOfStock);
                                                                         const checked =
@@ -1820,17 +1850,10 @@ const MyCart = ({ navigation, route }: any) => {
                                                                         const thumb =
                                                                             resolveImageUri(item?.image) ||
                                                                             resolveCartItemImage(item);
-                                                                        const extra =
-                                                                            idx === 4 && group.items.length > 5
-                                                                                ? group.items.length - 5
-                                                                                : 0;
                                                                         return (
                                                                             <TouchableOpacity
                                                                                 key={lineId || idx}
-                                                                                disabled={outOfStock}
-                                                                                onPress={() =>
-                                                                                    toggleItemSelection(lineId, outOfStock)
-                                                                                }
+                                                                                onPress={() => openRxProduct(item)}
                                                                                 style={styles.uploadThumbWrap}
                                                                             >
                                                                                 {thumb ? (
@@ -1851,11 +1874,6 @@ const MyCart = ({ navigation, route }: any) => {
                                                                                         <TablerIcon name="check" size={9} color="#FFF" />
                                                                                     ) : null}
                                                                                 </View>
-                                                                                {extra ? (
-                                                                                    <View style={styles.uploadMore}>
-                                                                                        <Text style={styles.uploadMoreText}>+{extra}</Text>
-                                                                                    </View>
-                                                                                ) : null}
                                                                             </TouchableOpacity>
                                                                         );
                                                                     })}

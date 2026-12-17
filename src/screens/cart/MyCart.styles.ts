@@ -210,11 +210,37 @@ export const styles = StyleSheet.create({
         paddingBottom: 14,
         marginBottom: 12,
     },
+    deliveryTitleRow: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 6,
+    },
     deliveryTitle: {
-        fontSize: 15,
-        lineHeight: 22,
-        color: '#0F172A',
+        fontSize: 14,
+        lineHeight: 20,
+        color: '#334155',
+        fontFamily: Fonts.PoppinsMedium,
+    },
+    deliveryBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        borderRadius: 999,
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        shadowColor: '#0D614E',
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 0.22,
+        shadowRadius: 5,
+        elevation: 3,
+    },
+    deliveryBadgeText: {
+        fontSize: 12,
+        lineHeight: 16,
+        color: '#FFFFFF',
         fontFamily: Fonts.PoppinsSemiBold,
+        letterSpacing: 0.2,
     },
     deliveryTrack: {
         marginTop: 12,
@@ -226,7 +252,7 @@ export const styles = StyleSheet.create({
     deliveryFill: {
         height: '100%',
         borderRadius: 999,
-        backgroundColor: '#0D614E',
+        backgroundColor: Colors.primaryColor,
     },
 
     selectAllRow: {
@@ -358,6 +384,7 @@ export const styles = StyleSheet.create({
     },
     uploadThumbRow: {
         flexDirection: 'row',
+        flexWrap: 'wrap',
         alignItems: 'center',
         gap: 6,
         marginTop: 8,

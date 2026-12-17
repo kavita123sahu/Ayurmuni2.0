@@ -1628,6 +1628,7 @@ import {
   formatAppointmentTimeLabel,
   getAppointmentActorLabel,
   getAppointmentIds,
+  getAppointmentPatientId,
   normalizeAppointmentListItem,
   resolveAppointmentLookupId,
   resolveAppointmentDateTime,
@@ -1642,6 +1643,8 @@ import { consultationHasPrescription } from '../../utils/prescriptionDetailUtils
 import { hasPrescribedData } from '../../utils/doctorSlipUtils';
 import { formatRupee, RupeeAmount } from '../../utils/currencyUtils';
 import { SCREEN_THEME } from '../../constants/screenTheme';
+import CommonModal from '../../components/LogoutModal';
+import { usePatientData } from '../../hooks/usePatientData';
 import DoctorAvatar from '../../components/DoctorAvatar';
 import DietitianBadge from '../../components/DietitianBadge';
 import LinearGradient from 'react-native-linear-gradient';
@@ -1721,14 +1724,20 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
   };
   // Same 5‑min → end_time window as Home banner / appointment list
   const canJoin = useJoinWindow(joinAppointment, 5);
-  const followUpInfo = getFollowUpInfo(data?.prescription, data?.appointment);
-  // Visible from the consultation date for 3 days. A later follow-up date keeps it open.
+  // Chat: appointment day through 3 days later, or until a later follow-up date.
+  const followUpDate =
+    getFollowUpInfo(data?.prescription, data?.appointment).date ||
+    data?.appointment?.follow_up?.date ||
+    data?.appointment?.follow_up?.follow_up_date ||
+    data?.appointment?.follow_up_date ||
+    data?.follow_up?.date ||
+    data?.follow_up?.follow_up_date ||
+    null;
   const canOpenChat =
     !!appointmentData.consultationId &&
     isDoctorChatButtonVisible({
       appointmentDate: data?.appointment?.appointment_date,
-      followUpDate:
-        followUpInfo.hasContent && followUpInfo.date ? followUpInfo.date : null,
+      followUpDate,
       status: appointmentStatusKey,
     });
 
@@ -1881,7 +1890,14 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
   const [showRescheduleModal, setShowRescheduleModal] = useState(false);
   const [token, setToken] = useState('');
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showActivatePatientModal, setShowActivatePatientModal] =
+    useState(false);
+  const [activatingPatient, setActivatingPatient] = useState(false);
+  const [pendingPatientAction, setPendingPatientAction] = useState<
+    'cancel' | 'chat' | null
+  >(null);
   const [refreshing, setRefreshing] = useState(false);
+  const { fetchPatients, switchPatient } = usePatientData();
 
   const [showModal, setShowModal] = useState(false);
 
@@ -2182,13 +2198,85 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
     });
   }, [detail, navigation]);
 
-  const openCancelFlow = useCallback(() => {
-    setShowCancelModal(true);
-  }, []);
+  const ensureAppointmentPatientActive = useCallback(
+    async (action: 'cancel' | 'chat') => {
+      const patientId = getAppointmentPatientId(
+        detail?.appointment
+          ? {
+            appointment: detail.appointment,
+            patient: detail.appointment?.patient,
+          }
+          : detail,
+      );
 
-  const openChatFlow = useCallback(() => {
-    navigateToAppointmentChat();
-  }, [navigateToAppointmentChat]);
+      if (!patientId) {
+        if (action === 'cancel') setShowCancelModal(true);
+        else navigateToAppointmentChat();
+        return;
+      }
+
+      const list = (await fetchPatients()) || [];
+      const active = list.find((p: any) => p?.is_active_profile);
+      const appointmentPatient = list.find(
+        (p: any) => String(p?.id) === String(patientId),
+      );
+      const isActiveProfile =
+        String(active?.id || '') === String(patientId) ||
+        appointmentPatient?.is_active_profile === true;
+
+      if (!isActiveProfile) {
+        setPendingPatientAction(action);
+        setShowActivatePatientModal(true);
+        return;
+      }
+
+      if (action === 'cancel') setShowCancelModal(true);
+      else navigateToAppointmentChat();
+    },
+    [detail, fetchPatients, navigateToAppointmentChat],
+  );
+
+  const openCancelFlow = useCallback(async () => {
+    await ensureAppointmentPatientActive('cancel');
+  }, [ensureAppointmentPatientActive]);
+
+  const openChatFlow = useCallback(async () => {
+    await ensureAppointmentPatientActive('chat');
+  }, [ensureAppointmentPatientActive]);
+
+  const confirmActivatePatientThenContinue = useCallback(async () => {
+    const action = pendingPatientAction || 'cancel';
+    const patientId = getAppointmentPatientId(
+      detail?.appointment
+        ? { appointment: detail.appointment, patient: detail.appointment?.patient }
+        : detail,
+    );
+    if (!patientId) {
+      setShowActivatePatientModal(false);
+      setPendingPatientAction(null);
+      if (action === 'cancel') setShowCancelModal(true);
+      else navigateToAppointmentChat();
+      return;
+    }
+
+    setActivatingPatient(true);
+    try {
+      const ok = await switchPatient(patientId);
+      if (!ok) {
+        showSuccessToast(
+          'Unable to activate this patient. Please try again.',
+          'error',
+        );
+        return;
+      }
+      setShowActivatePatientModal(false);
+      setPendingPatientAction(null);
+      if (action === 'cancel') setShowCancelModal(true);
+      else navigateToAppointmentChat();
+    } finally {
+      setActivatingPatient(false);
+    }
+  }, [detail, navigateToAppointmentChat, pendingPatientAction, switchPatient]);
 
   const handleCancel = async (
     appointmentId: string,
@@ -2865,7 +2953,6 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
           }}
         />
 
-        {/* Activate-patient modal is not used. Chat and cancel continue for the customer directly.
         <CommonModal
           visible={showActivatePatientModal}
           title="Activate Patient"
@@ -2886,7 +2973,6 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
           }}
           onConfirm={confirmActivatePatientThenContinue}
         />
-        */}
       </ScrollView>
     </SafeAreaView>
   );

@@ -113,14 +113,14 @@ const ProductCard: React.FC<Props> = ({
 
   useEffect(() => {
     if (!productImageUri) return;
-    Image.prefetch(productImageUri).catch(() => {});
+    Image.prefetch(productImageUri).catch(() => { });
   }, [productImageUri]);
 
   const lowStockNote =
     !isOutOfStock &&
-    maxQuantity != null &&
-    maxQuantity > 0 &&
-    maxQuantity <= LOW_STOCK_THRESHOLD
+      maxQuantity != null &&
+      maxQuantity > 0 &&
+      maxQuantity <= LOW_STOCK_THRESHOLD
       ? maxQuantity === 1
         ? 'Hurry! Only 1 item left in stock.'
         : `Selling fast! Only ${maxQuantity} items left.`
@@ -226,7 +226,7 @@ const ProductCard: React.FC<Props> = ({
       </View>
 
       <View style={styles.infoZone}>
-        <Text numberOfLines={1} style={styles.title} allowFontScaling={false}>
+        <Text numberOfLines={2} style={styles.title} allowFontScaling={false}>
           {item.product_name || item.name || 'Product'}
         </Text>
         <View style={styles.subtitleRow}>
@@ -238,15 +238,15 @@ const ProductCard: React.FC<Props> = ({
             {lowStockNote || item.brand_name || item.variant_title || ' '}
           </Text>
 
-       
+
         </View>
 
         <View style={styles.priceRow}>
           <RupeeAmount
             value={item?.selling_price || item?.price || 0}
             style={styles.price}
-          /> 
-           <View style={styles.ratingRow}>
+          />
+          <View style={styles.ratingRow}>
             <View style={styles.ratingIconWrap}>
               <TablerIcon
                 name="star-filled"
@@ -262,7 +262,7 @@ const ProductCard: React.FC<Props> = ({
               {item?.avg_rating || '0'}
             </Text>
           </View>
-            
+
         </View>
 
         <View style={styles.mrpRow}>

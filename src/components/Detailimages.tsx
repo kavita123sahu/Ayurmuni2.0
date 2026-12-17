@@ -22,6 +22,30 @@ import { useNavigation } from '@react-navigation/native';
 import ProductImagePreviewModal from './ProductImagePreviewModal';
 import { resolveBannerNavigation } from '../utils/bannerNavigation';
 
+const TAB_SCREEN_BY_BANNER: Record<string, string> = {
+  Home: 'Home',
+  Products: 'Products',
+  Medicines: 'Medicines',
+  Consult: 'Consult',
+  Profile: 'Profile',
+  MyCart: 'MyCart',
+};
+
+/** Home banners sit inside the tab. Product, doctor, and diet screens live on the stack above it. */
+const navigationForBanner = (navigation: any, screen: string) => {
+  const tabScreen = TAB_SCREEN_BY_BANNER[screen];
+  const wanted = tabScreen ? 'Home' : screen;
+  let current = navigation;
+  for (let depth = 0; depth < 8 && current; depth += 1) {
+    const names: string[] = current.getState?.()?.routeNames || [];
+    if (names.includes(wanted) || names.includes(screen)) {
+      return current;
+    }
+    current = current.getParent?.();
+  }
+  return navigation?.getParent?.()?.getParent?.() || navigation;
+};
+
 const SPACING = 10;
 const AUTO_SLIDE_MS = 4500;
 
@@ -216,8 +240,13 @@ const Detailimages: React.FC<Props> = ({
         return;
       }
 
-      const stackNav =
-        (navigation as any)?.getParent?.() || navigation;
+      const tabScreen = TAB_SCREEN_BY_BANNER[target.screen];
+      const stackNav = navigationForBanner(navigation, target.screen);
+
+      if (tabScreen) {
+        stackNav.navigate(tabScreen, target.params);
+        return;
+      }
 
       if (target.params) {
         stackNav.navigate(target.screen, target.params);
