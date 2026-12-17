@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import NetInfo from '@react-native-community/netinfo';
+import NetInfo, { NetInfoState } from '@react-native-community/netinfo';
+import dayjs from 'dayjs';
 
 export const useDebounce = <T,>(
   value: T,
@@ -19,28 +20,59 @@ export const useDebounce = <T,>(
   return debouncedValue;
 };
 
+/**
+ * True online unless both link and reachability are clearly offline.
+ * Null/unknown reachability is treated as online so Wi‑Fi ↔ cellular
+ * flaps and cold start never blank the whole navigator.
+ */
+const isEffectivelyOnline = (state: NetInfoState): boolean => {
+  if (state.isConnected === false && state.isInternetReachable === false) {
+    return false;
+  }
+  return true;
+};
+
 export const useNetworkStatus = () => {
   // Assume online until NetInfo resolves — never blank the app on cold start
   const [isConnected, setIsConnected] = useState<boolean | null>(true);
 
   useEffect(() => {
     let mounted = true;
+    let offlineTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const applyState = (state: NetInfoState) => {
+      if (!mounted) return;
+      const online = isEffectivelyOnline(state);
+
+      if (online) {
+        if (offlineTimer) {
+          clearTimeout(offlineTimer);
+          offlineTimer = null;
+        }
+        setIsConnected(true);
+        return;
+      }
+
+      // Debounce offline so brief network switches don't unmount the app
+      if (!offlineTimer) {
+        offlineTimer = setTimeout(() => {
+          offlineTimer = null;
+          if (mounted) setIsConnected(false);
+        }, 2500);
+      }
+    };
 
     NetInfo.fetch()
-      .then(state => {
-        if (mounted) setIsConnected(state.isConnected !== false);
-      })
+      .then(applyState)
       .catch(() => {
         if (mounted) setIsConnected(true);
       });
 
-    const unsubscribe = NetInfo.addEventListener(state => {
-      // Treat null/unknown as connected so Navigator never unmounts
-      setIsConnected(state.isConnected !== false);
-    });
+    const unsubscribe = NetInfo.addEventListener(applyState);
 
     return () => {
       mounted = false;
+      if (offlineTimer) clearTimeout(offlineTimer);
       unsubscribe();
     };
   }, []);
@@ -48,7 +80,15 @@ export const useNetworkStatus = () => {
   return isConnected;
 };
 
-import dayjs from 'dayjs';
+/** Force a fresh NetInfo check (used by NetworkError retry). */
+export const refreshNetworkStatus = async (): Promise<boolean> => {
+  try {
+    const state = await NetInfo.fetch();
+    return isEffectivelyOnline(state);
+  } catch {
+    return true;
+  }
+};
 
 export const getAvailabilityRange =
 (value:string)=>{

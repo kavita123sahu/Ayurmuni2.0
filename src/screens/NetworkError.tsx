@@ -1,23 +1,37 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
     View,
     Text,
     TouchableOpacity,
     StyleSheet,
-    Dimensions,
     StatusBar,
     ImageBackground,
     Image,
+    ActivityIndicator,
 } from 'react-native';
 import { Images } from '../common/Images';
 import { Colors } from '../common/Colors';
 import { Fonts } from '../common/Fonts';
+import { refreshNetworkStatus } from '../hooks/useDebaunce';
 
 interface NetworkErrorProps {
-    onGoBack?: () => void;
+    onRetry?: () => void;
 }
 
-const NetworkError: React.FC<NetworkErrorProps> = ({ onGoBack }) => {
+const NetworkError: React.FC<NetworkErrorProps> = ({ onRetry }) => {
+    const [checking, setChecking] = useState(false);
+
+    const handleRetry = async () => {
+        setChecking(true);
+        try {
+            const online = await refreshNetworkStatus();
+            if (online) {
+                onRetry?.();
+            }
+        } finally {
+            setChecking(false);
+        }
+    };
 
     return (
         <View style={styles.container}>
@@ -37,10 +51,19 @@ const NetworkError: React.FC<NetworkErrorProps> = ({ onGoBack }) => {
                     </Text>
                 </View>
 
-                <View style={styles.buttonStyle} >
-                    <View style={[styles.goBackButton]}>
-                        <Text style={styles.buttonText}>Go back </Text>
-                    </View>
+                <View style={styles.buttonStyle}>
+                    <TouchableOpacity
+                        style={styles.goBackButton}
+                        onPress={handleRetry}
+                        disabled={checking}
+                        activeOpacity={0.85}
+                    >
+                        {checking ? (
+                            <ActivityIndicator color={Colors.primaryColor} />
+                        ) : (
+                            <Text style={styles.buttonText}>Try again</Text>
+                        )}
+                    </TouchableOpacity>
                 </View>
             </ImageBackground>
         </View>
@@ -55,7 +78,7 @@ const styles = StyleSheet.create({
     title: { fontSize: 22, fontFamily: Fonts.PoppinsMedium, color: Colors.textColor, marginBottom: 16, textAlign: 'center' },
     description: { fontSize: 14, color: Colors.textColor, textAlign: 'center', lineHeight: 18, marginBottom: 40, maxWidth: 400 },
     buttonStyle: { borderRadius: 10, top: 50, bottom: 50, paddingHorizontal: 20 },
-    goBackButton: { backgroundColor: '#ffffff', paddingVertical: 14, paddingHorizontal: 20, borderRadius: 10, top: 12, bottom: 12, justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowRadius: 6, elevation: 5 },
+    goBackButton: { backgroundColor: '#ffffff', paddingVertical: 14, paddingHorizontal: 20, borderRadius: 10, top: 12, bottom: 12, justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowRadius: 6, elevation: 5, minHeight: 48 },
     buttonText: { fontSize: 14, fontFamily: Fonts.PoppinsSemiBold, color: Colors.primaryColor }
 });
 

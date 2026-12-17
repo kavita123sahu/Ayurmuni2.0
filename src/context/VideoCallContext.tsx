@@ -26,6 +26,8 @@ import {
   IRtcEngineEventHandler,
   ChannelProfileType,
   ClientRoleType,
+  AudioProfileType,
+  AudioScenarioType,
 } from 'react-native-agora';
 import { navigationRef } from '../navigation/navigationRef';
 import { popVideoCallAndGoToAppointments } from '../navigation/navigationUtils';
@@ -40,7 +42,7 @@ import {
   readCallTokenPatient,
   CallTokenPatient,
   clearJoinedDeliveryState,
-  requestCallPermissions,
+  ensureCallPermissions,
   TokenInfo,
 } from '../services/videoCallApi';
 import { CallEvents, CALL_ENDED } from '../common/Utils';
@@ -314,6 +316,11 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
               );
             }
           },
+          onPermissionError: () => {
+            setErrorMsg(
+              'Camera/Mic permission denied — Go to Settings and allow access for Ayurmuni.',
+            );
+          },
           onError: (err, msg) => {
             if (err === 110 || err === 109) {
               tokenInfoRef.current = null;
@@ -344,12 +351,24 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
         agoraEngine.registerEventHandler(eventHandler);
         agoraEngine.initialize({ appId: tokenInfo.appId });
         agoraEngine.enableAudio();
+        agoraEngine.enableLocalAudio(true);
         agoraEngine.enableVideo();
+        agoraEngine.enableLocalVideo(true);
+        try {
+          agoraEngine.setAudioProfile(
+            AudioProfileType.AudioProfileSpeechStandard,
+            AudioScenarioType.AudioScenarioChatroom,
+          );
+        } catch {
+          // profile helpers vary slightly by Agora build
+        }
         try {
           agoraEngine.setDefaultAudioRouteToSpeakerphone(true);
+          agoraEngine.setEnableSpeakerphone(true);
         } catch {
           // older builds may not expose the default route helper
         }
+        agoraEngine.muteLocalAudioStream(false);
         agoraEngine.startPreview();
 
         try {
@@ -367,6 +386,12 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
         {
           channelProfile: ChannelProfileType.ChannelProfileCommunication,
           clientRoleType: ClientRoleType.ClientRoleBroadcaster,
+          // Explicit publish/subscribe — required on iOS Agora 4.x or mic stays silent
+          publishMicrophoneTrack: true,
+          publishCameraTrack: true,
+          autoSubscribeAudio: true,
+          autoSubscribeVideo: true,
+          enableAudioRecordingOrPlayout: true,
         },
       );
     },
@@ -389,9 +414,12 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
     setErrorMsg(null);
 
     try {
-      const hasPermission = await requestCallPermissions();
+      setLoadingLabel('Enable camera & microphone to join...');
+      const hasPermission = await ensureCallPermissions();
       if (!hasPermission) {
-        setErrorMsg('Camera/Mic permission denied — Go to settings and allow permission.');
+        setErrorMsg(
+          'Camera and microphone permission is required to start the video call. Tap Retry after allowing access.',
+        );
         return;
       }
 
@@ -586,13 +614,30 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     const handleAppStateChange = (nextState: AppStateStatus) => {
-      if (nextState === 'active' && appointmentIdRef.current && viewMode !== 'idle') {
-        prepareAndJoin();
+      if (viewMode === 'idle' || !appointmentIdRef.current) {
+        return;
+      }
+
+      // Keep mic/speaker alive when returning from background (iOS suspends AVAudioSession)
+      if (nextState === 'active') {
+        const engine = agoraEngineRef.current;
+        if (engine && isJoinedRef.current) {
+          try {
+            engine.enableLocalAudio(true);
+            engine.muteLocalAudioStream(isMuted);
+            engine.setDefaultAudioRouteToSpeakerphone(isSpeakerOn);
+            engine.setEnableSpeakerphone(isSpeakerOn);
+          } catch (e) {
+            console.log('[Agora] resume audio restore failed:', e);
+          }
+        } else {
+          prepareAndJoin();
+        }
       }
     };
     const sub = AppState.addEventListener('change', handleAppStateChange);
     return () => sub.remove();
-  }, [prepareAndJoin, viewMode]);
+  }, [prepareAndJoin, viewMode, isMuted, isSpeakerOn]);
 
   useEffect(() => {
     if (remoteUid !== null) {

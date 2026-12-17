@@ -2,6 +2,7 @@
 #import <React/RCTEventEmitter.h>
 #import <UserNotifications/UserNotifications.h>
 #import <UIKit/UIKit.h>
+#import <AVFoundation/AVFoundation.h>
 #import <OneSignalFramework/OneSignalFramework.h>
 
 @import FirebaseMessaging;
@@ -221,6 +222,98 @@ RCT_EXPORT_METHOD(getToken:(RCTPromiseResolveBlock)resolve
       error
     );
   }];
+}
+
+@end
+
+@interface CallPermissions : NSObject <RCTBridgeModule>
+@end
+
+@implementation CallPermissions
+
+RCT_EXPORT_MODULE();
+
++ (BOOL)requiresMainQueueSetup
+{
+  return YES;
+}
+
+static BOOL AyurmuniCameraGranted(void)
+{
+  return [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo] == AVAuthorizationStatusAuthorized;
+}
+
+static BOOL AyurmuniMicGranted(void)
+{
+  return [[AVAudioSession sharedInstance] recordPermission] == AVAudioSessionRecordPermissionGranted;
+}
+
+static void AyurmuniActivateCallAudioSession(void)
+{
+  NSError *sessionError = nil;
+  AVAudioSession *session = [AVAudioSession sharedInstance];
+  [session setCategory:AVAudioSessionCategoryPlayAndRecord
+           withOptions:AVAudioSessionCategoryOptionDefaultToSpeaker |
+                       AVAudioSessionCategoryOptionAllowBluetooth
+                 error:&sessionError];
+  [session setMode:AVAudioSessionModeVoiceChat error:&sessionError];
+  [session setActive:YES error:&sessionError];
+}
+
+RCT_EXPORT_METHOD(check:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+{
+  resolve(@{
+    @"camera": @(AyurmuniCameraGranted()),
+    @"microphone": @(AyurmuniMicGranted()),
+  });
+}
+
+RCT_EXPORT_METHOD(request:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+{
+  // Ask camera first, then mic — sequential so both system prompts appear clearly
+  void (^finish)(BOOL, BOOL) = ^(BOOL cameraGranted, BOOL micGranted) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (cameraGranted && micGranted) {
+        AyurmuniActivateCallAudioSession();
+      }
+      resolve(@{
+        @"camera": @(cameraGranted),
+        @"microphone": @(micGranted),
+        @"granted": @(cameraGranted && micGranted),
+      });
+    });
+  };
+
+  void (^requestMic)(BOOL) = ^(BOOL cameraGranted) {
+    AVAudioSessionRecordPermission micStatus = [[AVAudioSession sharedInstance] recordPermission];
+    if (micStatus == AVAudioSessionRecordPermissionGranted) {
+      finish(cameraGranted, YES);
+      return;
+    }
+    if (micStatus == AVAudioSessionRecordPermissionUndetermined) {
+      [[AVAudioSession sharedInstance] requestRecordPermission:^(BOOL granted) {
+        finish(cameraGranted, granted);
+      }];
+      return;
+    }
+    finish(cameraGranted, NO);
+  };
+
+  AVAuthorizationStatus camStatus = [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
+  if (camStatus == AVAuthorizationStatusAuthorized) {
+    requestMic(YES);
+    return;
+  }
+  if (camStatus == AVAuthorizationStatusNotDetermined) {
+    [AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo completionHandler:^(BOOL granted) {
+      requestMic(granted);
+    }];
+    return;
+  }
+  // Already denied — still try mic so both statuses are accurate
+  requestMic(NO);
 }
 
 @end

@@ -212,7 +212,7 @@ const DoctorListCard = ({
         </View>
 
         <View style={styles.gridBody}>
-          <Text style={styles.gridName} numberOfLines={1}>
+          <Text style={styles.gridName} >
             {name}
           </Text>
 
