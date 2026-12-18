@@ -21,6 +21,7 @@ const TICK_UNREAD = '#94A3B8';
 interface MessageBubbleProps {
   message: Message;
   isOwn: boolean;
+  isOwn: boolean;
   senderName: string;
 }
 
@@ -44,6 +45,7 @@ const MessageBubbleComponent: React.FC<MessageBubbleProps> = ({
             key={idx}
             onPress={() => openAttachment(attachment.file_url)}
             activeOpacity={0.9}
+            style={styles.attachmentWrapper}
             style={styles.attachmentWrapper}
           >
             <Image
@@ -167,6 +169,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsMedium,
     lineHeight: 20,
     includeFontPadding: false,
+    includeFontPadding: false,
   },
   messageTextOwn: {
     color: '#FFFFFF',
@@ -215,6 +218,9 @@ const styles = StyleSheet.create({
     padding: 8,
     backgroundColor: 'rgba(0,0,0,0.05)',
     borderRadius: 8,
+  },
+  attachmentFileOwn: {
+    backgroundColor: 'rgba(255,255,255,0.15)',
   },
   attachmentFileText: {
     fontSize: 13,

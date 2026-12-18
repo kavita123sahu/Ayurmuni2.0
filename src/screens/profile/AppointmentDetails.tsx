@@ -1851,20 +1851,10 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
                 navigation.navigate('ChatScreen', {
                   doctorName: data?.doctor?.doctor_name,
                   doctorAvatar: data?.doctor?.doctor_image,
+                  appointmentId: data?.appointment?.consultation_id,
                   patientName: data?.appointment?.patient?.patient_name,
-                  patientAvatar: data?.appointment?.patient?.patient_image,
-                  appointmentId: appointmentData.consultationId,
                   role: 'patient',
-                  appointmentDate: data?.appointment?.appointment_date,
-                  chatContext: {
-                    call_status: data?.appointment?.call_status,
-                    appointment_status: data?.appointment?.appointment_status,
-                    appointment_date: data?.appointment?.appointment_date,
-                    follow_up:
-                      data?.appointment?.follow_up ||
-                      data?.prescription?.follow_up ||
-                      data?.follow_up,
-                  },
+                  patientAvatar: data?.appointment?.patient?.patient_image,
                 });
               }}
             >
@@ -2719,82 +2709,22 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
               </>
             ) : null}
 
-            {!!detail?.appointment?.concern ? (
-              <>
-                <View style={styles.sectionHeaderRow}>
-                  <Ionicons name="document-text-outline" size={15} color={Theme.gold} />
-                  <Text style={styles.sectionTitle}>Reason for Visit</Text>
-                </View>
+            <View style={styles.sectionHeaderRow}>
+              <Ionicons name="document-text-outline" size={15} color={Theme.gold} />
+              <Text style={styles.sectionTitle}>Reason for Visit</Text>
+            </View>
+            <View style={styles.card}>
+              <Foundation name="quote" size={20} color={Theme.goldSoft} style={{ marginBottom: 4 }} />
+              <Text style={styles.reason}>{detail?.appointment?.concern}</Text>
+            </View>
 
-                <View style={styles.card}>
-                  <Text style={styles.reason}>{detail?.appointment?.concern}</Text>
-                </View>
-              </>
-            ) : null}
-
-            {/* {(consultationHasPrescription(detail) ||
-              hasPrescribedData({
-                prescription:
-                  detail?.prescription || detail?.appointment?.prescription,
-              }) || */}
-            {(showPrescriptionCta ||
-              !!(
-                appointment?.consultation_id ||
-                normalizedAppointment?.consultation_id ||
-                routeLookupId
-              )) ? (
-              <View style={{ paddingHorizontal: 16, marginTop: 12, gap: 10 }}>
-                {showPrescriptionCta ? (
-                  <TouchableOpacity
-                    activeOpacity={0.88}
-                    style={styles.prescriptionBtn}
-                    onPress={() => {
-                      navigation.navigate('PrescriptionDetail', {
-                        appointment_id:
-                          appointment?.appointment_id ||
-                          appointment?.consultation_id ||
-                          routeLookupId,
-                        consultation_id:
-                          appointment?.consultation_id || routeLookupId,
-                      });
-                    }}
-                  >
-                    <TablerIcon name="prescription" size={18} color="#FFFFFF" />
-                    <Text style={styles.prescriptionBtnText}>
-                      View Prescription
-                    </Text>
-                    <TablerIcon name="chevron-right" size={16} color="#FFFFFF" />
-                  </TouchableOpacity>
-                ) : null}
-
-                {documentAccess.showInvoice && consultationIdForInvoice ? (
-                  <TouchableOpacity
-                    activeOpacity={0.88}
-                    style={styles.invoiceBtn}
-                    onPress={() => {
-                      navigation.navigate('MedicalReceipt', {
-                        consultationId: consultationIdForInvoice,
-                      });
-                    }}
-                  >
-                    <TablerIcon name="receipt" size={18} color={Theme.emerald} />
-                    <Text style={styles.invoiceBtnText}>Download Invoice</Text>
-                    <TablerIcon
-                      name="download"
-                      size={16}
-                      color={Theme.emerald}
-                    />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            ) : null}
-
-            {appointmentStatus === 'completed' ? (
+            {appointmentStatus === 'completed' && (
               <>
                 <View style={styles.sectionHeaderRow}>
                   <Ionicons name="star-outline" size={15} color={Theme.gold} />
                   <Text style={styles.sectionTitle}>Your Review</Text>
                 </View>
+
 
                 <View style={styles.card}>
                   {detail?.appointment?.review?.is_rated ? (
@@ -2803,35 +2733,24 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
                         {Array.from({ length: 5 }).map((_, i) => (
                           <Ionicons
                             key={i}
-                            name={
-                              i < (detail?.appointment?.review?.rating || 0)
-                                ? 'star'
-                                : 'star-outline'
-                            }
+                            name={i < (detail?.appointment?.review?.rating || 0) ? 'star' : 'star-outline'}
                             size={18}
                             color={Theme.gold}
                             style={{ marginRight: 3 }}
                           />
                         ))}
                       </View>
-
-                      <Text style={styles.reviewText}>
-                        {detail?.appointment?.review?.review}
-                      </Text>
-
+                      <Text style={styles.reviewText}>{detail?.appointment?.review?.review}</Text>
                     </View>
                   ) : (
-                    <Pressable
-                      style={styles.emptyReviewWrap}
-                      onPress={() => setShowModal(true)}
-                    >
+                    <Pressable style={styles.emptyReviewWrap} >
                       <Ionicons name="star-outline" size={26} color={Theme.divider} />
-                      <Text style={styles.emptyReview}>Tap to rate your consultation</Text>
+                      <Text style={styles.emptyReview}>You have not submitted a review yet.</Text>
                     </Pressable>
                   )}
                 </View>
               </>
-            ) : null}
+            )}
 
             <View style={{ paddingHorizontal: 16, marginTop: showButtons ? 4 : 10, gap: 10 }}>
               {showAddToCalendar ? (

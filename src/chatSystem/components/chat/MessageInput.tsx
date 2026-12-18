@@ -232,6 +232,7 @@ const styles = StyleSheet.create({
   inputDisabled: {
     opacity: 0.5,
     backgroundColor: '#F9FAFB',
+    backgroundColor: '#F9FAFB',
   },
   iconButton: {
     width: 40,
@@ -240,6 +241,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F4F6',
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
     borderWidth: 1,
     borderColor: '#E5E7EB',
   },

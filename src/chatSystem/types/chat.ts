@@ -25,8 +25,11 @@ export interface Message {
   is_read_by_me?: boolean;
   created_at: string;
   updated_at?: string;
+<<<<<<< Updated upstream
   /** Local-only flag for optimistic messages before server ack. */
   _pending?: boolean;
+=======
+>>>>>>> Stashed changes
 }
 
 export interface ChatAccess {

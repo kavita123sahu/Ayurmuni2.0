@@ -94,6 +94,7 @@ export class WebSocketService {
   }
 
   private handleMessage(event: any): void {
+  private handleMessage(event: any): void {
     try {
       if (!event.data) {
         console.warn('⚠️ Empty WebSocket message');
@@ -197,6 +198,15 @@ export class WebSocketService {
         console.error('❌ Read failed:', error);
         return false;
       }
+      try {
+        const payload = { type: 'chat.read', message_ids: messageIds };
+        this.ws?.send(JSON.stringify(payload));
+        console.log('📤 Read:', payload);
+        return true;
+      } catch (error) {
+        console.error('❌ Read failed:', error);
+        return false;
+      }
     }
     return false;
   }
@@ -221,6 +231,7 @@ export class WebSocketService {
           // ignore
         }
       }
+    }, 30000);
     }, 30000);
   }
 

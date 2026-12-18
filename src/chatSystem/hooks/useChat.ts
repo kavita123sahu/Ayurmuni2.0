@@ -45,8 +45,12 @@ export function useChat(
     chatAccess: null,
     followUpActive: false,
     activePhase: 'live',
+    chatAccess: null,
+    followUpActive: false,
+    activePhase: 'live',
   });
 
+  console.log('📝useChatinitialized:', { appointmentId, role, state });
   const wsRef = useRef<WebSocketService | null>(null);
   const mountedRef = useRef(true);
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
@@ -90,6 +94,7 @@ export function useChat(
   );
 
   const loadMessages = useCallback(
+    async (markRead?: boolean | string): Promise<void> => {
     async (markRead?: boolean | string): Promise<void> => {
       if (!mountedRef.current) return;
 
@@ -312,6 +317,7 @@ export function useChat(
             ...prev,
             messages: prev.messages.filter(m => m.id !== tempId),
           }));
+          console.log('📤 Message sent via WebSocket');
           return;
         }
 
