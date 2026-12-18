@@ -417,15 +417,21 @@ export const openCashfreePayment = (
       if (settled) return;
       settled = true;
 
-      // Tell the app to open the verify screen before the success sheet is gone.
+      // iPhone leaves "Payment Successful" above the app. Close it before
+      // the verify screen opens, or the sheet stays and verify never shows.
+      if (Platform.OS === 'ios') {
+        await dismissIosCheckout();
+      }
+
       try {
         opts?.onReturned?.(result.status);
       } catch {
         // ignore
       }
 
-      // Cashfree leaves "Payment Successful" on top. Close it, then verify.
-      await dismissIosCheckout();
+      if (Platform.OS !== 'ios') {
+        await dismissIosCheckout();
+      }
 
       const orderId = str(result.orderId) || session.orderId;
       let cfPaymentId =
@@ -647,7 +653,7 @@ const PENDING_TTL_MS = 60 * 60 * 1000; // 1 hour
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 /** Cashfree's own success sheet stays above the app until it is dismissed. */
-const dismissIosCheckout = async () => {
+export const dismissIosPaymentSheet = async () => {
   if (Platform.OS !== 'ios') return;
   const native = NativeModules.ApplePushToken as
     | { dismissPresented?: () => Promise<boolean> }
@@ -655,11 +661,13 @@ const dismissIosCheckout = async () => {
   if (!native?.dismissPresented) return;
   await Promise.race([
     native.dismissPresented().catch(() => false),
-    sleep(1200),
+    sleep(2000),
   ]);
   // The success sheet can be drawn after the first close. Sweep again.
   void native.dismissPresented?.().catch(() => false);
 };
+
+const dismissIosCheckout = dismissIosPaymentSheet;
 
 const statusValues = (response: any): string[] => {
   const nodes = [

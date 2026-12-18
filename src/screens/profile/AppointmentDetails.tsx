@@ -1598,6 +1598,7 @@ import {
   Platform,
   Pressable,
   RefreshControl,
+  useWindowDimensions,
 } from 'react-native';
 import AppHeader from '../../components/AppHeader';
 import { Fonts } from '../../common/Fonts';
@@ -1734,86 +1735,84 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
     data?.follow_up?.follow_up_date ||
     null;
   const canOpenChat =
-    !!appointmentData.consultationId &&
-    isDoctorChatButtonVisible({
-      appointmentDate: data?.appointment?.appointment_date,
-      followUpDate,
-      status: appointmentStatusKey,
-    });
+    !!appointmentData.consultationId && !isTerminalStatus && canJoin;
+  const { width: screenW } = useWindowDimensions();
+  const isIos = Platform.OS === 'ios';
+  // SE through standard iPhone: date and time need a full row so they are not cut.
+  const stackSchedule = isIos && screenW < 400;
 
-  const showJoin = canJoin && appointmentStatusKey === 'confirmed';
-  const showActions = showJoin || canOpenChat;
+  const heroInner = (
+    <>
+      <View style={[styles.heroTopRow, isIos && styles.heroTopRowIos]}>
+        <DoctorAvatar
+          uri={data?.doctor?.doctor_image}
+          name={data?.doctor?.doctor_name}
+          doctor={data?.doctor}
+          size={56}
+          shape="circle"
+          emptyMode="icon"
+        />
+        <View style={[styles.heroInfo, isIos && styles.heroInfoIos]}>
+          <View style={[styles.heroNameRow, isIos && styles.heroNameRowIos]}>
+            <Text
+              numberOfLines={2}
+              style={[styles.doctorName, isIos && styles.doctorNameIos]}
+            >
+              {data?.doctor?.doctor_name}
+            </Text>
+            {canJoin && isLive ? (
+              <View style={[styles.liveBadge, isIos && styles.liveBadgeIos]}>
+                <View style={styles.liveBadgeDot} />
+                <Text style={styles.liveBadgeText}>LIVE</Text>
+              </View>
+            ) : null}
+          </View>
+          <DietitianBadge doctor={data} />
+          {!!data?.doctor?.doctor_specialization && (
+            <Text
+              numberOfLines={isIos ? 2 : 1}
+              style={[styles.specialtyText, isIos && styles.specialtyTextIos]}
+            >
+              {Array.isArray(data?.doctor?.doctor_specialization)
+                ? data.doctor.doctor_specialization.join(', ')
+                : data?.doctor?.doctor_specialization}
+            </Text>
+          )}
+        </View>
+      </View>
 
-  return (
-    <View style={styles.heroCard}>
-      <LinearGradient
-        colors={['#E8F8F2', '#FFFFFF']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={styles.heroCardGradient}
-      >
-        <View style={styles.heroTopRow}>
-          <DoctorAvatar
-            uri={data?.doctor?.doctor_image}
-            name={data?.doctor?.doctor_name}
-            doctor={data?.doctor}
-            size={56}
-            shape="circle"
-            emptyMode="icon"
+      <View style={styles.heroBody}>
+        <View style={[styles.dateTimeBox, stackSchedule && styles.dateTimeBoxIos]}>
+          <View style={[styles.dtItem, stackSchedule && styles.dtItemIos]}>
+            <View style={styles.iconCircle}>
+              <TablerIcon name="calendar" size={16} color={Colors.primaryColor} />
+            </View>
+            <View style={styles.textContainer}>
+              <Text style={styles.label}>DATE</Text>
+              <Text style={styles.value} numberOfLines={isIos ? 2 : 1}>
+                {data?.appointment?.appointment_date}
+              </Text>
+            </View>
+          </View>
+
+          <View
+            style={
+              stackSchedule ? styles.dtDividerHorizontal : styles.dtDividerVertical
+            }
           />
-          <View style={styles.heroInfo}>
-            <View style={styles.heroNameRow}>
-              <Text numberOfLines={2} style={styles.doctorName}>
-                {data?.doctor?.doctor_name}
-              </Text>
-              {canJoin && isLive ? (
-                <View style={styles.liveBadge}>
-                  <View style={styles.liveBadgeDot} />
-                  <Text style={styles.liveBadgeText}>LIVE</Text>
-                </View>
-              ) : null}
+
+          <View style={[styles.dtItem, stackSchedule && styles.dtItemIos]}>
+            <View style={styles.iconCircle}>
+              <TablerIcon name="clock" size={16} color={Colors.primaryColor} />
             </View>
-            <DietitianBadge doctor={data} />
-            {!!data?.doctor?.doctor_specialization && (
-              <Text numberOfLines={1} style={styles.specialtyText}>
-                {Array.isArray(data?.doctor?.doctor_specialization)
-                  ? data.doctor.doctor_specialization.join(', ')
-                  : data?.doctor?.doctor_specialization}
+            <View style={styles.textContainer}>
+              <Text style={styles.label}>TIME</Text>
+              <Text style={styles.value} numberOfLines={isIos ? 2 : 1}>
+                {formatAppointmentTimeLabel(data?.appointment?.start_time)}
               </Text>
-            )}
-          </View>
-        </View>
-
-        <View style={styles.heroBody}>
-          <View style={styles.dateTimeBox}>
-            <View style={styles.dtItem}>
-              <View style={styles.iconCircle}>
-                <TablerIcon name="calendar" size={16} color={Colors.primaryColor} />
-              </View>
-              <View style={styles.textContainer}>
-                <Text style={styles.label}>DATE</Text>
-                <Text style={styles.value} numberOfLines={1}>
-                  {data?.appointment?.appointment_date}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.dtDividerVertical} />
-
-            <View style={styles.dtItem}>
-              <View style={styles.iconCircle}>
-                <TablerIcon name="clock" size={16} color={Colors.primaryColor} />
-              </View>
-              <View style={styles.textContainer}>
-                <Text style={styles.label}>TIME</Text>
-                <Text style={styles.value} numberOfLines={1}>
-                  {formatAppointmentTimeLabel(data?.appointment?.start_time)}
-                </Text>
-              </View>
             </View>
           </View>
         </View>
-      </LinearGradient>
 
       {/* Actions outside gradient so Chat / Join are never clipped by overflow+radius */}
       {showActions ? (
@@ -1844,19 +1843,74 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
               accessibilityRole="button"
               accessibilityLabel="Chat with Doctor"
               style={styles.secondaryBtn}
-              onPress={() => onOpenChat?.()}
+              onPress={() => {
+                if (onOpenChat) {
+                  onOpenChat();
+                  return;
+                }
+                navigation.navigate('ChatScreen', {
+                  doctorName: data?.doctor?.doctor_name,
+                  doctorAvatar: data?.doctor?.doctor_image,
+                  patientName: data?.appointment?.patient?.patient_name,
+                  patientAvatar: data?.appointment?.patient?.patient_image,
+                  appointmentId: appointmentData.consultationId,
+                  role: 'patient',
+                  appointmentDate: data?.appointment?.appointment_date,
+                  chatContext: {
+                    call_status: data?.appointment?.call_status,
+                    appointment_status: data?.appointment?.appointment_status,
+                    appointment_date: data?.appointment?.appointment_date,
+                    follow_up:
+                      data?.appointment?.follow_up ||
+                      data?.prescription?.follow_up ||
+                      data?.follow_up,
+                  },
+                });
+              }}
             >
-              <View style={styles.secondaryBtnInner}>
-                <TablerIcon name="message" size={18} color={Theme.emerald} />
-                <Text style={styles.secondaryText} numberOfLines={1}>
-                  Chat with Doctor
-                </Text>
-              </View>
+              <Ionicons
+                name="chatbubble-ellipses-outline"
+                size={17}
+                color={Theme.emerald}
+              />
+              <Text
+                style={[styles.secondaryText, isIos && styles.secondaryTextIos]}
+                numberOfLines={1}
+              >
+                Chat with Doctor
+              </Text>
             </TouchableOpacity>
           )}
         </View>
-      ) : null}
-    </View>
+
+      </View>
+    </>
+  );
+
+  if (isIos) {
+    return (
+      <View style={styles.heroCardIos}>
+        <LinearGradient
+          colors={['#E8F8F2', '#FFFFFF']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+          style={styles.heroFillIos}
+          pointerEvents="none"
+        />
+        {heroInner}
+      </View>
+    );
+  }
+
+  return (
+    <LinearGradient
+      colors={['#E8F8F2', '#FFFFFF']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 0, y: 1 }}
+      style={styles.heroCard}
+    >
+      {heroInner}
+    </LinearGradient>
   );
 };
 
@@ -2532,22 +2586,30 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
     fields.map((field: any, index: number) => (
       <React.Fragment key={field.label}>
         {index > 0 ? <View style={styles.infoDivider} /> : null}
-        <View style={styles.infoRow}>
-          <View style={styles.infoLabelWrap}>
+        <View style={[styles.infoRow, Platform.OS === 'ios' && styles.infoRowIos]}>
+          <View style={[styles.infoLabelWrap, Platform.OS === 'ios' && styles.infoLabelWrapIos]}>
             <View style={styles.infoIconCircle}>
               <Ionicons name={field.icon as any} size={14} color={Theme.emerald} />
             </View>
-            <Text style={styles.infoLabel}>{field.label}</Text>
+            <Text
+              style={[styles.infoLabel, Platform.OS === 'ios' && styles.infoLabelIos]}
+              numberOfLines={Platform.OS === 'ios' ? 2 : undefined}
+            >
+              {field.label}
+            </Text>
           </View>
           {field.isAmount && field.amountValue != null ? (
             <RupeeAmount
               value={field.amountValue}
-              style={styles.infoValue}
+              style={[styles.infoValue, Platform.OS === 'ios' && styles.infoValueIos]}
               iconSize={14}
               iconColor={Theme.emerald}
             />
           ) : (
-            <Text style={styles.infoValue} numberOfLines={2}>
+            <Text
+              style={[styles.infoValue, Platform.OS === 'ios' && styles.infoValueIos]}
+              numberOfLines={Platform.OS === 'ios' ? 3 : 2}
+            >
               {String(field.value)}
             </Text>
           )}
@@ -3041,10 +3103,67 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 
-  heroCardGradient: {
-    paddingTop: 12,
-    paddingHorizontal: 12,
-    paddingBottom: 12,
+  heroCardIos: {
+    marginHorizontal: 16,
+    marginTop: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#D8EBE4',
+    padding: 14,
+    overflow: 'hidden',
+  },
+
+  heroFillIos: {
+    ...StyleSheet.absoluteFillObject,
+  },
+
+  heroTopRowIos: {
+    alignItems: 'flex-start',
+  },
+
+  heroInfoIos: {
+    flexShrink: 1,
+    minWidth: 0,
+  },
+
+  heroNameRowIos: {
+    alignItems: 'flex-start',
+  },
+
+  doctorNameIos: {
+    flexShrink: 1,
+    minWidth: 0,
+    lineHeight: 20,
+  },
+
+  specialtyTextIos: {
+    marginTop: 2,
+    lineHeight: 17,
+  },
+
+  liveBadgeIos: {
+    flexShrink: 0,
+    marginTop: 2,
+  },
+
+  dateTimeBoxIos: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+
+  dtItemIos: {
+    flex: 0,
+    width: '100%',
+  },
+
+  dtDividerHorizontal: {
+    height: 1,
+    alignSelf: 'stretch',
+    backgroundColor: Theme.divider,
+  },
+
+  secondaryTextIos: {
+    flexShrink: 1,
   },
 
   heroTopRow: {
@@ -3285,6 +3404,30 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Theme.ink,
     fontFamily: Fonts.PoppinsSemiBold,
+  },
+
+  infoRowIos: {
+    alignItems: 'flex-start',
+  },
+
+  infoLabelWrapIos: {
+    flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
+    paddingRight: 8,
+  },
+
+  infoLabelIos: {
+    flex: 1,
+    flexShrink: 1,
+    lineHeight: 16,
+  },
+
+  infoValueIos: {
+    flex: 1,
+    minWidth: 0,
+    maxWidth: '54%',
+    lineHeight: 18,
   },
 
   reason: {
