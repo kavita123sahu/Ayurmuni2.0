@@ -80,6 +80,9 @@ const PrescriptionUpload: React.FC<Props> = ({
             <Text style={styles.uploadSubTitle}>
               Photo or PDF — helps your doctor prepare
             </Text>
+            <Text style={styles.uploadLimitNote}>
+              Max file size 5 MB. Larger files cannot be uploaded.
+            </Text>
           </View>
         </View>
 
@@ -331,6 +334,13 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontFamily: Fonts.PoppinsRegular,
     marginTop: 2,
+  },
+  uploadLimitNote: {
+    marginTop: 4,
+    fontSize: 11,
+    lineHeight: 15,
+    color: '#B45309',
+    fontFamily: Fonts.PoppinsMedium,
   },
   uploadButton: {
     marginTop: 14,

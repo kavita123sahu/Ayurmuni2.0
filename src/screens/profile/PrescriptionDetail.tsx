@@ -13,7 +13,6 @@ import {
   Platform,
   LayoutAnimation,
   RefreshControl,
-  Image,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
@@ -25,8 +24,6 @@ import DoctorAvatar from '../../components/DoctorAvatar';
 import { Fonts } from '../../common/Fonts';
 import { Colors } from '../../common/Colors';
 import TablerIcon, { TablerIconName } from '../../components/TablerIcon';
-import { resolveProductImageUri, sanitizeImageUri } from '../../utils/imageUtils';
-import { resolveDietImage } from '../../utils/dietPlanUtils';
 import * as _CONSULT_SERVICE from '../../services/ConsultServce';
 import {
   consultationHasPrescription,
@@ -931,7 +928,6 @@ const PrescriptionDetail = (props: any) => {
 
                   return (
                     <TouchableOpacity
-                    <TouchableOpacity
                       key={medicine?.id || `${medicine?.medicine_name}-${index}`}
                       activeOpacity={0.85}
                       onPress={() => openMedicine(medicine)}
@@ -1010,7 +1006,6 @@ const PrescriptionDetail = (props: any) => {
                   const planId = diet?.diet_plan_id || diet?.id || index;
                   const calories = diet?.avg_daily_calories;
                   const meals = diet?.meals_per_day;
-                  const dietImage = resolveDietImage(diet);
                   return (
                     <TouchableOpacity
                       key={String(planId)}

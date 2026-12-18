@@ -222,7 +222,7 @@ const Prescription = (props: any) => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <AppHeader
         title="Prescription"
@@ -233,7 +233,7 @@ const Prescription = (props: any) => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 88 },
+          { paddingBottom: 96 },
         ]}
       >
         <View style={styles.header}>
@@ -469,22 +469,35 @@ const Prescription = (props: any) => {
         onClose={() => setPreviewFile(null)}
       />
 
-      <TouchableOpacity
-        style={[styles.ctaWrap, ]}
-        disabled={!selectedFiles.length}
-        onPress={proceed}
-        activeOpacity={0.9}
+      <View
+        style={[
+          styles.ctaWrap,
+          { paddingBottom: Math.max(insets.bottom, 16) },
+        ]}
       >
-        <LinearGradient
-          colors={selectedFiles.length ? ['#0D614E', '#14937A'] : ['#94A3B8', '#94A3B8']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.checkout}
+        <TouchableOpacity
+          style={styles.ctaBtnWrap}
+          disabled={!selectedFiles.length}
+          onPress={proceed}
+          activeOpacity={0.9}
         >
-          <Text style={styles.checkoutText}>Proceed to verify</Text>
-          <TablerIcon name="arrow-right" size={18} color="#FFFFFF" />
-        </LinearGradient>
-      </TouchableOpacity>
+          <View style={styles.checkout}>
+            <LinearGradient
+              pointerEvents="none"
+              colors={
+                selectedFiles.length
+                  ? ['#0D614E', '#14937A']
+                  : ['#94A3B8', '#94A3B8']
+              }
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.checkoutFill}
+            />
+            <Text style={styles.checkoutText}>Proceed to verify</Text>
+            <TablerIcon name="arrow-right" size={18} color="#FFFFFF" />
+          </View>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
   );
 };
@@ -780,21 +793,34 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsMedium,
   },
   ctaWrap: {
-    // position: 'absolute',
-   paddingHorizontal: 14,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    backgroundColor: Colors.background,
+  },
+  ctaBtnWrap: {
+    borderRadius: 12,
+    overflow: 'hidden',
   },
   checkout: {
-    paddingVertical: 13,
-    minHeight: 48,
+    height: 52,
     borderRadius: 12,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
-    gap: 6,
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  checkoutFill: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 12,
   },
   checkoutText: {
+    zIndex: 1,
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 22,
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
 });

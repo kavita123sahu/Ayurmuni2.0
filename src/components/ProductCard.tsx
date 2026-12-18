@@ -32,13 +32,22 @@ const IMAGE_HEIGHT_GRID = 136;
 const IMAGE_HEIGHT_HORIZONTAL = 124;
 const TITLE_H = 18;
 const SUBTITLE_H = 14;
+const SUBTITLE_STACK_H = SUBTITLE_H * 2 + 2;
 const PRICE_H = 20;
 const MRP_H = 14;
 const INFO_PAD_TOP = 8;
 const INFO_PAD_BOTTOM = 9;
 /** Every line has its own fixed slot, so long prices / MRP never wrap out of the card. */
 const INFO_HEIGHT =
-  INFO_PAD_TOP + TITLE_H + 4 + SUBTITLE_H + 4 + PRICE_H + 2 + MRP_H + INFO_PAD_BOTTOM;
+  INFO_PAD_TOP +
+  TITLE_H +
+  4 +
+  SUBTITLE_STACK_H +
+  4 +
+  PRICE_H +
+  2 +
+  MRP_H +
+  INFO_PAD_BOTTOM;
 export const GRID_CARD_HEIGHT = IMAGE_HEIGHT_GRID + INFO_HEIGHT;
 export const HORIZONTAL_CARD_HEIGHT = IMAGE_HEIGHT_HORIZONTAL + INFO_HEIGHT;
 /** Rail card width scales with the screen (≈2.3 cards visible), clamped for tiny / tablet screens. */
@@ -66,6 +75,8 @@ type Props = {
   actionsLocked?: boolean;
   /** Required for proper grid fit — parent should pass measured column width */
   gridWidth?: number;
+  /** Wrap the full product name onto extra lines and upshift details below. */
+  wrapTitle?: boolean;
   onPress: () => void;
   onAdd: () => void;
   onIncrement: () => void;
@@ -81,6 +92,7 @@ const ProductCard: React.FC<Props> = ({
   showWishlist = true,
   actionsLocked = false,
   gridWidth,
+  wrapTitle = true,
   onPress,
   onAdd,
   onIncrement,
@@ -123,7 +135,7 @@ const ProductCard: React.FC<Props> = ({
       maxQuantity <= LOW_STOCK_THRESHOLD
       ? maxQuantity === 1
         ? 'Hurry! Only 1 item left in stock.'
-        : `Selling fast! Only ${maxQuantity} items left.`
+        : `Only ${maxQuantity} items left.`
       : '';
 
   const handleAdd = () => {
@@ -161,7 +173,9 @@ const ProductCard: React.FC<Props> = ({
         isGrid ? styles.cardGrid : styles.cardHorizontal,
         isGrid
           ? { width: '100%', alignSelf: 'stretch' }
-          : { width: cardWidth, height: cardHeight },
+          : wrapTitle
+            ? { width: cardWidth, minHeight: cardHeight }
+            : { width: cardWidth, height: cardHeight },
         pressed && styles.cardPressed,
       ]}
     >
@@ -225,20 +239,31 @@ const ProductCard: React.FC<Props> = ({
         </View>
       </View>
 
-      <View style={styles.infoZone}>
-        <Text numberOfLines={2} style={styles.title} allowFontScaling={false}>
+      <View style={wrapTitle ? styles.infoZoneWrap : styles.infoZone}>
+        <Text
+          {...(wrapTitle ? {} : { numberOfLines: 2 })}
+          style={wrapTitle ? styles.titleWrap : styles.title}
+          allowFontScaling={false}
+        >
           {item.product_name || item.name || 'Product'}
         </Text>
-        <View style={styles.subtitleRow}>
+        <View style={styles.subtitleCol}>
           <Text
             numberOfLines={1}
-            style={[styles.subtitle, lowStockNote ? styles.stockNote : null]}
+            style={styles.subtitle}
             allowFontScaling={false}
           >
-            {lowStockNote || item.brand_name || item.variant_title || ' '}
+            {item.brand_name || ' '}
           </Text>
-
-
+          {!!lowStockNote && (
+            <Text
+              numberOfLines={1}
+              style={[styles.subtitle, styles.stockNote]}
+              allowFontScaling={false}
+            >
+              {lowStockNote}
+            </Text>
+          )}
         </View>
 
         <View style={styles.priceRow}>
@@ -369,6 +394,13 @@ const styles = StyleSheet.create({
     paddingBottom: INFO_PAD_BOTTOM,
     justifyContent: 'flex-start',
   },
+  infoZoneWrap: {
+    minHeight: INFO_HEIGHT,
+    paddingHorizontal: 10,
+    paddingTop: INFO_PAD_TOP,
+    paddingBottom: INFO_PAD_BOTTOM,
+    justifyContent: 'flex-start',
+  },
   title: {
     height: TITLE_H,
     fontSize: TYPO.sm,
@@ -377,15 +409,22 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
     includeFontPadding: false,
   },
-  subtitleRow: {
-    height: SUBTITLE_H,
+  titleWrap: {
+    width: '100%',
+    fontSize: TYPO.sm,
+    lineHeight: TITLE_H,
+    color: '#1E293B',
+    fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
+  },
+  subtitleCol: {
+    height: SUBTITLE_STACK_H,
     marginTop: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    justifyContent: 'flex-start',
+    gap: 2,
   },
   subtitle: {
-    flex: 1,
+    width: '100%',
     minWidth: 0,
     fontSize: TYPO.xs,
     lineHeight: SUBTITLE_H,

@@ -17,6 +17,11 @@ import { Colors } from '../../common/Colors';
 import { Fonts } from '../../common/Fonts';
 import { getDoctorSlots } from '../../services/ConsultServce';
 import * as _CONSULT_SERVICES from '../../services/ConsultServce';
+import { formatAppointmentTimeLabel } from '../../utils/appointmentUtils';
+import {
+    isSlotBookable,
+    withSlotDate,
+} from '../../utils/slotAvailabilityUtils';
 import { getReviewsAll } from '../../services/ProductServices';
 import AppHeader from '../../components/AppHeader';
 import ReviewSection from '../../components/ReviewSecton';
@@ -96,6 +101,17 @@ const formatEarliestDate = (value?: string | null) => {
         year: 'numeric',
     });
 };
+
+const toLocalDateKey = (date = new Date()) => {
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const dd = String(date.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+};
+
+const formatPreviewSlotTime = (slot: any) =>
+    formatAppointmentTimeLabel(slot?.start_time || slot?.displayTime) ||
+    String(slot?.start_time || slot?.displayTime || '').trim();
 
 const toLabelList = (value: any): string[] => {
     if (value == null || value === '') return [];
@@ -278,6 +294,8 @@ const DoctorProfile = ({ navigation, route }: any) => {
 
     const [doctorDetails, setDoctorDetails] = useState<any>(null);
     const [patientReviews, setPatientReviews] = useState<any[] | null>(null);
+    const [todaySlots, setTodaySlots] = useState<any[]>([]);
+    const [slotsPreviewReady, setSlotsPreviewReady] = useState(false);
 
     const doctor = useMemo(
         () => ({
@@ -462,6 +480,28 @@ const DoctorProfile = ({ navigation, route }: any) => {
         }
     }, [doctorData]);
 
+    const fetchAvailabilityPreview = useCallback(async () => {
+        const id =
+            getDoctorId(doctorData) || doctorData?.id || doctorData?.doctor_id;
+        if (!id) return;
+        const todayKey = toLocalDateKey();
+        try {
+            const res = await getDoctorSlots({
+                id: String(id),
+                date: todayKey,
+            });
+            const slots = (res?.data?.slots || []).map((slot: any) =>
+                withSlotDate(slot, todayKey),
+            );
+            setTodaySlots(slots.filter((slot: any) => isSlotBookable(slot)));
+        } catch (error) {
+            console.log('DOCTOR AVAILABILITY PREVIEW ERROR =>', error);
+            setTodaySlots([]);
+        } finally {
+            setSlotsPreviewReady(true);
+        }
+    }, [doctorData]);
+
     const fetchDoctorReviews = useCallback(async () => {
         const id =
             getDoctorId(doctorData) || doctorData?.id || doctorData?.doctor_id;
@@ -488,8 +528,9 @@ const DoctorProfile = ({ navigation, route }: any) => {
         if (id) {
             getDoctorDetails();
             fetchDoctorReviews();
+            fetchAvailabilityPreview();
         }
-    }, [doctorData, getDoctorDetails, fetchDoctorReviews]);
+    }, [doctorData, getDoctorDetails, fetchDoctorReviews, fetchAvailabilityPreview]);
 
     const handleFavourite = async () => {
         const doctorId = getDoctorId(doctor);
@@ -534,11 +575,15 @@ const DoctorProfile = ({ navigation, route }: any) => {
             setRefreshing(true);
             const { bumpGlobalRefresh } = await import('../../utils/forceRefresh');
             bumpGlobalRefresh();
-            await Promise.all([getDoctorDetails(), fetchDoctorReviews()]);
+            await Promise.all([
+                getDoctorDetails(),
+                fetchDoctorReviews(),
+                fetchAvailabilityPreview(),
+            ]);
         } finally {
             setRefreshing(false);
         }
-    }, [getDoctorDetails, fetchDoctorReviews]);
+    }, [getDoctorDetails, fetchDoctorReviews, fetchAvailabilityPreview]);
 
     useEffect(() => {
         setIsFavourite(getDoctorFavoriteState(doctor));
@@ -744,21 +789,22 @@ const DoctorProfile = ({ navigation, route }: any) => {
                     </TouchableOpacity>
                 </View>
 
-                {/* Availability — next action, near the top */}
-                {(hasAvailability || slotsCount > 0 || earliestDate) && (
+                {/* Availability preview on doctor details — booking stays on DoctorSlot */}
+                {(todaySlots.length > 0 || hasAvailability || slotsCount > 0) && (
                     <View
                         style={[
                             styles.availBanner,
                             {
-                                backgroundColor: hasAvailability
-                                    ? '#ECFDF5'
-                                    : '#FEF3C7',
+                                backgroundColor:
+                                    todaySlots.length > 0 || hasAvailability
+                                        ? '#ECFDF5'
+                                        : '#FEF3C7',
                             },
                         ]}
                     >
                         <LinearGradient
                             colors={
-                                hasAvailability
+                                todaySlots.length > 0 || hasAvailability
                                     ? ['#ECFDF5', '#D1FAE5']
                                     : ['#FEF3C7', '#FDE68A']
                             }
@@ -767,42 +813,49 @@ const DoctorProfile = ({ navigation, route }: any) => {
                             style={StyleSheet.absoluteFillObject}
                             pointerEvents="none"
                         />
-                        <View style={styles.availLeft}>
-                            <View
-                                style={[
-                                    styles.availDot,
-                                    {
-                                        backgroundColor: hasAvailability
-                                            ? '#16A34A'
-                                            : '#D97706',
-                                    },
-                                ]}
-                            />
-                            <View style={styles.availCopy}>
-                                <Text style={styles.availTitle}>
-                                    {hasAvailability
-                                        ? 'Available for booking'
-                                        : 'Limited availability'}
-                                </Text>
-                                <Text style={styles.availSub} numberOfLines={1}>
-                                    {[
-                                        slotsCount > 0
-                                            ? `${slotsCount} slots open`
-                                            : null,
-                                        earliestDate
-                                            ? `Next: ${earliestDate}`
-                                            : null,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' · ')}
-                                </Text>
+                        <View style={styles.availHeader}>
+                            <View style={styles.availLeft}>
+                                <View
+                                    style={[
+                                        styles.availDot,
+                                        {
+                                            backgroundColor:
+                                                todaySlots.length > 0 ||
+                                                hasAvailability
+                                                    ? '#16A34A'
+                                                    : '#D97706',
+                                        },
+                                    ]}
+                                />
+                                <View style={styles.availCopy}>
+                                    <Text style={styles.availTitle}>
+                                        {todaySlots.length > 0
+                                            ? "Today's slots available"
+                                            : slotsPreviewReady
+                                                ? 'No slots available today'
+                                                : hasAvailability
+                                                    ? 'Available for booking'
+                                                    : 'Limited availability'}
+                                    </Text>
+                                    {todaySlots.length > 0 || !slotsPreviewReady ? (
+                                        <Text style={styles.availSub}>
+                                            {todaySlots.length > 0
+                                                ? `First slot: ${formatPreviewSlotTime(todaySlots[0])}`
+                                                : 'Loading today’s slots...'}
+                                        </Text>
+                                    ) : null}
+                                </View>
                             </View>
+                            <TablerIcon
+                                name="calendar"
+                                size={18}
+                                color={
+                                    todaySlots.length > 0 || hasAvailability
+                                        ? '#15803D'
+                                        : '#B45309'
+                                }
+                            />
                         </View>
-                        <TablerIcon
-                            name="calendar"
-                            size={18}
-                            color={hasAvailability ? '#15803D' : '#B45309'}
-                        />
                     </View>
                 )}
 
@@ -958,9 +1011,11 @@ const DoctorProfile = ({ navigation, route }: any) => {
                         <Text style={styles.stickyHint}>
                             {(followupRemaining ?? 0) > 0
                                 ? `${followupRemaining} follow-up left`
-                                : hasAvailability && slotsCount > 0
-                                    ? `${slotsCount} slots`
-                                    : 'Consult fee'}
+                                : todaySlots.length > 0
+                                    ? `First slot ${formatPreviewSlotTime(todaySlots[0])}`
+                                    : hasAvailability && slotsCount > 0
+                                        ? 'Today’s slots'
+                                        : 'Consult fee'}
                         </Text>
                     </View>
 
@@ -1254,12 +1309,15 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         paddingHorizontal: 12,
         paddingVertical: 11,
+        overflow: 'hidden',
+        position: 'relative',
+    },
+    availHeader: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 10,
-        overflow: 'hidden',
-        position: 'relative',
+        zIndex: 1,
     },
     availLeft: {
         flexDirection: 'row',
