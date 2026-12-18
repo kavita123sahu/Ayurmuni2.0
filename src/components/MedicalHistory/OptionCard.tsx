@@ -126,7 +126,6 @@ const OptionCard = ({
                     {/* TITLE */}
 
                     <Text
-                        numberOfLines={2}
                         style={[
                             styles.cardTitle,
                             active &&
@@ -141,7 +140,6 @@ const OptionCard = ({
                     {
                         !!subtitle && (
                             <Text
-                                numberOfLines={3}
                                 style={[
                                     styles.cardSubtitle,
                                     active &&

@@ -31,6 +31,8 @@ type Props = {
   isDietitian?: boolean;
   /** Full photo in the slot (same on Home, Consult, All Doctors, Favourites). */
   imageResizeMode?: 'cover' | 'contain';
+  /** Home doctor card: wrap specialization onto 2 lines (no single-line …). */
+  wrapSpeciality?: boolean;
 };
 
 const LIST_PHOTO_W = 108;
@@ -60,6 +62,7 @@ const DoctorListCard = ({
   variant = 'list',
   isDietitian = false,
   imageResizeMode = 'contain',
+  wrapSpeciality = false,
 }: Props) => {
   const isGrid = variant === 'grid';
   const reviewText =
@@ -115,14 +118,28 @@ const DoctorListCard = ({
 
   const renderSpecialityRow = (compact: boolean) => {
     const label = String(speciality || '').trim();
+    const allowTwoLines = wrapSpeciality && compact;
     if (!label) {
-      return compact ? <View style={styles.gridSpecialityRow} /> : null;
+      return compact ? (
+        <View
+          style={[
+            styles.gridSpecialityRow,
+            allowTwoLines && styles.gridSpecialityRowWrap,
+          ]}
+        />
+      ) : null;
     }
     return (
-      <View style={[styles.specialityRow, compact && styles.gridSpecialityRow]}>
+      <View
+        style={[
+          styles.specialityRow,
+          compact && styles.gridSpecialityRow,
+          allowTwoLines && styles.gridSpecialityRowWrap,
+        ]}
+      >
         <Text
           style={compact ? styles.gridSpeciality : styles.listSpeciality}
-          numberOfLines={1}
+          numberOfLines={allowTwoLines ? 2 : compact ? 1 : 2}
         >
           {label}
         </Text>
@@ -212,7 +229,7 @@ const DoctorListCard = ({
         </View>
 
         <View style={styles.gridBody}>
-          <Text style={styles.gridName} >
+          <Text style={styles.gridName}>
             {name}
           </Text>
 
@@ -262,7 +279,7 @@ const DoctorListCard = ({
       <View style={styles.listBody}>
         {renderAvailabilityStrip()}
 
-        <Text style={styles.name} numberOfLines={2}>
+        <Text style={styles.name}>
           {name}
         </Text>
 
@@ -291,6 +308,12 @@ const styles = StyleSheet.create({
     marginTop: DOCTOR_GRID.nameToSpecialty,
     height: DOCTOR_GRID.specialtyHeight,
     justifyContent: 'center',
+  },
+  gridSpecialityRowWrap: {
+    height: undefined,
+    minHeight: DOCTOR_GRID.specialtyHeight,
+    maxHeight: DOCTOR_GRID.specialtyHeight * 2,
+    justifyContent: 'flex-start',
   },
   dietitianOverlay: {
     position: 'absolute',
@@ -416,7 +439,7 @@ const styles = StyleSheet.create({
     paddingBottom: DOCTOR_GRID.cardPaddingBottom,
   },
   gridName: {
-    height: DOCTOR_GRID.nameHeight,
+    width: '100%',
     fontSize: 13,
     lineHeight: DOCTOR_GRID.nameLineHeight,
     color: '#0F172A',
@@ -528,6 +551,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   name: {
+    width: '100%',
     fontSize: 15,
     lineHeight: 19,
     color: '#1E293B',

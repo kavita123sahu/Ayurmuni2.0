@@ -58,7 +58,7 @@ const ScheduleRow = ({ item }: any) => (
       </View>
       <View style={styles.scheduleTextWrap}>
         <Text style={styles.scheduleLabel}>Time</Text>
-        <Text style={styles.scheduleValue} numberOfLines={1}>
+        <Text style={styles.scheduleValue} numberOfLines={2}>
           {item.timeRangeLabel ||
             item.timeLabel ||
             formatAppointmentTimeLabel(item.time)}

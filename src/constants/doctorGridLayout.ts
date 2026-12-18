@@ -14,7 +14,7 @@ export const DOCTOR_GRID = {
   cardPaddingBottom: 10,
   bodyPaddingTop: 8,
   photoHeight: 128,
-  /** Single name line — ellipsize long titles */
+  /** One line when the name fits; long names wrap and grow the card */
   nameLineHeight: 18,
   nameHeight: 18,
   nameToSpecialty: 3,

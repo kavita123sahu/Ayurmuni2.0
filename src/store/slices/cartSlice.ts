@@ -651,14 +651,16 @@ export const addToCart = createAsyncThunk(
       }
 
       // Prescribed lines: same cart URL as my_cart (no source= query).
-      // Never remove (qty 0). Always send cart_item_id + absolute quantity.
+      // qty 0 removes the line via AddupdateCart (same as My Cart remove).
       if (source === 'prescribed') {
-        if (Boolean(prescriptionRequired)) {
-          return rejectWithValue('Prescription required');
-        }
+        const previousQty = Number(currentQuantity) || 0;
         const nextQty = Math.floor(Number(quantity));
-        if (!Number.isFinite(nextQty) || nextQty <= 0) {
-          return rejectWithValue('Cannot remove prescribed item');
+        if (!Number.isFinite(nextQty)) {
+          return rejectWithValue('Invalid quantity');
+        }
+        // Block only increases when Rx is required — minus/remove must still hit API
+        if (Boolean(prescriptionRequired) && nextQty > previousQty) {
+          return rejectWithValue('Prescription required');
         }
 
         const prescribedCartItemId =
@@ -672,9 +674,10 @@ export const addToCart = createAsyncThunk(
           return rejectWithValue('Missing variant id');
         }
 
+        const safeQty = Math.max(0, nextQty);
         const prescribedResponse = await _CART_SERVICES.AddupdateCart({
           variant_id: safeVariantId,
-          quantity: nextQty,
+          quantity: safeQty,
           cart_item_id: prescribedCartItemId,
         });
 
@@ -695,12 +698,16 @@ export const addToCart = createAsyncThunk(
         invalidateCache(CART_CACHE_KEY);
         return {
           variantId: safeVariantId,
-          quantity: Number(prescribedCartItem?.quantity ?? nextQty),
+          quantity:
+            safeQty <= 0
+              ? 0
+              : Number(prescribedCartItem?.quantity ?? safeQty),
           cartItemId: prescribedCartItemId,
           source: 'prescribed' as const,
           cartItem: prescribedCartItem,
           message:
-            prescribedResponse?.message || 'Cart quantity updated',
+            prescribedResponse?.message ||
+            (safeQty <= 0 ? 'Item removed' : 'Cart quantity updated'),
         };
       }
 

@@ -229,7 +229,7 @@ export const getAddQtyBlockMessage = (
     if (nextQty > stock) {
       return stock === 1
         ? 'Hurry! Only 1 item left in stock.'
-        : `Selling fast! Only ${stock} items left.`;
+        : `Only ${stock} items left.`;
     }
     return null;
   }
@@ -244,7 +244,7 @@ export const getAddQtyBlockMessage = (
   if (nextQty > stockQty) {
     return stockQty === 1
       ? 'Hurry! Only 1 item left in stock.'
-      : `Selling fast! Only ${stockQty} items left.`;
+      : `Only ${stockQty} items left.`;
   }
   return null;
 };

@@ -14,7 +14,6 @@ import {
     StatusBar,
     RefreshControl,
     Image,
-    Alert,
 } from 'react-native';
 
 import { useFocusEffect } from '@react-navigation/native';
@@ -57,7 +56,7 @@ import {
     type FeeQuoteConfig,
 } from '../../utils/feeQuote';
 import CommonModal from '../../components/LogoutModal';
-import { AddupdateCart, isCartLineOutOfStock } from '../../services/CartService';
+import { isCartLineOutOfStock } from '../../services/CartService';
 import {
     getAddQtyBlockMessage,
     getCartInventoryQty,
@@ -65,7 +64,6 @@ import {
 } from '../../utils/productStockUtils';
 import { resolveImageUri } from '../../utils/imageUtils';
 import {
-    formatPrescriptionDate,
     getStatusLabel,
     isPrescriptionApproved,
     isPrescriptionRejected,
@@ -102,20 +100,6 @@ const rxStatusTone = (item: any) => {
     };
 };
 
-const groupRxLines = (lines: any[]) => {
-    const groups = new Map<string, { meta: any; items: any[] }>();
-    lines.forEach((item: any) => {
-        const key = String(item?.rx_group_id || item?.id);
-        const existing = groups.get(key);
-        if (existing) {
-            existing.items.push(item);
-            return;
-        }
-        groups.set(key, { meta: item?.rx_group || {}, items: [item] });
-    });
-    return [...groups.values()];
-};
-
 const cartLineVariantId = (item: any) =>
     String(
         item?.variant_id ||
@@ -128,11 +112,6 @@ const cartLineVariantId = (item: any) =>
         item?.product_id ||
         '',
     ).trim();
-
-const previewItemsFor = (group: { meta: any; items: any[] }) => {
-    const raw = Array.isArray(group.meta?.items) ? group.meta.items : [];
-    return raw.length ? raw : group.items;
-};
 
 const markCartProductStock = (product: any, sourceItem: any) => {
     const stock = getCartInventoryQty(sourceItem);
@@ -205,7 +184,6 @@ const MyCart = ({ navigation, route }: any) => {
     const knownItemIdsRef = useRef<Set<string>>(new Set());
     const didSetInitialTabRef = useRef(requestedTab === 'prescribed' || requestedTab === 'cart');
     const [focusTick, setFocusTick] = useState(0);
-    const [expandedRxIds, setExpandedRxIds] = useState<Record<string, boolean>>({});
 
     const sections = useMemo<SectionType[]>(() => {
         const next: SectionType[] = [];
@@ -283,6 +261,7 @@ const MyCart = ({ navigation, route }: any) => {
                     if (doctorQtyByLineRef.current[lineId] == null) {
                         doctorQtyByLineRef.current[lineId] = prescribedBaseline;
                     }
+                    const tone = rxStatusTone(prescription);
                     return markCartProductStock(
                         {
                             ...product,
@@ -290,10 +269,19 @@ const MyCart = ({ navigation, route }: any) => {
                             cart_item_id: lineId,
                             source: 'prescribed' as const,
                             prescription_source: isUpload ? 'upload' : 'doctor',
+                            rx_label: isUpload
+                                ? 'Uploaded prescription'
+                                : 'Doctor prescribed',
+                            rx_status_label: tone.label,
+                            rx_status_color: tone.color,
+                            rx_status_bg: tone.bg,
+                            rx_patient_name: prescription?.patient_name,
                             rx_group_id: String(prescription?.id || lineId),
                             rx_group: prescription,
                             prescription_id: prescription?.prescription_id,
                             prescription_cart_id: prescription?.id,
+                            appointment_id: prescription?.appointment_id,
+                            doctor_id: prescription?.doctor_id,
                             extra_qty: 0,
                             doctor_qty: doctorQtyByLineRef.current[lineId],
                         },
@@ -488,23 +476,19 @@ const MyCart = ({ navigation, route }: any) => {
 
             /**
              * Prescribed list:
-             * - prescription_required true → alert, cannot increase / add / remove
-             * - prescription_required false → confirm then +1 only (never double)
-             * - never remove prescribed line (qty 0)
+             * - + when Rx required → alert
+             * - + when not Rx required → confirm, then API
+             * - − / remove → AddupdateCart API (qty 0 removes the line)
              */
             if (isPrescribed) {
-                if (action === 'remove') {
-                    return;
-                }
-
-                if (rxRequired) {
-                    canAddProductWithoutPrescription(line);
-                    return;
-                }
-
                 const oldQty = Math.max(0, Number(line.quantity) || 0);
+                const cartItemId = String(line.cart_item_id ?? itemId);
 
                 if (action === 'plus') {
+                    if (rxRequired) {
+                        canAddProductWithoutPrescription(line);
+                        return;
+                    }
                     const source =
                         sections
                             .flatMap(s => s.items)
@@ -519,7 +503,6 @@ const MyCart = ({ navigation, route }: any) => {
                         showSuccessToast(stockMsg, 'error');
                         return;
                     }
-                    // Ask before bumping — doctor prescribed a fixed qty
                     if (qtyConfirmBusyRef.current || qtyConfirm) {
                         return;
                     }
@@ -535,7 +518,7 @@ const MyCart = ({ navigation, route }: any) => {
                     setQtyConfirm({
                         itemId: String(itemId),
                         variantId: line.variant_id,
-                        cartItemId: String(line.cart_item_id ?? itemId),
+                        cartItemId,
                         oldQty,
                         nextQty: oldQty + 1,
                         doctorQty,
@@ -544,43 +527,51 @@ const MyCart = ({ navigation, route }: any) => {
                     return;
                 }
 
-                if (action === 'minus') {
-                    if (oldQty <= 1) {
-                        return;
+                // minus at 1 (or remove) → qty 0 via cart API
+                const newQty =
+                    action === 'remove' || (action === 'minus' && oldQty <= 1)
+                        ? 0
+                        : Math.max(0, oldQty - 1);
+
+                void (async () => {
+                    try {
+                        const result: any = await dispatch(
+                            addToCart({
+                                variantId: String(line.variant_id),
+                                quantity: newQty,
+                                source: 'prescribed',
+                                cartItemId,
+                                skipOptimistic: false,
+                                currentQuantity: oldQty,
+                                prescriptionRequired: rxRequired,
+                                suppressAddedToast: true,
+                            }),
+                        ).unwrap();
+                        await dispatch(
+                            fetchCart({ force: true, silent: true }),
+                        );
+                        showSuccessToast(
+                            result?.message ||
+                                (newQty <= 0
+                                    ? 'Item removed'
+                                    : 'Cart quantity updated'),
+                            'success',
+                        );
+                    } catch (error: any) {
+                        showSuccessToast(
+                            typeof error === 'string'
+                                ? error
+                                : error?.message ||
+                                      (newQty <= 0
+                                          ? 'Unable to remove item'
+                                          : 'Unable to update quantity'),
+                            'error',
+                        );
+                        await dispatch(
+                            fetchCart({ force: true, silent: true }),
+                        );
                     }
-                    // Direct cart API for prescribed qty change (variant + cart_item_id)
-                    void (async () => {
-                        try {
-                            const result: any = await dispatch(
-                                addToCart({
-                                    variantId: String(line.variant_id),
-                                    quantity: oldQty - 1,
-                                    source: 'prescribed',
-                                    cartItemId: String(
-                                        line.cart_item_id ?? itemId,
-                                    ),
-                                    skipOptimistic: false,
-                                    currentQuantity: oldQty,
-                                    prescriptionRequired: false,
-                                    suppressAddedToast: true,
-                                }),
-                            ).unwrap();
-                            await dispatch(fetchCart({ force: true, silent: true }));
-                            showSuccessToast(
-                                result?.message || 'Cart quantity updated',
-                                'success',
-                            );
-                        } catch (error: any) {
-                            showSuccessToast(
-                                typeof error === 'string'
-                                    ? error
-                                    : error?.message || 'Unable to update quantity',
-                                'error',
-                            );
-                            await dispatch(fetchCart({ force: true, silent: true }));
-                        }
-                    })();
-                }
+                })();
                 return;
             }
 
@@ -798,15 +789,33 @@ const MyCart = ({ navigation, route }: any) => {
         };
     }, [cartItemIdsKey, subtotal]);
 
+    // Fee quote summary is from the last API call — strip locked totals so
+    // item total / grand total follow live qty changes immediately.
+    const liveFeeQuote = useMemo((): FeeQuoteConfig | null => {
+        if (!feeConfig) return null;
+        return {
+            ...feeConfig,
+            baseAmount: subtotal,
+            itemsAfterDiscount: null,
+            couponDiscount: null,
+            summaryTotalPayable: null,
+            summaryPlatformFee: null,
+            summaryDeliveryAmount: null,
+            summaryProductGst: null,
+            summaryFreeDelivery: null,
+            items: [],
+        };
+    }, [feeConfig, subtotal]);
+
     const feeBreakdown = useMemo(
         () =>
             calculateOrderFees({
-                quote: feeConfig,
+                quote: liveFeeQuote,
                 fallbackSubtotal: subtotal,
             }),
-        [feeConfig, subtotal],
+        [liveFeeQuote, subtotal],
     );
-    const total = feeConfig ? feeBreakdown.total : subtotal;
+    const total = feeBreakdown.total;
 
     const cartSection = sections.find(item => item.type === 'cart');
     const prescribedSection = sections.find(item => item.type === 'prescribed');
@@ -868,28 +877,6 @@ const MyCart = ({ navigation, route }: any) => {
         [currentSection],
     );
 
-    const prescribedLines = prescribedSection?.items ?? [];
-
-    const doctorRxGroups = useMemo(
-        () =>
-            groupRxLines(
-                prescribedLines.filter(
-                    (item: any) => item?.prescription_source === 'doctor',
-                ),
-            ),
-        [prescribedLines],
-    );
-
-    const uploadRxGroups = useMemo(
-        () =>
-            groupRxLines(
-                prescribedLines.filter(
-                    (item: any) => item?.prescription_source === 'upload',
-                ),
-            ),
-        [prescribedLines],
-    );
-
     // Open Prescribed / My Cart when navigated with initialTab (e.g. Order medicines)
     useFocusEffect(
         useCallback(() => {
@@ -917,8 +904,6 @@ const MyCart = ({ navigation, route }: any) => {
         }
         // Both tabs stay enabled even when empty — never auto-switch away.
     }, [cartCount, prescribedCount]);
-
-    const removingUploadRef = useRef(false);
 
     const openRxProduct = useCallback(
         (item: any) => {
@@ -1362,17 +1347,21 @@ const MyCart = ({ navigation, route }: any) => {
                                                         ),
                                                     )} more to get`}
                                             </Text>
-                                            <LinearGradient
-                                                colors={['#1AA88A', '#0D614E']}
-                                                start={{ x: 0, y: 0 }}
-                                                end={{ x: 1, y: 1 }}
-                                                style={styles.deliveryBadge}
-                                            >
-                                                <TablerIcon name="truck" size={12} color="#FFFFFF" />
+                                            <View style={styles.deliveryBadge}>
+                                                <LinearGradient
+                                                    pointerEvents="none"
+                                                    colors={['#1AA88A', '#0D614E']}
+                                                    start={{ x: 0, y: 0 }}
+                                                    end={{ x: 1, y: 1 }}
+                                                    style={styles.deliveryBadgeFill}
+                                                />
+                                                <View style={styles.deliveryBadgeIcon}>
+                                                    <TablerIcon name="truck" size={12} color="#FFFFFF" />
+                                                </View>
                                                 <Text style={styles.deliveryBadgeText}>
                                                     Free delivery
                                                 </Text>
-                                            </LinearGradient>
+                                            </View>
                                         </View>
                                         <View style={styles.deliveryTrack}>
                                             <View
@@ -1425,7 +1414,7 @@ const MyCart = ({ navigation, route }: any) => {
 
                                         <View style={styles.productsWrap}>
                                             {(currentSection?.type === 'prescribed'
-                                                ? []
+                                                ? currentSection.items
                                                 : visibleSectionItems
                                             ).map((item, idx) => (
                                                 <MyProductCard
@@ -1991,8 +1980,8 @@ const MyCart = ({ navigation, route }: any) => {
 
                                     <BillRow
                                         label="Item total"
-                                        value={formatRupee(feeConfig ? feeBreakdown.baseAmount : subtotal, {
-                                            decimals: feeConfig ? 2 : 0,
+                                        value={formatRupee(feeBreakdown.baseAmount || subtotal, {
+                                            decimals: 2,
                                         })}
                                     />
 

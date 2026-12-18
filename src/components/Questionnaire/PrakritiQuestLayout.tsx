@@ -210,11 +210,11 @@ const QuestOption = memo(
           </View>
 
           <View style={styles.optionTextWrap}>
-            <Text numberOfLines={2} style={[styles.optionTitle, active && { color: accent }]}>
+            <Text style={[styles.optionTitle, active && { color: accent }]}>
               {title}
             </Text>
             {!!subtitle && (
-              <Text numberOfLines={2} style={styles.optionSubtitle}>
+              <Text style={styles.optionSubtitle}>
                 {subtitle}
               </Text>
             )}
@@ -1005,6 +1005,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     color: QUEST.ink,
     marginBottom: 12,
+    flexShrink: 1,
   },
   multiHint: {
     fontFamily: Fonts.PoppinsMedium,
@@ -1016,6 +1017,7 @@ const styles = StyleSheet.create({
   option: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: 10,
     paddingHorizontal: 10,
     borderRadius: 14,
@@ -1030,6 +1032,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F0EBE3',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   optionIndexText: {
     fontFamily: Fonts.PoppinsSemiBold,
@@ -1042,21 +1045,30 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     overflow: 'hidden',
     backgroundColor: '#F5F0E8',
+    flexShrink: 0,
   },
   optionThumb: { width: '100%', height: '100%', resizeMode: 'cover' },
   optionThumbFallback: { alignItems: 'center', justifyContent: 'center' },
-  optionTextWrap: { flex: 1, minWidth: 0 },
+  optionTextWrap: {
+    flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
+    justifyContent: 'center',
+  },
   optionTitle: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 13,
     color: QUEST.ink,
     lineHeight: 18,
+    flexShrink: 1,
   },
   optionSubtitle: {
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 10,
+    lineHeight: 14,
     color: QUEST.muted,
     marginTop: 1,
+    flexShrink: 1,
   },
   optionCheck: {
     width: 20,
@@ -1065,6 +1077,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   input: {
     minHeight: 100,

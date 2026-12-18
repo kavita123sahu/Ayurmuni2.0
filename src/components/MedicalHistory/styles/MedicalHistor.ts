@@ -146,6 +146,7 @@ skipText: {
         color: COLORS.primary,
         fontFamily: Fonts.PoppinsBold,
         marginBottom: scale(8),
+        flexShrink: 1,
     },
 
     description: {
@@ -196,7 +197,7 @@ skipText: {
         paddingVertical: scale(8),
         marginBottom: scale(6),
         flexDirection: 'row',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         justifyContent: 'space-between',
     },
 
@@ -207,16 +208,16 @@ skipText: {
 
     leftContent: {
         flex: 1,
-
+        minWidth: 0,
         flexDirection: 'row',
-
-        alignItems: 'center',
-
+        alignItems: 'flex-start',
         paddingRight: scale(12),
     },
 
     textWrapper: {
         flex: 1,
+        minWidth: 0,
+        flexShrink: 1,
         marginLeft: scale(10),
         justifyContent: 'center',
     },
@@ -255,6 +256,7 @@ skipText: {
         color: COLORS.subText,
         fontFamily: Fonts.PoppinsMedium,
         flexWrap: 'wrap',
+        flexShrink: 1,
     },
 
     activeSubtitle: {
@@ -267,6 +269,7 @@ skipText: {
         color: COLORS.text,
         fontFamily: Fonts.PoppinsSemiBold,
         flexWrap: 'wrap',
+        flexShrink: 1,
     },
 
     activeTitle: {
@@ -290,6 +293,8 @@ skipText: {
 
         marginLeft: scale(10),
 
+        marginTop: scale(4),
+
         flexShrink: 0,
     },
 
@@ -309,6 +314,8 @@ skipText: {
         alignItems: 'center',
 
         marginLeft: scale(10),
+
+        marginTop: scale(4),
 
         flexShrink: 0,
     },

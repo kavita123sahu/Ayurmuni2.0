@@ -76,16 +76,16 @@ const MyProductCard = ({
             stockQty <= LOW_STOCK_THRESHOLD
             ? stockQty === 1
                 ? 'Hurry! Only 1 item left in stock.'
-                : `Selling fast! Only ${stockQty} items left.`
+                : `Only ${stockQty} items left.`
             : '';
 
-    // prescription_required true → locked qty (no increase / remove)
-    // prescription_required false on prescribed → increase OK, min qty 1, no remove
-    // regular cart → normal controls (increase still blocked in handler if Rx)
-    const showLockedQty = isPrescribed && rxRequired && !isOutOfStock;
-    const showPrescribedAdjust = isPrescribed && !rxRequired && !isOutOfStock;
+    // Prescribed: qty −/remove hit cart API; + blocked in handler when Rx required
+    const showPrescribedControls = isPrescribed && !isOutOfStock;
     const showNormalControls = !isPrescribed;
     const showOutOfStockControls = isOutOfStock;
+    const rxLabel = String(item?.rx_label || '').trim();
+    const rxStatusLabel = String(item?.rx_status_label || '').trim();
+    const doctorLabel = String(item?.doctorName || '').trim();
 
     return (
         <View style={styles.card}>
@@ -141,24 +141,37 @@ const MyProductCard = ({
                         {item.name}
                     </Text>
 
-                    <View style={styles.metaRow}>
+                    <View style={styles.metaCol}>
                         {overStockNote ? (
                             <Text numberOfLines={2} style={styles.overStockHint}>
                                 {overStockNote}
                             </Text>
-                        ) : lowStockNote ? (
-                            <Text numberOfLines={1} style={styles.stockNote}>
-                                {lowStockNote}
-                            </Text>
                         ) : (
                             <>
-                                {!!item.brand_name && (
-                                    <Text numberOfLines={1} style={styles.brand}>
-                                        {item.brand_name}
-                                    </Text>
+                                {(!!item.brand_name || !!item.size) && (
+                                    <View style={styles.metaRow}>
+                                        {!!item.brand_name && (
+                                            <Text
+                                                numberOfLines={1}
+                                                style={styles.brand}
+                                            >
+                                                {item.brand_name}
+                                            </Text>
+                                        )}
+                                        {!!item.size && (
+                                            <Text style={styles.size}>
+                                                ({item.size})
+                                            </Text>
+                                        )}
+                                    </View>
                                 )}
-                                {!!item.size && (
-                                    <Text style={styles.size}>({item.size})</Text>
+                                {!!lowStockNote && (
+                                    <Text
+                                        numberOfLines={1}
+                                        style={styles.stockNote}
+                                    >
+                                        {lowStockNote}
+                                    </Text>
                                 )}
                             </>
                         )}
@@ -178,20 +191,52 @@ const MyProductCard = ({
                         ) : null}
                     </View>
 
-                    {isPrescribed && !!item.doctorName && (
-                        <View style={styles.prescribedPill}>
-                            <TablerIcon name="stethoscope" size={12} color="#047857" />
-                            <Text numberOfLines={1} style={styles.prescribedText}>
-                                {/^dr\.?\s/i.test(String(item.doctorName).trim())
-                                    ? item.doctorName
-                                    : `${item.doctorName}`}
-                            </Text>
+                    {isPrescribed ? (
+                        <View style={styles.rxMetaBlock}>
+                            <View
+                                style={[
+                                    styles.prescribedPill,
+                                    item?.rx_status_bg
+                                        ? { backgroundColor: item.rx_status_bg }
+                                        : null,
+                                ]}
+                            >
+                                <TablerIcon
+                                    name={
+                                        item?.prescription_source === 'upload'
+                                            ? 'upload'
+                                            : 'stethoscope'
+                                    }
+                                    size={12}
+                                    color={item?.rx_status_color || '#047857'}
+                                />
+                                <Text
+                                    // numberOfLines={1}
+                                    style={[
+                                        styles.prescribedText,
+                                        item?.rx_status_color
+                                            ? { color: item.rx_status_color }
+                                            : null,
+                                    ]}
+                                >
+                                    {[
+                                        rxLabel ||
+                                            (item?.prescription_source === 'upload'
+                                                ? 'Uploaded prescription'
+                                                : 'Doctor prescribed'),
+                                        doctorLabel || null,
+                                        rxStatusLabel || null,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </Text>
+                            </View>
+                            {/* {!rxRequired ? (
+                                <Text style={styles.prescribedHint} numberOfLines={2}>
+                                    Doctor qty {Number(item?.doctor_qty) || qty}
+                                </Text>
+                            ) : null} */}
                         </View>
-                    )}
-                    {showPrescribedAdjust ? (
-                        <Text style={styles.prescribedHint} numberOfLines={1}>
-                            Doctor qty {Number(item?.doctor_qty) || qty} · tap + to add more
-                        </Text>
                     ) : null}
                 </View>
             </Pressable>
@@ -206,24 +251,11 @@ const MyProductCard = ({
                     </View>
                 ) : null}
 
-                {showLockedQty ? (
-                    <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={() =>
-                            updateQuantity(String(item.id), 'plus')
-                        }
-                        style={styles.prescribedQtyBox}
-                    >
-                        <Text style={styles.prescribedQtyValue}>{qty}</Text>
-                        <Text style={styles.prescribedQtyLabel}>Rx locked</Text>
-                    </TouchableOpacity>
-                ) : null}
-
-                {showPrescribedAdjust ? (
+                {showPrescribedControls ? (
                     <BlinkitAddButton
                         quantity={displayQty}
                         compact
-                        minQuantity={1}
+                        minQuantity={0}
                         maxQuantity={stockQty}
                         onAdd={() => updateQuantity(String(item.id), 'plus')}
                         onIncrement={() =>
@@ -236,33 +268,22 @@ const MyProductCard = ({
                 ) : null}
 
                 {showNormalControls && !isOutOfStock ? (
-                    <>
-                        <BlinkitAddButton
-                            quantity={qty}
-                            compact
-                            maxQuantity={stockQty}
-                            onAdd={() => updateQuantity(String(item.id), 'plus')}
-                            onIncrement={() =>
-                                updateQuantity(String(item.id), 'plus')
-                            }
-                            onDecrement={() =>
-                                updateQuantity(String(item.id), 'minus')
-                            }
-                        />
-                        <TouchableOpacity
-                            activeOpacity={0.85}
-                            onPress={() =>
-                                updateQuantity(String(item.id), 'remove')
-                            }
-                            style={styles.removeBtn}
-                        >
-                            <TablerIcon name="trash" size={14} color="#B91C1C" />
-                            <Text style={styles.removeBtnText}>Remove</Text>
-                        </TouchableOpacity>
-                    </>
+                    <BlinkitAddButton
+                        quantity={qty}
+                        compact
+                        maxQuantity={stockQty}
+                        onAdd={() => updateQuantity(String(item.id), 'plus')}
+                        onIncrement={() =>
+                            updateQuantity(String(item.id), 'plus')
+                        }
+                        onDecrement={() =>
+                            updateQuantity(String(item.id), 'minus')
+                        }
+                    />
                 ) : null}
 
-                {showNormalControls && isOutOfStock ? (
+                {/* Remove → cart update API (qty 0) for prescribed + My Cart */}
+                {(showNormalControls || isPrescribed) ? (
                     <TouchableOpacity
                         activeOpacity={0.85}
                         onPress={() =>
@@ -347,14 +368,21 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.PoppinsSemiBold,
         lineHeight: 17,
     },
+    metaCol: {
+        gap: 2,
+    },
     metaRow: {
         minHeight: 16,
         flexDirection: 'row',
         justifyContent: 'flex-start',
         alignItems: 'center',
         gap: 5,
+        flexWrap: 'nowrap',
+        minWidth: 0,
     },
     brand: {
+        flexShrink: 1,
+        minWidth: 0,
         fontSize: 12,
         color: '#64748B',
         fontFamily: Fonts.PoppinsMedium,
@@ -391,12 +419,16 @@ const styles = StyleSheet.create({
         color: '#94A3B8',
         fontFamily: Fonts.PoppinsRegular,
     },
+    rxMetaBlock: {
+        marginTop: 4,
+        gap: 2,
+        maxWidth: '100%',
+    },
     prescribedPill: {
         flexDirection: 'row',
         alignItems: 'center',
         alignSelf: 'flex-start',
         gap: 4,
-        marginTop: 4,
         paddingHorizontal: 8,
         paddingVertical: 3,
         borderRadius: 999,
@@ -418,9 +450,8 @@ const styles = StyleSheet.create({
     },
     prescribedHint: {
         marginTop: 4,
-        fontSize: 10,
+        fontFamily: Fonts.PoppinsMedium,
         color: '#64748B',
-        fontFamily: Fonts.PoppinsRegular,
     },
     qtyWrap: {
         alignItems: 'center',
@@ -464,7 +495,6 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.PoppinsSemiBold,
     },
     stockNote: {
-        flex: 1,
         fontSize: 11,
         lineHeight: 14,
         color: '#B91C1C',

@@ -15,6 +15,19 @@ import { Alert, PermissionsAndroid, Platform } from 'react-native';
 import { extractUploadUrl } from '../utils/reviewUtils';
 import { findPatientForCustomer } from '../services/PayerDetails';
 
+/** DoctorSlot / medical record uploads — max 5 MB per file. */
+export const MEDICAL_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
+
+const isWithinUploadLimit = (size?: number | null) =>
+    size == null || !Number.isFinite(size) || size <= MEDICAL_UPLOAD_MAX_BYTES;
+
+const showUploadSizeLimitAlert = () => {
+    Alert.alert(
+        'File too large',
+        'Please upload a file up to 5 MB. Choose a smaller photo or PDF and try again.',
+    );
+};
+
 const requestCameraPermission = async (): Promise<boolean> => {
     if (Platform.OS !== 'android') return true;
     try {
@@ -362,6 +375,11 @@ export const useMedicalUpload = (
             const file = result?.[0];
             if (!file?.uri) return;
 
+            if (!isWithinUploadLimit(file.size)) {
+                showUploadSizeLimitAlert();
+                return;
+            }
+
             setPickedFile(file);
             setModalVisible(true);
         } catch (error) {
@@ -406,10 +424,16 @@ export const useMedicalUpload = (
             const file = result.assets?.[0];
             if (!file?.uri) return;
 
+            if (!isWithinUploadLimit(file.fileSize)) {
+                showUploadSizeLimitAlert();
+                return;
+            }
+
             setPickedFile({
                 uri: file.uri,
                 name: file.fileName || `photo_${Date.now()}.jpg`,
                 type: file.type || 'image/jpeg',
+                size: file.fileSize ?? null,
             });
             setModalVisible(true);
         } catch (error) {

@@ -927,7 +927,6 @@ const PrescriptionDetail = (props: any) => {
                   const imageUri = medicineImageUri(medicine);
 
                   return (
-
                     <TouchableOpacity
                       key={medicine?.id || `${medicine?.medicine_name}-${index}`}
                       activeOpacity={0.85}
@@ -1007,7 +1006,6 @@ const PrescriptionDetail = (props: any) => {
                   const planId = diet?.diet_plan_id || diet?.id || index;
                   const calories = diet?.avg_daily_calories;
                   const meals = diet?.meals_per_day;
-                  const dietImage = resolveDietImage(diet);
                   return (
                     <TouchableOpacity
                       key={String(planId)}
