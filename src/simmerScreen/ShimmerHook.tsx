@@ -1,5 +1,6 @@
 import React from 'react';
-import { Dimensions, ScrollView, View, StyleSheet } from 'react-native';
+import { Dimensions, PixelRatio, ScrollView, View, StyleSheet } from 'react-native';
+import { HOME_BANNER_ASPECT, SCREEN } from '../constants/layout';
 import SkeletonPlaceholder from 'react-native-skeleton-placeholder';
 import { Colors } from '../common/Colors';
 import ProductCard, {
@@ -526,64 +527,64 @@ export const TopDoctorsCardSkeleton = ({ count = 4 }: { count?: number }) => {
             overflow: 'hidden',
           }}
         >
-            <SkeletonPlaceholder borderRadius={0} speed={1200}>
+          <SkeletonPlaceholder borderRadius={0} speed={1200}>
+            <SkeletonPlaceholder.Item
+              width={cardW}
+              height={DOCTOR_GRID.photoHeight}
+              borderTopLeftRadius={DOCTOR_GRID.imageRadius}
+              borderTopRightRadius={DOCTOR_GRID.imageRadius}
+            />
+            <SkeletonPlaceholder.Item
+              paddingHorizontal={DOCTOR_GRID.cardPaddingH}
+              paddingTop={DOCTOR_GRID.bodyPaddingTop}
+            >
               <SkeletonPlaceholder.Item
-                width={cardW}
-                height={DOCTOR_GRID.photoHeight}
-                borderTopLeftRadius={DOCTOR_GRID.imageRadius}
-                borderTopRightRadius={DOCTOR_GRID.imageRadius}
-              />
-              <SkeletonPlaceholder.Item
-                paddingHorizontal={DOCTOR_GRID.cardPaddingH}
-                paddingTop={DOCTOR_GRID.bodyPaddingTop}
+                flexDirection="row"
+                justifyContent="space-between"
+                alignItems="flex-start"
+                height={DOCTOR_GRID.nameHeight}
               >
                 <SkeletonPlaceholder.Item
-                  flexDirection="row"
-                  justifyContent="space-between"
-                  alignItems="flex-start"
-                  height={DOCTOR_GRID.nameHeight}
-                >
-                  <SkeletonPlaceholder.Item
-                    width="58%"
-                    height={DOCTOR_GRID.nameLineHeight}
-                    borderRadius={4}
-                  />
-                  <SkeletonPlaceholder.Item
-                    width={42}
-                    height={DOCTOR_GRID.nameLineHeight}
-                    borderRadius={4}
-                  />
-                </SkeletonPlaceholder.Item>
-                <SkeletonPlaceholder.Item
-                  width="70%"
-                  height={DOCTOR_GRID.specialtyHeight}
+                  width="58%"
+                  height={DOCTOR_GRID.nameLineHeight}
                   borderRadius={4}
                 />
                 <SkeletonPlaceholder.Item
-                  marginTop={DOCTOR_GRID.statsGap}
-                  flexDirection="row"
-                  justifyContent="space-between"
-                  alignItems="center"
-                >
-                  <SkeletonPlaceholder.Item
-                    width="52%"
-                    height={DOCTOR_GRID.statsHeight}
-                    borderRadius={4}
-                  />
-                  <SkeletonPlaceholder.Item
-                    width="34%"
-                    height={DOCTOR_GRID.statsHeight}
-                    borderRadius={4}
-                  />
-                </SkeletonPlaceholder.Item>
-                <SkeletonPlaceholder.Item
-                  marginTop={DOCTOR_GRID.ctaGap}
-                  width="100%"
-                  height={DOCTOR_GRID.ctaHeight}
-                  borderRadius={DOCTOR_GRID.ctaRadius}
+                  width={42}
+                  height={DOCTOR_GRID.nameLineHeight}
+                  borderRadius={4}
                 />
               </SkeletonPlaceholder.Item>
-            </SkeletonPlaceholder>
+              <SkeletonPlaceholder.Item
+                width="70%"
+                height={DOCTOR_GRID.specialtyHeight}
+                borderRadius={4}
+              />
+              <SkeletonPlaceholder.Item
+                marginTop={DOCTOR_GRID.statsGap}
+                flexDirection="row"
+                justifyContent="space-between"
+                alignItems="center"
+              >
+                <SkeletonPlaceholder.Item
+                  width="52%"
+                  height={DOCTOR_GRID.statsHeight}
+                  borderRadius={4}
+                />
+                <SkeletonPlaceholder.Item
+                  width="34%"
+                  height={DOCTOR_GRID.statsHeight}
+                  borderRadius={4}
+                />
+              </SkeletonPlaceholder.Item>
+              <SkeletonPlaceholder.Item
+                marginTop={DOCTOR_GRID.ctaGap}
+                width="100%"
+                height={DOCTOR_GRID.ctaHeight}
+                borderRadius={DOCTOR_GRID.ctaRadius}
+              />
+            </SkeletonPlaceholder.Item>
+          </SkeletonPlaceholder>
         </View>
       ))}
     </View>
@@ -748,7 +749,7 @@ export const HomeCategorySkeleton = ({ compact = false }: { compact?: boolean })
             <SkeletonPlaceholder.Item
               marginTop={4}
               alignSelf="center"
-                width={45}
+              width={45}
               height={10}
               borderRadius={6}
             />
@@ -1835,10 +1836,12 @@ export const OrderHistorySkeleton = ({ count = 6 }: { count?: number }) => (
   </View>
 );
 
-/** Home hero while banners are still loading. Matches the full-bleed banner. */
+/** Home hero while banners are still loading. Same box as the home Detailimages banner. */
 export const HomeBannerSkeleton = () => {
-  const bannerWidth = width;
-  const bannerHeight = Math.round(bannerWidth / 2.05);
+  const bannerWidth = SCREEN.width;
+  const bannerHeight = PixelRatio.roundToNearestPixel(
+    bannerWidth / HOME_BANNER_ASPECT,
+  );
   return (
     <SkeletonPlaceholder borderRadius={0} speed={1200}>
       <SkeletonPlaceholder.Item

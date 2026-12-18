@@ -119,14 +119,14 @@ const groupRxLines = (lines: any[]) => {
 const cartLineVariantId = (item: any) =>
     String(
         item?.variant_id ||
-            item?.variant?.variant_id ||
-            item?.variant?.id ||
-            item?.product_variant_id ||
-            item?.product?.variant_id ||
-            item?.product?.default_variant_id ||
-            item?.medicine_id ||
-            item?.product_id ||
-            '',
+        item?.variant?.variant_id ||
+        item?.variant?.id ||
+        item?.product_variant_id ||
+        item?.product?.variant_id ||
+        item?.product?.default_variant_id ||
+        item?.medicine_id ||
+        item?.product_id ||
+        '',
     ).trim();
 
 const previewItemsFor = (group: { meta: any; items: any[] }) => {
@@ -144,8 +144,8 @@ const markCartProductStock = (product: any, sourceItem: any) => {
     const outOfStock = covered
         ? false
         : isCartLineOutOfStock(sourceItem) ||
-          isCartLineOutOfStock(product) ||
-          (stock != null && stock <= 0);
+        isCartLineOutOfStock(product) ||
+        (stock != null && stock <= 0);
     return {
         ...product,
         _isOutOfStock: outOfStock,
@@ -969,7 +969,7 @@ const MyCart = ({ navigation, route }: any) => {
                                         if (result?.success === false) {
                                             throw new Error(
                                                 result?.message ||
-                                                    'Could not remove this prescription',
+                                                'Could not remove this prescription',
                                             );
                                         }
                                     }
@@ -980,7 +980,7 @@ const MyCart = ({ navigation, route }: any) => {
                                 } catch (error: any) {
                                     showSuccessToast(
                                         error?.message ||
-                                            'Could not remove this prescription',
+                                        'Could not remove this prescription',
                                         'error',
                                     );
                                     await dispatch(
@@ -1235,37 +1235,37 @@ const MyCart = ({ navigation, route }: any) => {
                                                         activeOpacity={0.85}
                                                         onPress={() => openRxProduct(item)}
                                                     >
-                                                    {thumb ? (
-                                                        <Image
-                                                            source={{ uri: thumb }}
-                                                            style={styles.oosThumb}
-                                                        />
-                                                    ) : (
-                                                        <View
-                                                            style={[
-                                                                styles.oosThumb,
-                                                                styles.oosThumbFallback,
-                                                            ]}
-                                                        >
-                                                            <TablerIcon
-                                                                name="package"
-                                                                size={18}
-                                                                color="#CBD5E1"
+                                                        {thumb ? (
+                                                            <Image
+                                                                source={{ uri: thumb }}
+                                                                style={styles.oosThumb}
                                                             />
+                                                        ) : (
+                                                            <View
+                                                                style={[
+                                                                    styles.oosThumb,
+                                                                    styles.oosThumbFallback,
+                                                                ]}
+                                                            >
+                                                                <TablerIcon
+                                                                    name="package"
+                                                                    size={18}
+                                                                    color="#CBD5E1"
+                                                                />
+                                                            </View>
+                                                        )}
+                                                        <View style={styles.oosItemCopy}>
+                                                            <Text
+                                                                style={styles.oosItemName}
+                                                                numberOfLines={2}
+                                                            >
+                                                                {item.name}
+                                                                {meta ? `, ${meta}` : ''}
+                                                            </Text>
+                                                            <Text style={styles.oosItemHint}>
+                                                                Out of stock
+                                                            </Text>
                                                         </View>
-                                                    )}
-                                                    <View style={styles.oosItemCopy}>
-                                                        <Text
-                                                            style={styles.oosItemName}
-                                                            numberOfLines={2}
-                                                        >
-                                                            {item.name}
-                                                            {meta ? `, ${meta}` : ''}
-                                                        </Text>
-                                                        <Text style={styles.oosItemHint}>
-                                                            Out of stock
-                                                        </Text>
-                                                    </View>
                                                     </TouchableOpacity>
                                                     {item?.source !== 'prescribed' ? (
                                                         <TouchableOpacity
@@ -1584,7 +1584,7 @@ const MyCart = ({ navigation, route }: any) => {
                                                                                                         (resolveCartItemSellingPrice(item) ||
                                                                                                             Number(item.price) ||
                                                                                                             0) *
-                                                                                                            (Number(item.quantity) || 1),
+                                                                                                        (Number(item.quantity) || 1),
                                                                                                         { decimals: 2 },
                                                                                                     )}
                                                                                                 </Text>
@@ -1816,13 +1816,13 @@ const MyCart = ({ navigation, route }: any) => {
                                                                                         <Text style={styles.uploadItemName} numberOfLines={1}>
                                                                                             {item.name}
                                                                                         </Text>
-                                                                                       <View style={{ flexDirection: 'row', alignItems: 'center',  }}>
-                                                                                         <Text style={styles.uploadItemMeta} numberOfLines={1}>
-                                                                                            {outOfStock
-                                                                                                ? 'Out of stock'
-                                                                                                : `×${item.quantity || 1}`}
-                                                                                        </Text>
-                                                                                       </View>
+                                                                                        <View style={{ flexDirection: 'row', alignItems: 'center', }}>
+                                                                                            <Text style={styles.uploadItemMeta} numberOfLines={1}>
+                                                                                                {outOfStock
+                                                                                                    ? 'Out of stock'
+                                                                                                    : `×${item.quantity || 1}`}
+                                                                                            </Text>
+                                                                                        </View>
                                                                                     </View>
                                                                                 </TouchableOpacity>
                                                                                 {!outOfStock ? (
@@ -2006,7 +2006,7 @@ const MyCart = ({ navigation, route }: any) => {
                                         }
                                         value={
                                             feeBreakdown.freeDelivery ||
-                                            feeBreakdown.shipping <= 0
+                                                feeBreakdown.shipping <= 0
                                                 ? 'FREE'
                                                 : formatRupee(feeBreakdown.shipping, {
                                                     decimals: 2,
@@ -2024,41 +2024,41 @@ const MyCart = ({ navigation, route }: any) => {
                                     ) : null}
 
                                     {showDetails && feeConfig ? (
-                                            <>
-                                                {feeBreakdown.platformFee > 0 ? (
-                                                    <BillRow
-                                                        label={feeRateLabel(
-                                                            'Platform fee',
-                                                            feeBreakdown.platformRate,
-                                                        )}
-                                                        value={formatRupee(feeBreakdown.platformFee, {
+                                        <>
+                                            {feeBreakdown.platformFee > 0 ? (
+                                                <BillRow
+                                                    label={feeRateLabel(
+                                                        'Platform fee',
+                                                        feeBreakdown.platformRate,
+                                                    )}
+                                                    value={formatRupee(feeBreakdown.platformFee, {
+                                                        decimals: 2,
+                                                    })}
+                                                />
+                                            ) : null}
+                                            {feeBreakdown.discount > 0 ? (
+                                                <BillRow
+                                                    label="Discount"
+                                                    value={`− ${formatRupee(feeBreakdown.discount, {
+                                                        decimals: 2,
+                                                    })}`}
+                                                    success
+                                                />
+                                            ) : null}
+                                            {feeBreakdown.discount > 0 ||
+                                                feeBreakdown.itemsAfterDiscount !==
+                                                feeBreakdown.baseAmount ? (
+                                                <BillRow
+                                                    label="Subtotal"
+                                                    value={formatRupee(
+                                                        feeBreakdown.itemsAfterDiscount,
+                                                        {
                                                             decimals: 2,
-                                                        })}
-                                                    />
-                                                ) : null}
-                                                {feeBreakdown.discount > 0 ? (
-                                                    <BillRow
-                                                        label="Discount"
-                                                        value={`− ${formatRupee(feeBreakdown.discount, {
-                                                            decimals: 2,
-                                                        })}`}
-                                                        success
-                                                    />
-                                                ) : null}
-                                                {feeBreakdown.discount > 0 ||
-                                                    feeBreakdown.itemsAfterDiscount !==
-                                                    feeBreakdown.baseAmount ? (
-                                                    <BillRow
-                                                        label="Subtotal"
-                                                        value={formatRupee(
-                                                            feeBreakdown.itemsAfterDiscount,
-                                                            {
-                                                                decimals: 2,
-                                                            },
-                                                        )}
-                                                    />
-                                                ) : null}
-                                            </>
+                                                        },
+                                                    )}
+                                                />
+                                            ) : null}
+                                        </>
                                     ) : null}
 
                                     <BillRow

@@ -61,8 +61,10 @@ export const HOME_HEADER_SEARCH_GAP = 8;
 export const HOME_CATEGORY_GAP = 8;
 /** Service row: 48 tile + 2 gap + 14 label */
 export const HOME_CATEGORY_ROW_HEIGHT = 64;
-/** Breathing room under service category before banner */
-export const HOME_HEADER_BOTTOM_GAP = 14;
+/** No extra band under the home quick actions before the banner */
+export const HOME_HEADER_BOTTOM_GAP = 0;
+/** Home hero only. Skeleton must use this same ratio. */
+export const HOME_BANNER_ASPECT = 2.05;
 
 const homeStickyChromeHeight =
   HOME_STICKY_TOP_GAP +

@@ -81,6 +81,7 @@ import {
   getHomeHeaderTotalHeight,
   getScreenBottomPadding,
   HOME_CATEGORY_GAP,
+  HOME_BANNER_ASPECT,
   HOME_HEADER_BOTTOM_GAP,
   HOME_HEADER_SEARCH_GAP,
   HOME_SECTION_GAP,
@@ -616,7 +617,7 @@ const HomePage: React.FC = (props: any) => {
                 <Detailimages
                   images={homeBannerImages}
                   DynamicResize="contain"
-                  aspectRatio={2.05}
+                  aspectRatio={HOME_BANNER_ASPECT}
                   autoSlide
                   embedded
                   mode="banner"
@@ -657,7 +658,7 @@ const HomePage: React.FC = (props: any) => {
                   doctor
                   variant="concern"
                 />
-              </View> 
+              </View>
             )}
 
             {brandsLoading && brandListData.length === 0 ? (
@@ -1049,7 +1050,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: 0,
     marginTop: 0,
-    marginBottom: 0,
+    // Cancel the section gap so Health Concerns sits against the banner.
+    marginBottom: -HOME_SECTION_GAP,
   },
   homeSection: {
     width: '100%',

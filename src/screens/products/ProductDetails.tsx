@@ -1040,7 +1040,7 @@ const ProductDetails = (props: any) => {
                             <TablerIcon name="currency-rupee" size={15} color="#3730A3" />
                         </View>
                         <Text style={styles.trustText} numberOfLines={2}>
-                            
+
                             {`Price info`}
                             {/* {`Price info\n${formatRupee(pack?.selling_price)}`} */}
                         </Text>
