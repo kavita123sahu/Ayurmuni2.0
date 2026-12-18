@@ -103,13 +103,7 @@ import ReviewGalleryScreen from "../components/ReviewGalleryScreen";
 import { navigationRef } from "./navigationRef";
 import { flushPendingNotificationNavigation } from "../screens/notifications/notificationRouter";
 import PatientVideoCall from "../screens/consult/PatientVideoCall";
-<<<<<<< Updated upstream
-import { ScrollHideProvider } from "../context/ScrollHideContext";
-import { useHomeExitBackHandler } from "../hooks/useHomeExitBackHandler";
-=======
 import ChatScreen from "../screens/profile/ChatScreen";
-import { ChatContainer } from "../chatSystem/components/chat/chatContainer";
->>>>>>> Stashed changes
 
 enableScreens();
 
@@ -144,123 +138,8 @@ const TabStack = () => {
   );
 };
 
-const HomeStackNavigator = () => (
-  <Stack.Navigator
-    initialRouteName="TabStack"
-    screenOptions={({ route }) => getStackScreenOptions(route.name)}
-  >
-    <Stack.Screen name="TabStack" component={TabStack} />
-    <Stack.Screen name="OrderHistory" component={OrderHistory} />
-    <Stack.Screen name="OrderDetailsScreen" component={OrderDetailsScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="ReturnRequestScreen" component={ReturnRequestScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="ReturnDetailsScreen" component={ReturnDetailsScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="Appointments" component={AppointmentScreen} />
-    <Stack.Screen name="PatientDetails" component={PatientDetails} />
-    <Stack.Screen name="PatientFAQ" component={PatientFAQ} />
-    <Stack.Screen name="Onboarding" component={Onboarding} />
-    <Stack.Screen
-      name="AccessMode"
-      component={AccessModeScreen}
-      options={{ headerShown: false, animation: 'slide_from_right' }}
-    />
-    <Stack.Screen
-      name="CompleteDetails"
-      component={CompleteDetailsScreen}
-      options={{ headerShown: false, animation: 'slide_from_bottom' }}
-    />
-    <Stack.Screen name="TermsCondition" component={TermsCondition} />
-    <Stack.Screen
-      name="PolicyAccept"
-      component={PolicyAcceptScreen}
-      options={{ gestureEnabled: false, headerBackVisible: false }}
-    />
-
-    <Stack.Screen name="PolicyDetail" component={PolicyDetailScreen} />
-    <Stack.Screen name="LegalPoliciesHub" component={LegalPoliciesHubScreen} />
-    <Stack.Screen name="PrivacyCenter" component={PrivacyCenterScreen} />
-    <Stack.Screen name="FeedbackInformation" component={FeedbackInformationScreen} />
-    <Stack.Screen name="TopCategories" component={TopCategories} />
-    <Stack.Screen name="AddEditPatientDetail" component={AddEditPatientDetail} />
-    <Stack.Screen name="AppointmentDetails" component={AppointmentDetailsScreen} />
-    <Stack.Screen name="ProductDetails" component={ProductDetails} />
-    <Stack.Screen name="ReviewPage" component={ReviewPage} />
-    <Stack.Screen name="ShareExperienceScreen" component={ShareExperienceScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="MyCart" component={MyCart} />
-    <Stack.Screen name="Checkout" component={Checkout} />
-    <Stack.Screen name="MedicalRecords" component={MedicalRecords} />
-    <Stack.Screen name="OrderConfirmation" component={OrderConfirmation} />
-    <Stack.Screen name="MedicineScreen" component={MedicineScreen} />
-    <Stack.Screen name="ProductsScreen" component={ProductsScreen} />
-    <Stack.Screen name="FAQScreen" component={FAQScreen} />
-    <Stack.Screen name="HelpCenterScreen" component={HelpCenterScreen} />
-    <Stack.Screen name="Settings" component={SettingsScreen} />
-    <Stack.Screen name="PaymentsScreen" component={PaymentsScreen} />
-    <Stack.Screen name="TransactionDetailsScreen" component={TransactionDetailsScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="Prescription" component={Prescription} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="SearchScreen" component={ProductSearchScreen} />
-    <Stack.Screen name="CategoryProducts" component={CategoryProductsScreen} />
-    <Stack.Screen
-      name="ProductSection"
-      component={ProductSectionScreen}
-      options={{ headerShown: false, animation: 'slide_from_right' }}
-    />
-    <Stack.Screen name="ManageAdrees" component={ManageAdrees} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="VerifyPresciption" component={VerifyPresciption} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="MedicineCheckOut" component={MedicineCheckOut} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="OrderStatus" component={OrderStatus} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="Wishlist" component={Wishlist} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="Rewards" component={RewardsScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="MedicalHistory" component={MedicalHistory} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="AssessmentType" component={AssessmentType} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="Mentor" component={MentorProfile} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="YogaScreen" component={YogaScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="DietScreen" component={DietScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="DietPlanDetail" component={DietPlanDetailScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="MealDetails" component={MealDetails} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="WeeklyMeal" component={WeeklyMeal} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="YogaSession" component={YogaSession} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="MentorCheckout" component={MentorCheckout} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="ConsultMentor" component={ConsultMentor} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="MentorOrder" component={MentorOrder} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="WelcomeScreen" component={WelcomeScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="History" component={OrderHistory} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="PrakritiProfile" component={PrakritiProfile} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="RefundScreen" component={RefundScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="ExchangeScreen" component={ExchangeScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="MedicalReceipt" component={MedicalReceipt} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="ConsultHistory" component={ConsultHistory} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="AllDoctors" component={AllDoctors} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="DoctorSlot" component={DoctorSlot} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="DoctorProfile" component={DoctorProfile} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="BookingConfrimScreen" component={BookingConfrimScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="AddCalendar" component={AddCalendar} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="CategoryDoctor" component={CategoryDoctor} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="OrangeLabScreen" component={OrangeLabScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="PackagesScreen" component={PackagesScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="MyPlansScreen" component={MyPlansScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="MyDietsScreen" component={MyDietsScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="DoctorSlipScreen" component={DoctorSlipScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="AddEditAddress" component={AddEditAddress} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="LocationPickerScreen" component={LocationPickerScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="MultipleDoctorSlip" component={MultipleDoctorSlip} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="DoctorConsultationHistory" component={DoctorConsultationHistoryScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="PrescriptionDetail" component={PrescriptionDetail} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="EditProfile" component={EditProfile} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="RazorpayScreen" component={RazorpayScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="FavDoctors" component={AllFavDoctors} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="ConsultScreen" component={ConsultHome} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="ReviewGalleryScreen" component={ReviewGalleryScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="PatientVideoCallScreen" component={PatientVideoCall} options={{ headerShown: false, animation: 'slide_from_right' }} />
-    <Stack.Screen name="ChatScreen" component={ChatScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-  </Stack.Navigator>
-);
-
+// 🔥 HOME STACK
 const HomeStack = () => {
-<<<<<<< Updated upstream
-  const navigation = useNavigation();
-  useHomeExitBackHandler(navigation);
-=======
   return (
     <Stack.Navigator initialRouteName="TabStack" screenOptions={hideHeader}>
       <Stack.Screen name="TabStack" component={TabStack} options={{ headerShown: false, animation: 'slide_from_right' }} />
@@ -334,27 +213,8 @@ const HomeStack = () => {
       <Stack.Screen name="ReviewGalleryScreen" component={ReviewGalleryScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="PatientVideoCallScreen" component={PatientVideoCall} options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="ChatScreen" component={ChatScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
-       <Stack.Screen 
-          name="ChatContainer" 
-          options={{ headerShown: false, animation: 'slide_from_right' }}
-        >
-          {(props) => (
-            <ChatContainer
-              appointmentId="a059b339-296b-42c0-8e4c-7cba0b62e4c5"
-              role="patient"
-              doctorName="Dr. Mohit Beniwal"
-              patientName="Sonam Wangchu"
-              onBack={() => props.navigation.goBack()}
-            />
-          )}
-        </Stack.Screen>
-        {/* <Stack.Screen name="ChatContainer" component={ChatContainer} options={{ headerShown: false, animation: 'slide_from_right' }} /> */}
     </Stack.Navigator>
   );
-};
->>>>>>> Stashed changes
-
-  return <HomeStackNavigator />;
 };
 
 // 🔥 AUTH STACK

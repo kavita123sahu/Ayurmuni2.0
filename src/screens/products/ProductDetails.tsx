@@ -689,17 +689,16 @@ const ProductDetails = (props: any) => {
                         />
                     </TouchableOpacity>
                     {roundDiscountPercent(selectedVariant?.discount) > 0 && (
-                        <View style={styles.discountOverlay} pointerEvents="none">
-                            <LinearGradient
-                                colors={['#15803D', '#22C55E']}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 1 }}
-                                style={styles.discountOverlayFill}
-                            />
+                        <LinearGradient
+                            colors={['#15803D', '#22C55E']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                            style={styles.discountOverlay}
+                        >
                             <Text style={styles.discountOverlayText}>
                                 {formatDiscountOff(selectedVariant.discount)}
                             </Text>
-                        </View>
+                        </LinearGradient>
                     )}
                 </View>
 
@@ -742,10 +741,10 @@ const ProductDetails = (props: any) => {
                         //     {selectedVariant?.weightage + " " + selectedVariant?.physical_state}
                         // </Text>
 
-                        <Text style={styles.packLine} >
+                        <Text style={styles.packLine} numberOfLines={1}>
                             <Text style={styles.variantName}>
                                 {[selectedVariant?.title,]
-                                    // .filter(Boolean)
+                                    // .filter(Boolean)  
                                     // .join(' · ')
                                 }
                             </Text>
@@ -879,21 +878,19 @@ const ProductDetails = (props: any) => {
                     </View>
 
                     {saveAmount > 0 ? (
-                        <View style={styles.offerStrip}>
-                            <LinearGradient
-                                pointerEvents="none"
-                                colors={['#ECFDF5', '#D1FAE5']}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 0 }}
-                                style={styles.offerStripFill}
-                            />
+                        <LinearGradient
+                            colors={['#ECFDF5', '#D1FAE5']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 0 }}
+                            style={styles.offerStrip}
+                        >
                             <View style={styles.offerIcon}>
                                 <TablerIcon name="bolt" size={13} color="#15803D" />
                             </View>
                             <Text style={styles.offerText}>
                                 You save {formatRupee(saveAmount)} on this pack
                             </Text>
-                        </View>
+                        </LinearGradient>
                     ) : null}
 
                     <View style={styles.deliveryRow}>
@@ -1330,27 +1327,17 @@ const styles = StyleSheet.create({
         position: 'absolute',
         left: 0,
         top: 15,
-        minHeight: 26,
         paddingHorizontal: 10,
-        paddingVertical: 6,
+        paddingVertical: 5,
         borderTopRightRadius: 8,
         borderBottomRightRadius: 8,
-        overflow: 'hidden',
-        justifyContent: 'center',
         zIndex: 4,
-    },
-    discountOverlayFill: {
-        ...StyleSheet.absoluteFillObject,
-        borderTopRightRadius: 8,
-        borderBottomRightRadius: 8,
     },
     discountOverlayText: {
         color: '#FFFFFF',
         fontSize: 11,
-        lineHeight: 15,
         fontFamily: Fonts.PoppinsSemiBold,
         letterSpacing: 0.3,
-        includeFontPadding: false,
     },
     wishFab: {
         position: 'absolute',
@@ -1675,7 +1662,6 @@ const styles = StyleSheet.create({
     },
     offerStrip: {
         marginTop: 10,
-        minHeight: 38,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
@@ -1684,12 +1670,6 @@ const styles = StyleSheet.create({
         borderRadius: 10,
         borderWidth: 1,
         borderColor: '#BBF7D0',
-        overflow: 'hidden',
-        backgroundColor: '#ECFDF5',
-    },
-    offerStripFill: {
-        ...StyleSheet.absoluteFillObject,
-        borderRadius: 10,
     },
     offerIcon: {
         width: 22,
@@ -1698,14 +1678,10 @@ const styles = StyleSheet.create({
         backgroundColor: '#FFFFFF',
         alignItems: 'center',
         justifyContent: 'center',
-        zIndex: 1,
     },
     offerText: {
         flex: 1,
-        minWidth: 0,
-        zIndex: 1,
         fontSize: 12,
-        lineHeight: 16,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#15803D',
         includeFontPadding: false,
