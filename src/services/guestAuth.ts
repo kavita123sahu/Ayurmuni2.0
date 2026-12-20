@@ -326,15 +326,6 @@ export async function signOutToChangeNumber(
   navigation?: any,
   options?: { clearLocationSession?: () => Promise<void> | void },
 ): Promise<void> {
-  try {
-    const { logoutOneSignalUser } = await import(
-      './pushNotificationService'
-    );
-    logoutOneSignalUser();
-  } catch {
-    // ignore OneSignal errors
-  }
-
   const { clearAppSession } = await import('./sessionCleanup');
   await clearAppSession({
     clearLocationSession: options?.clearLocationSession,
@@ -344,4 +335,11 @@ export async function signOutToChangeNumber(
     '../navigation/navigationUtils'
   );
   resetRootToWelcome(navigation);
+
+  // Push logout must not hold the Yes button on a slow network.
+  void import('./pushNotificationService')
+    .then(({ logoutOneSignalUser }) => {
+      logoutOneSignalUser();
+    })
+    .catch(() => undefined);
 }

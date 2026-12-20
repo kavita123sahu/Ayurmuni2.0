@@ -16,10 +16,11 @@ import { resolveImageUri } from '../utils/imageUtils';
 import { resolveCartItemImage } from '../common/DataInterface';
 import { isPrescriptionRequired } from '../utils/prescriptionUtils';
 import {
+    resolveCartItemDiscountPercent,
     resolveCartItemMrp,
     resolveCartItemSellingPrice,
 } from '../utils/cartPriceUtils';
-import { RupeeAmount } from '../utils/currencyUtils';
+import { formatDiscountOff, RupeeAmount } from '../utils/currencyUtils';
 import {
     getCartInventoryQty,
     LOW_STOCK_THRESHOLD,
@@ -48,9 +49,12 @@ const MyProductCard = ({
     const unitSelling = resolveCartItemSellingPrice(item) || Number(item.price) || 0;
     const unitMrp = resolveCartItemMrp(item);
     const sellingLineTotal = Math.round(unitSelling * displayQty);
-    const mrpLineTotal = Math.round(unitMrp * displayQty);
     const showMrp =
         unitMrp > 0 && unitSelling > 0 && unitMrp > unitSelling;
+    const discountLabel = formatDiscountOff(
+        resolveCartItemDiscountPercent(item),
+        'off',
+    );
 
     const imageUri =
         resolveImageUri(item?.image) || resolveCartItemImage(item);
@@ -179,17 +183,26 @@ const MyProductCard = ({
 
                     <View style={styles.priceRow}>
                         <RupeeAmount
-                            value={Math.round(sellingLineTotal)}
+                            value={Math.round(unitSelling)}
                             style={styles.sellingPrice}
                         />
                         {showMrp ? (
                             <RupeeAmount
-                                value={mrpLineTotal}
+                                value={Math.round(unitMrp)}
                                 style={styles.mrpStrike}
-                                prefix="MRP "
                             />
                         ) : null}
+                        {discountLabel ? (
+                            <Text style={styles.discountBadge}>{discountLabel}</Text>
+                        ) : null}
                     </View>
+                    {displayQty > 1 ? (
+                        <RupeeAmount
+                            value={sellingLineTotal}
+                            style={styles.lineTotal}
+                            prefix=""
+                        />
+                    ) : null}
 
                     {isPrescribed ? (
                         <View style={styles.rxMetaBlock}>
@@ -394,20 +407,40 @@ const styles = StyleSheet.create({
     },
     priceRow: {
         flexDirection: 'row',
-        alignItems: 'baseline',
+        alignItems: 'center',
         flexWrap: 'wrap',
         gap: 6,
+        minHeight: 20,
     },
     sellingPrice: {
         fontSize: 15,
+        lineHeight: 20,
+        height: 20,
         color: '#0D614E',
         fontFamily: Fonts.PoppinsSemiBold,
+        includeFontPadding: false,
+        textAlignVertical: 'center',
     },
     mrpStrike: {
         fontSize: 12,
+        lineHeight: 16,
+        height: 16,
         color: '#94A3B8',
         textDecorationLine: 'line-through',
         fontFamily: Fonts.PoppinsMedium,
+        includeFontPadding: false,
+        textAlignVertical: 'center',
+    },
+    discountBadge: {
+        fontSize: 10,
+        lineHeight: 14,
+        color: '#C2410C',
+        fontFamily: Fonts.PoppinsSemiBold,
+        backgroundColor: '#FFF7ED',
+        overflow: 'hidden',
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 6,
     },
     lineTotal: {
         fontSize: 12,

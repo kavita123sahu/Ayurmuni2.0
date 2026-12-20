@@ -1984,6 +1984,13 @@ export const useDietPlans = (options: Options = {}) => {
             setPlans(prev => prev.map(p => patchRepeatActive(p)));
             setPlanDetail((prev: any) => patchRepeatActive(prev) ?? prev);
           }
+        } else if (action === 'pause') {
+          // Keep the paused screen on screen. A blocking detail reload
+          // swaps it for a skeleton and looks like the app froze.
+          void loadList();
+          if (selectedPlanId) {
+            void loadDetail(selectedPlanId, { background: true });
+          }
         } else {
           await loadList();
           if (selectedPlanId) {

@@ -50,8 +50,8 @@ export const FILTER_CHIP_PADDING_V = 8;
 export const CARD_PADDING = 14;
 export const CARD_RADIUS = 16;
 
-/** Profile row: paddingTop 8 + avatar ring 42 */
-export const HOME_HEADER_CONTENT_HEIGHT = 50;
+/** Profile row: paddingTop 8 + avatar ring 42 + paddingBottom 6 */
+export const HOME_HEADER_CONTENT_HEIGHT = 56;
 export const HOME_SEARCH_BAR_HEIGHT = 44;
 /** Gap below status bar when search sticks on scroll */
 export const HOME_STICKY_TOP_GAP = 8;
@@ -59,10 +59,20 @@ export const HOME_STICKY_TOP_GAP = 8;
 export const HOME_HEADER_SEARCH_GAP = 8;
 /** Equal gap under header row / above categories */
 export const HOME_CATEGORY_GAP = 8;
-/** Service row: 48 tile + 2 gap + 14 label */
-export const HOME_CATEGORY_ROW_HEIGHT = 64;
-/** Breathing room under service category before banner */
-export const HOME_HEADER_BOTTOM_GAP = 14;
+/** Label line box. Poppins 11 needs 16 so descenders stay inside the row. */
+export const HOME_CATEGORY_LABEL_LINE_HEIGHT = 16;
+/** Two wrapped label lines under each service tile. */
+export const HOME_CATEGORY_LABEL_HEIGHT = HOME_CATEGORY_LABEL_LINE_HEIGHT * 2;
+/** Space under the label so the sticky row is not clipped while scrolling. */
+export const HOME_CATEGORY_LABEL_BOTTOM_GAP = 8;
+/**
+ * Service row floor: 48 tile + 2 gap + one label line + bottom pad.
+ * Wrapped labels grow the row; they are not clipped.
+ */
+export const HOME_CATEGORY_ROW_HEIGHT =
+  48 + 2 + HOME_CATEGORY_LABEL_LINE_HEIGHT + HOME_CATEGORY_LABEL_BOTTOM_GAP;
+/** Space under the service row before the home banner. */
+export const HOME_HEADER_BOTTOM_GAP = 0;
 
 const homeStickyChromeHeight =
   HOME_STICKY_TOP_GAP +

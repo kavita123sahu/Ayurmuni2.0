@@ -15,6 +15,7 @@ import {
   StyleSheet,
   Dimensions,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -42,7 +43,7 @@ import Detailimages from '../../components/Detailimages';
 import { useBanners } from '../../hooks/useBanners';
 import OrangeLabHomeSection from '../../components/home/OrangeLabHomeSection';
 import PackagePlansSection from '../../components/packages/PackagePlansSection';
-import { SCREEN_PADDING_H, getScreenBottomPadding, HORIZONTAL_SCROLL_CONTENT } from '../../constants/layout';
+import { getScreenBottomPadding, HORIZONTAL_SCROLL_CONTENT } from '../../constants/layout';
 import { RecentConsultHistory } from '../../services/ConsultServce';
 import { useDebounce } from '../../hooks/useDebaunce';
 import { matchesSearch } from '../../utils/searchUtils';
@@ -74,10 +75,7 @@ import { isDietitian } from '../../utils/doctorUtils';
 import DiseaseSelectionModal from '../../components/DiseaseSelectionModal';
 import { useHealthProfilePrompt } from '../../hooks/useHealthProfilePrompt';
 
-const SCREEN_PAD = getScreenPaddingH();
 const GRID_GAP = 10;
-const CARD_W =
-  (Dimensions.get('window').width - SCREEN_PAD * 2 - GRID_GAP) / 2;
 const PRODUCT_PAGE = 6;
 
 type NavigationProp =
@@ -87,6 +85,9 @@ type NavigationProp =
 
 const ConsultHome = () => {
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  const screenPad = getScreenPaddingH(windowWidth);
+  const cardW = (windowWidth - screenPad * 2 - GRID_GAP) / 2;
   const listBottomPad = getScreenBottomPadding(insets);
   const { categories: dashboardCategories } = useHomeData();
   const consultCategoryId = useMemo(
@@ -210,7 +211,7 @@ const ConsultHome = () => {
           <ProductCard
             item={item}
             variant="grid"
-            gridWidth={CARD_W}
+            gridWidth={cardW}
             cartQty={cartQty}
             isAdding={addingVariantId === variantId}
             onPress={() =>
@@ -227,6 +228,7 @@ const ConsultHome = () => {
     [
       variantQuantities,
       addingVariantId,
+      cardW,
       navigation,
       handleCartUpdate,
       handleWishlist,
@@ -343,7 +345,7 @@ const ConsultHome = () => {
 
   return (
     <SafeAreaView
-      style={styles.container}>
+      style={[styles.container, { paddingHorizontal: screenPad }]}>
 
       <StatusBar
         barStyle={SCREEN_THEME.statusBarStyle}
@@ -397,7 +399,7 @@ const ConsultHome = () => {
               <View
                 style={{
                   marginBottom: 8,
-                  marginHorizontal: Platform.OS === 'ios' ? 0 : -SCREEN_PAD,
+                  marginHorizontal: Platform.OS === 'ios' ? 0 : -screenPad,
                   alignSelf: 'stretch',
                   overflow: 'hidden',
                 }}
@@ -451,7 +453,7 @@ const ConsultHome = () => {
               <TopDoctorsCardSkeleton count={6} />
               <SectionHeader title="Suggested Products" />
               <ProductGridSkeleton
-                cardWidth={CARD_W}
+                cardWidth={cardW}
                 gap={GRID_GAP}
                 count={4}
               />
@@ -516,7 +518,7 @@ const ConsultHome = () => {
                   />
                   {productsLoading && productList.length === 0 ? (
                     <ProductGridSkeleton
-                      cardWidth={CARD_W}
+                      cardWidth={cardW}
                       gap={GRID_GAP}
                       count={4}
                     />
@@ -533,7 +535,7 @@ const ConsultHome = () => {
                       ListFooterComponent={
                         productsLoadingMore ? (
                           <ProductGridSkeleton
-                            cardWidth={CARD_W}
+                            cardWidth={cardW}
                             gap={GRID_GAP}
                             count={2}
                           />
@@ -574,7 +576,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: SCREEN_THEME.screenBackground,
-    paddingHorizontal: getScreenPaddingH(),
+    paddingHorizontal: 0,
   },
 
   content: {
@@ -583,12 +585,14 @@ const styles = StyleSheet.create({
 
   productColumn: {
     justifyContent: 'space-between',
-    marginBottom: 4,
+    gap: GRID_GAP,
   },
   productCardWrap: {
     flex: 1,
     flexShrink: 1,
     minWidth: 0,
+    maxWidth: '48%',
+    marginBottom: GRID_GAP,
   },
   emptyProducts: {
     textAlign: 'center',

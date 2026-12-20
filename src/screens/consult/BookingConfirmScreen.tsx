@@ -29,7 +29,10 @@ import {
 import { formatAppointmentId } from '../../utils/formatDisplayId';
 import { formatRupee } from '../../utils/currencyUtils';
 import { Utils } from '../../common/Utils';
-import { formatDoctorSpecialization } from '../../utils/doctorUtils';
+import {
+  formatDoctorSpecialization,
+  resolveDoctorSpecializationLabels,
+} from '../../utils/doctorUtils';
 import { showSuccessToast } from '../../config/Key';
 
 const { height } = Dimensions.get('window');
@@ -215,15 +218,31 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
       ? formatAppointmentTimeLabel(endTimeRaw)
       : '';
 
+    const specializationLabels = [
+      ...resolveDoctorSpecializationLabels(SlotsDetail?.doctor),
+      ...resolveDoctorSpecializationLabels(info),
+    ].filter((label, index, all) => {
+      const key = label.toLowerCase();
+      return all.findIndex(item => item.toLowerCase() === key) === index;
+    });
     const specialization =
+      specializationLabels.slice(0, 2).join(' · ') ||
       formatDoctorSpecialization(SlotsDetail?.doctor) ||
-      formatDoctorSpecialization(SlotsDetail) ||
       formatDoctorSpecialization(info) ||
       pickFirst(
         info?.specialization,
         info?.speciality,
+        SlotsDetail?.doctor_specialization,
         SlotsDetail?.specialization,
       );
+    const qualification = pickFirst(
+      SlotsDetail?.doctor?.qualification,
+      SlotsDetail?.doctor?.designation,
+      info?.qualification,
+      info?.designation,
+      SlotsDetail?.qualification,
+      SlotsDetail?.designation,
+    );
 
     const status = pickFirst(
       SlotsDetail?.appointment_status,
@@ -245,6 +264,7 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
         SlotsDetail?.doctor?.doctor_image,
       ),
       specialization,
+      qualification,
       dateRaw,
       weekday,
       dateLabel,
@@ -474,16 +494,13 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
               <Text style={styles.doctorName} numberOfLines={2}>
                 {booking.doctorName}
               </Text>
+
               {!!booking.specialization && (
-                <Text style={styles.speciality} numberOfLines={1}>
+                <Text style={styles.speciality} >
                   {booking.specialization}
                 </Text>
               )}
-              {!!booking.hospitalName && (
-                <Text style={styles.hospitalText} numberOfLines={1}>
-                  {booking.hospitalName}
-                </Text>
-              )}
+
             </View>
           </View>
 

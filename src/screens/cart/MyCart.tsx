@@ -45,6 +45,7 @@ import {
     isPrescriptionRequired,
 } from '../../utils/prescriptionUtils';
 import {
+    computeCartMrpSavings,
     resolveCartItemSellingPrice,
 } from '../../utils/cartPriceUtils';
 import { formatRupee, RupeeAmount } from '../../utils/currencyUtils';
@@ -103,14 +104,14 @@ const rxStatusTone = (item: any) => {
 const cartLineVariantId = (item: any) =>
     String(
         item?.variant_id ||
-            item?.variant?.variant_id ||
-            item?.variant?.id ||
-            item?.product_variant_id ||
-            item?.product?.variant_id ||
-            item?.product?.default_variant_id ||
-            item?.medicine_id ||
-            item?.product_id ||
-            '',
+        item?.variant?.variant_id ||
+        item?.variant?.id ||
+        item?.product_variant_id ||
+        item?.product?.variant_id ||
+        item?.product?.default_variant_id ||
+        item?.medicine_id ||
+        item?.product_id ||
+        '',
     ).trim();
 
 const markCartProductStock = (product: any, sourceItem: any) => {
@@ -123,8 +124,8 @@ const markCartProductStock = (product: any, sourceItem: any) => {
     const outOfStock = covered
         ? false
         : isCartLineOutOfStock(sourceItem) ||
-          isCartLineOutOfStock(product) ||
-          (stock != null && stock <= 0);
+        isCartLineOutOfStock(product) ||
+        (stock != null && stock <= 0);
     return {
         ...product,
         _isOutOfStock: outOfStock,
@@ -552,9 +553,9 @@ const MyCart = ({ navigation, route }: any) => {
                         );
                         showSuccessToast(
                             result?.message ||
-                                (newQty <= 0
-                                    ? 'Item removed'
-                                    : 'Cart quantity updated'),
+                            (newQty <= 0
+                                ? 'Item removed'
+                                : 'Cart quantity updated'),
                             'success',
                         );
                     } catch (error: any) {
@@ -562,9 +563,9 @@ const MyCart = ({ navigation, route }: any) => {
                             typeof error === 'string'
                                 ? error
                                 : error?.message ||
-                                      (newQty <= 0
-                                          ? 'Unable to remove item'
-                                          : 'Unable to update quantity'),
+                                (newQty <= 0
+                                    ? 'Unable to remove item'
+                                    : 'Unable to update quantity'),
                             'error',
                         );
                         await dispatch(
@@ -793,16 +794,20 @@ const MyCart = ({ navigation, route }: any) => {
     // item total / grand total follow live qty changes immediately.
     const liveFeeQuote = useMemo((): FeeQuoteConfig | null => {
         if (!feeConfig) return null;
+        const summaryGst = feeConfig.summaryProductGst;
         return {
             ...feeConfig,
             baseAmount: subtotal,
             itemsAfterDiscount: null,
             couponDiscount: null,
             summaryTotalPayable: null,
-            summaryPlatformFee: null,
-            summaryDeliveryAmount: null,
-            summaryProductGst: null,
-            summaryFreeDelivery: null,
+            // Keep API GST / platform / delivery. Do not invent GST from a
+            // config percent — website payable follows the fee-quote summary.
+            gstPresent: summaryGst != null ? summaryGst > 0 : false,
+            gst:
+                summaryGst != null && summaryGst > 0
+                    ? { flat: summaryGst, percent: 0 }
+                    : { flat: 0, percent: 0 },
             items: [],
         };
     }, [feeConfig, subtotal]);
@@ -816,6 +821,12 @@ const MyCart = ({ navigation, route }: any) => {
         [liveFeeQuote, subtotal],
     );
     const total = feeBreakdown.total;
+    const mrpSavings = useMemo(
+        () => Math.round(computeCartMrpSavings(selectedProducts as any[])),
+        [selectedProducts],
+    );
+    const cartMoneyDecimals = (value: number) =>
+        Number.isInteger(value) ? 0 : 2;
 
     const cartSection = sections.find(item => item.type === 'cart');
     const prescribedSection = sections.find(item => item.type === 'prescribed');
@@ -840,7 +851,7 @@ const MyCart = ({ navigation, route }: any) => {
         () => [
             {
                 key: 'cart',
-                label: cartCount > 0 ? `Cart (${cartCount})` : 'Cart',
+                label: cartCount > 0 ? `My cart (${cartCount})` : 'My cart',
             },
             {
                 key: 'prescribed',
@@ -1009,6 +1020,9 @@ const MyCart = ({ navigation, route }: any) => {
         : Math.max(insets.bottom, 12);
 
     const sectionIds = visibleSectionItems.map(item => String(item.id));
+    const sectionSelectedCount = sectionIds.filter(id =>
+        selectedItems.includes(id),
+    ).length;
     const isSectionSelected =
         sectionIds.length > 0 &&
         sectionIds.every(id => selectedItems.includes(id));
@@ -1025,7 +1039,7 @@ const MyCart = ({ navigation, route }: any) => {
             />
 
             <AppHeader
-                title="My Cart"
+                title="My cart"
                 onLeftPress={() => navigation.goBack()}
                 onRefreshPress={onRefresh}
             />
@@ -1154,37 +1168,37 @@ const MyCart = ({ navigation, route }: any) => {
                                                         activeOpacity={0.85}
                                                         onPress={() => openRxProduct(item)}
                                                     >
-                                                    {thumb ? (
-                                                        <Image
-                                                            source={{ uri: thumb }}
-                                                            style={styles.oosThumb}
-                                                        />
-                                                    ) : (
-                                                        <View
-                                                            style={[
-                                                                styles.oosThumb,
-                                                                styles.oosThumbFallback,
-                                                            ]}
-                                                        >
-                                                            <TablerIcon
-                                                                name="package"
-                                                                size={18}
-                                                                color="#CBD5E1"
+                                                        {thumb ? (
+                                                            <Image
+                                                                source={{ uri: thumb }}
+                                                                style={styles.oosThumb}
                                                             />
+                                                        ) : (
+                                                            <View
+                                                                style={[
+                                                                    styles.oosThumb,
+                                                                    styles.oosThumbFallback,
+                                                                ]}
+                                                            >
+                                                                <TablerIcon
+                                                                    name="package"
+                                                                    size={18}
+                                                                    color="#CBD5E1"
+                                                                />
+                                                            </View>
+                                                        )}
+                                                        <View style={styles.oosItemCopy}>
+                                                            <Text
+                                                                style={styles.oosItemName}
+                                                                numberOfLines={2}
+                                                            >
+                                                                {item.name}
+                                                                {meta ? `, ${meta}` : ''}
+                                                            </Text>
+                                                            <Text style={styles.oosItemHint}>
+                                                                Out of stock
+                                                            </Text>
                                                         </View>
-                                                    )}
-                                                    <View style={styles.oosItemCopy}>
-                                                        <Text
-                                                            style={styles.oosItemName}
-                                                            numberOfLines={2}
-                                                        >
-                                                            {item.name}
-                                                            {meta ? `, ${meta}` : ''}
-                                                        </Text>
-                                                        <Text style={styles.oosItemHint}>
-                                                            Out of stock
-                                                        </Text>
-                                                    </View>
                                                     </TouchableOpacity>
                                                     {item?.source !== 'prescribed' ? (
                                                         <TouchableOpacity
@@ -1322,27 +1336,38 @@ const MyCart = ({ navigation, route }: any) => {
                                     <>
                                         <View style={styles.selectAllRow}>
                                             <Text style={styles.selectAllText}>
-                                                {visibleSectionItems.length} items ·{' '}
-                                                {totalItems} selected
+                                                {visibleSectionItems.length}{' '}
+                                                {visibleSectionItems.length === 1
+                                                    ? 'item'
+                                                    : 'items'}
+                                                {' · '}
+                                                {sectionSelectedCount} selected
                                             </Text>
                                             <TouchableOpacity
                                                 onPress={() =>
                                                     currentSection &&
                                                     toggleSectionSelection(currentSection)
                                                 }
-                                                style={[
-                                                    styles.checkbox,
-                                                    isSectionSelected &&
-                                                    styles.checkboxActive,
-                                                ]}
+                                                style={styles.selectAllAction}
                                             >
-                                                {isSectionSelected ? (
-                                                    <TablerIcon
-                                                        name="check"
-                                                        size={14}
-                                                        color="#FFF"
-                                                    />
-                                                ) : null}
+                                                <View
+                                                    style={[
+                                                        styles.checkbox,
+                                                        isSectionSelected &&
+                                                        styles.checkboxActive,
+                                                    ]}
+                                                >
+                                                    {isSectionSelected ? (
+                                                        <TablerIcon
+                                                            name="check"
+                                                            size={14}
+                                                            color="#FFF"
+                                                        />
+                                                    ) : null}
+                                                </View>
+                                                <Text style={styles.selectAllLabel}>
+                                                    Select all
+                                                </Text>
                                             </TouchableOpacity>
                                         </View>
 
@@ -1409,6 +1434,10 @@ const MyCart = ({ navigation, route }: any) => {
                                         <Text style={styles.orderTitle}>
                                             Order summary
                                         </Text>
+                                        <Text style={styles.orderCount}>
+                                            {totalItems}{' '}
+                                            {totalItems === 1 ? 'item' : 'items'}
+                                        </Text>
                                         <TouchableOpacity
                                             onPress={() => setShowDetails(!showDetails)}
                                             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -1424,24 +1453,22 @@ const MyCart = ({ navigation, route }: any) => {
                                     <BillRow
                                         label="Item total"
                                         value={formatRupee(feeBreakdown.baseAmount || subtotal, {
-                                            decimals: 2,
+                                            decimals: cartMoneyDecimals(
+                                                feeBreakdown.baseAmount || subtotal,
+                                            ),
                                         })}
                                     />
 
                                     <BillRow
-                                        label={
-                                            feeBreakdown.freeDeliveryMinimum > 0
-                                                ? `Delivery · free above ${formatRupee(
-                                                    feeBreakdown.freeDeliveryMinimum,
-                                                )}`
-                                                : 'Delivery'
-                                        }
+                                        label="Delivery"
                                         value={
                                             feeBreakdown.freeDelivery ||
-                                            feeBreakdown.shipping <= 0
-                                                ? 'FREE'
+                                                feeBreakdown.shipping <= 0
+                                                ? 'Free'
                                                 : formatRupee(feeBreakdown.shipping, {
-                                                    decimals: 2,
+                                                    decimals: cartMoneyDecimals(
+                                                        feeBreakdown.shipping,
+                                                    ),
                                                 })
                                         }
                                         success={
@@ -1455,49 +1482,62 @@ const MyCart = ({ navigation, route }: any) => {
                                         </Text>
                                     ) : null}
 
+                                    {feeConfig ? (
+                                        <BillRow
+                                            label={feeRateLabel(
+                                                'Platform fee',
+                                                feeBreakdown.platformRate,
+                                            )}
+                                            value={formatRupee(feeBreakdown.platformFee, {
+                                                decimals: cartMoneyDecimals(
+                                                    feeBreakdown.platformFee,
+                                                ),
+                                            })}
+                                        />
+                                    ) : null}
+
                                     {showDetails && feeConfig ? (
-                                            <>
-                                                {feeBreakdown.platformFee > 0 ? (
-                                                    <BillRow
-                                                        label={feeRateLabel(
-                                                            'Platform fee',
-                                                            feeBreakdown.platformRate,
-                                                        )}
-                                                        value={formatRupee(feeBreakdown.platformFee, {
-                                                            decimals: 2,
-                                                        })}
-                                                    />
-                                                ) : null}
-                                                {feeBreakdown.discount > 0 ? (
-                                                    <BillRow
-                                                        label="Discount"
-                                                        value={`− ${formatRupee(feeBreakdown.discount, {
-                                                            decimals: 2,
-                                                        })}`}
-                                                        success
-                                                    />
-                                                ) : null}
-                                                {feeBreakdown.discount > 0 ||
-                                                    feeBreakdown.itemsAfterDiscount !==
-                                                    feeBreakdown.baseAmount ? (
-                                                    <BillRow
-                                                        label="Subtotal"
-                                                        value={formatRupee(
-                                                            feeBreakdown.itemsAfterDiscount,
-                                                            {
-                                                                decimals: 2,
-                                                            },
-                                                        )}
-                                                    />
-                                                ) : null}
-                                            </>
+                                        <>
+                                            {feeBreakdown.gstPresent &&
+                                            feeBreakdown.gst > 0 ? (
+                                                <BillRow
+                                                    label={feeRateLabel(
+                                                        'GST',
+                                                        feeBreakdown.gstRate,
+                                                    )}
+                                                    value={formatRupee(feeBreakdown.gst, {
+                                                        decimals: cartMoneyDecimals(
+                                                            feeBreakdown.gst,
+                                                        ),
+                                                    })}
+                                                />
+                                            ) : null}
+                                            {feeBreakdown.discount > 0 ? (
+                                                <BillRow
+                                                    label="Discount"
+                                                    value={`− ${formatRupee(feeBreakdown.discount, {
+                                                        decimals: cartMoneyDecimals(
+                                                            feeBreakdown.discount,
+                                                        ),
+                                                    })}`}
+                                                    success
+                                                />
+                                            ) : null}
+                                        </>
                                     ) : null}
 
                                     <BillRow
-                                        label="Total"
-                                        value={formatRupee(total, { decimals: feeConfig ? 2 : 0 })}
+                                        label="To pay"
+                                        value={formatRupee(total, {
+                                            decimals: cartMoneyDecimals(total),
+                                        })}
                                         isTotal
                                     />
+                                    {mrpSavings > 0 ? (
+                                        <Text style={styles.mrpSaveNote}>
+                                            You save {formatRupee(mrpSavings)} on MRP
+                                        </Text>
+                                    ) : null}
                                 </View>
                             </ScrollView>
 
@@ -1510,12 +1550,12 @@ const MyCart = ({ navigation, route }: any) => {
                                 <View style={styles.footerPriceBox}>
                                     <RupeeAmount
                                         value={total}
-                                        decimals={feeConfig ? 2 : 0}
+                                        decimals={cartMoneyDecimals(total)}
                                         style={styles.footerTotal}
                                     />
                                     <Text style={styles.footerHint}>
-                                        {selectedUnits}{' '}
-                                        {selectedUnits === 1 ? 'item' : 'items'}
+                                        {totalItems}{' '}
+                                        {totalItems === 1 ? 'item' : 'items'}
                                         {outOfStockCount > 0
                                             ? ` · ${outOfStockCount} out of stock`
                                             : ''}
@@ -1541,7 +1581,9 @@ const MyCart = ({ navigation, route }: any) => {
                                         end={{ x: 1, y: 1 }}
                                         style={styles.checkoutBtn}
                                     >
-                                        <Text style={styles.checkoutText}>Checkout</Text>
+                                        <Text style={styles.checkoutText}>
+                                            Checkout ({totalItems})
+                                        </Text>
                                         <TablerIcon
                                             name="chevron-right"
                                             size={18}

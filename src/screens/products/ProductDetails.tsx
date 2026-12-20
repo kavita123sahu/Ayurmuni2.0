@@ -20,6 +20,10 @@ import { useAppSelector } from '../../store/hooks';
 import { selectIsAddingVariant } from '../../store/slices/cartSlice';
 import { requireAuth } from '../../services/guestAuth';
 import { showSuccessToast } from '../../config/Key';
+import {
+    hasStockNotifyRequest,
+    saveStockNotifyRequest,
+} from '../../utils/stockNotify';
 import { Colors } from '../../common/Colors';
 import { handleShareAction } from '../../hooks/DownloadFuction';
 import { getProductShareMessage } from '../../utils/shareMessage';
@@ -65,6 +69,84 @@ const GALLERY_H = Math.round(Math.min(SCREEN.width * 0.7, 248));
 const SectionHeader = ({ title }: { title: string }) => (
     <Text style={styles.sectionHeader}>{title}</Text>
 );
+
+const ProductDetailAccordionRow = ({
+    icon,
+    title,
+    preview,
+    body,
+    open,
+    isLast,
+    onToggle,
+}: {
+    icon: string;
+    title: string;
+    preview?: string;
+    body: string;
+    open: boolean;
+    isLast: boolean;
+    onToggle: () => void;
+}) => {
+    const previewText = String(preview || body || '').trim();
+    const [overflows, setOverflows] = useState(false);
+    const canToggle = overflows;
+
+    return (
+        <View
+            style={[
+                styles.accordionItem,
+                isLast && styles.accordionItemLast,
+            ]}
+        >
+            <TouchableOpacity
+                activeOpacity={canToggle ? 0.8 : 1}
+                style={styles.accordionHeader}
+                disabled={!canToggle}
+                onPress={canToggle ? onToggle : undefined}
+            >
+                <View style={styles.detailIconWrap}>
+                    <TablerIcon
+                        name={icon as any}
+                        size={15}
+                        color={Colors.primaryColor}
+                    />
+                </View>
+                <View style={styles.accordionCopy}>
+                    <Text style={styles.detailLinkTitle}>{title}</Text>
+                    {(!open || !canToggle) && !!previewText ? (
+                        <View style={styles.accordionPreviewWrap}>
+                            <Text
+                                style={[styles.detailLinkPreview, styles.accordionMeasure]}
+                                onTextLayout={event => {
+                                    const next = (event.nativeEvent.lines?.length || 0) > 1;
+                                    setOverflows(prev => (prev === next ? prev : next));
+                                }}
+                            >
+                                {previewText}
+                            </Text>
+                            <Text
+                                style={styles.detailLinkPreview}
+                                numberOfLines={canToggle && !open ? 1 : undefined}
+                            >
+                                {previewText}
+                            </Text>
+                        </View>
+                    ) : null}
+                </View>
+                {canToggle ? (
+                    <TablerIcon
+                        name={open ? 'chevron-up' : 'chevron-down'}
+                        size={16}
+                        color="#94A3B8"
+                    />
+                ) : null}
+            </TouchableOpacity>
+            {open && canToggle ? (
+                <Text style={styles.accordionBody}>{body}</Text>
+            ) : null}
+        </View>
+    );
+};
 
 /** Cart quantity stepper. With `minQuantity` 0, minus at qty 1 becomes "remove". */
 const CompactQtyStepper = ({
@@ -243,6 +325,8 @@ const ProductDetails = (props: any) => {
     const insets = useSafeAreaInsets();
     const [descExpanded, setDescExpanded] = useState(false);
     const [expandedDetail, setExpandedDetail] = useState<DetailSheetKey>(null);
+    const [notifyRequested, setNotifyRequested] = useState(false);
+    const [notifyBusy, setNotifyBusy] = useState(false);
     const [isWishlisted, setIsWishlisted] = useState(false);
     const [wishlistBusy, setWishlistBusy] = useState(false);
 
@@ -464,6 +548,45 @@ const ProductDetails = (props: any) => {
     const stockDisplay = getProductStockDisplay(activeVariant);
     const isOutOfStock = isProductOutOfStock(activeVariant);
     const isLowStock = isProductLowStock(activeVariant);
+    const notifyVariantId = String(
+        activeVariant?.id ?? activeVariant?.variant_id ?? varientID ?? '',
+    ).trim();
+
+    useEffect(() => {
+        let active = true;
+        if (!notifyVariantId) {
+            setNotifyRequested(false);
+            return;
+        }
+        hasStockNotifyRequest(notifyVariantId).then(requested => {
+            if (active) setNotifyRequested(requested);
+        });
+        return () => {
+            active = false;
+        };
+    }, [notifyVariantId]);
+
+    const handleNotifyMe = useCallback(async () => {
+        if (notifyBusy) return;
+        if (!(await requireAuth('Please login to get a restock notification'))) return;
+        if (!notifyVariantId) {
+            showSuccessToast('Product unavailable', 'error');
+            return;
+        }
+        setNotifyBusy(true);
+        try {
+            await saveStockNotifyRequest(notifyVariantId);
+            setNotifyRequested(true);
+            showSuccessToast(
+                'We will notify you when this product is back in stock',
+                'success',
+            );
+        } catch {
+            showSuccessToast('Unable to save notify request', 'error');
+        } finally {
+            setNotifyBusy(false);
+        }
+    }, [notifyBusy, notifyVariantId]);
     const rxRequired = isPrescriptionRequired({
         ...ProductData,
         ...activeVariant,
@@ -1135,51 +1258,18 @@ const ProductDetails = (props: any) => {
                                     const open = expandedDetail === link.key;
                                     const body = getDetailBody(link.key);
                                     return (
-                                        <View
-                                            key={link.key}
-                                            style={[
-                                                styles.accordionItem,
-                                                index === accordionLinks.length - 1 &&
-                                                styles.accordionItemLast,
-                                            ]}
-                                        >
-                                            <TouchableOpacity
-                                                activeOpacity={0.8}
-                                                style={styles.accordionHeader}
-                                                onPress={() =>
-                                                    setExpandedDetail(open ? null : link.key)
-                                                }
-                                            >
-                                                <View style={styles.detailIconWrap}>
-                                                    <TablerIcon
-                                                        name={DETAIL_SHEET_META[link.key].icon as any}
-                                                        size={15}
-                                                        color={Colors.primaryColor}
-                                                    />
-                                                </View>
-                                                <View style={{ flex: 1 }}>
-                                                    <Text style={styles.detailLinkTitle}>
-                                                        {link.label}
-                                                    </Text>
-                                                    {!open && !!link.preview ? (
-                                                        <Text
-                                                            style={styles.detailLinkPreview}
-                                                            numberOfLines={1}
-                                                        >
-                                                            {link.preview}
-                                                        </Text>
-                                                    ) : null}
-                                                </View>
-                                                <TablerIcon
-                                                    name={open ? 'chevron-up' : 'chevron-down'}
-                                                    size={16}
-                                                    color="#94A3B8"
-                                                />
-                                            </TouchableOpacity>
-                                            {open ? (
-                                                <Text style={styles.accordionBody}>{body}</Text>
-                                            ) : null}
-                                        </View>
+                                        <ProductDetailAccordionRow
+                                            key={`${link.key}:${String(link.preview || '')}`}
+                                            icon={DETAIL_SHEET_META[link.key].icon}
+                                            title={link.label}
+                                            preview={link.preview}
+                                            body={body}
+                                            open={open}
+                                            isLast={index === accordionLinks.length - 1}
+                                            onToggle={() =>
+                                                setExpandedDetail(open ? null : link.key)
+                                            }
+                                        />
                                     );
                                 })}
                             </View>
@@ -1274,6 +1364,32 @@ const ProductDetails = (props: any) => {
                             )}
                         </TouchableOpacity>
                     )}
+                    {!inCart && isOutOfStock ? (
+                        <TouchableOpacity
+                            onPress={handleNotifyMe}
+                            activeOpacity={0.85}
+                            disabled={notifyBusy || notifyRequested}
+                            style={styles.primaryBtnWrap}
+                        >
+                            <LinearGradient
+                                colors={['#0D614E', '#14937A']}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                                style={styles.primaryBtn}
+                            >
+                                {notifyBusy ? (
+                                    <ActivityIndicator size="small" color="#FFFFFF" />
+                                ) : (
+                                    <View style={styles.ctaInner}>
+                                        <TablerIcon name="bell" size={15} color="#FFFFFF" />
+                                        <Text style={styles.primaryBtnText}>
+                                            {notifyRequested ? 'Notification on' : 'Notify Me'}
+                                        </Text>
+                                    </View>
+                                )}
+                            </LinearGradient>
+                        </TouchableOpacity>
+                    ) : (
                     <TouchableOpacity
                         onPress={() => handleAddToCart(true)}
                         activeOpacity={0.85}
@@ -1299,6 +1415,7 @@ const ProductDetails = (props: any) => {
                             )}
                         </LinearGradient>
                     </TouchableOpacity>
+                    )}
                 </View>
             </View>
         </SafeAreaView>
@@ -1479,6 +1596,20 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: 10,
         gap: 8,
+    },
+    accordionCopy: {
+        flex: 1,
+        minWidth: 0,
+    },
+    accordionPreviewWrap: {
+        position: 'relative',
+    },
+    accordionMeasure: {
+        position: 'absolute',
+        opacity: 0,
+        left: 0,
+        right: 0,
+        zIndex: -1,
     },
     accordionBody: {
         paddingLeft: 36,

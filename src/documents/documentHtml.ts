@@ -1,6 +1,7 @@
 // Print-optimised HTML renderer for the app's structured PDF layout
 // (utils/documentPdfLayout.ts: bordered From/Bill To/Ship To, meta, line-item table, sections,
 // signature, footer). Output is opened in a hidden iframe and printed ("Save as PDF").
+import { INVOICE_LOGO_PNG_BASE64 } from './invoiceLogo';
 
 export const escapeHtml = (value) =>
   String(value ?? '')
@@ -74,6 +75,7 @@ html, body { margin: 0; padding: 0; background: #fff; color: #000; }
 body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; line-height: 1.35; }
 .doc { width: 100%; }
 .doc-brand { margin: 0 0 8px; text-align: center; }
+.doc-brand__logo { display: block; width: 38px; height: 38px; margin: 0 auto 4px; }
 .doc-brand__name { margin: 0; font-size: 14pt; font-weight: 700; letter-spacing: 0.14em; }
 .doc-heading { margin: 0 0 8px; font-size: 12pt; font-weight: 700; letter-spacing: 0.08em; }
 .doc-brand .doc-heading { margin: 2px 0 0; font-size: 11pt; }
@@ -107,7 +109,10 @@ body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; line-height: 1
 .doc-tax__title { margin: 10px 0 0; font-size: 10pt; font-weight: 700; }
 .doc-tax { margin-top: 0; }
 .doc-grand { margin: 8px 0 0; text-align: right; font-size: 10pt; font-weight: 700; }
-.doc-due { margin: 2px 0 0; text-align: right; font-size: 9pt; font-weight: 700; }
+.doc-grand-table { margin-top: 8px; }
+.doc-grand-table td { font-weight: 700; font-size: 10pt; }
+.doc-grand-table td.num { width: 19%; }
+.doc-due { margin: 4px 0 0; text-align: right; font-size: 9pt; font-weight: 700; }
 `;
 
 /** @param {import('./documentData').StructuredDocumentInput} input */
@@ -160,7 +165,7 @@ export const renderDocumentHtml = (input, title = 'Document') => {
   const brand = String(input.brand || (invoice ? 'AyurMuni' : '')).trim();
   const heading = String(input.documentHeading || (invoice ? 'INVOICE' : '')).trim();
   const masthead = invoice
-    ? `<header class="doc-brand">${brand ? `<p class="doc-brand__name">${escapeHtml(brand)}</p>` : ''}${
+    ? `<header class="doc-brand"><img class="doc-brand__logo" src="data:image/png;base64,${INVOICE_LOGO_PNG_BASE64}" alt="${escapeHtml(brand || 'AyurMuni')}" />${
         heading ? `<h1 class="doc-heading">${escapeHtml(heading)}</h1>` : ''
       }</header>`
     : heading
@@ -220,7 +225,7 @@ ${
 }
 ${
   invoice && input.grandTotal != null && input.grandTotal !== ''
-    ? `<p class="doc-grand">Grand Total: ${cell(input.grandTotal)}</p>`
+    ? `<table class="doc-table doc-grand-table"><tbody><tr><td>Grand Total</td><td class="num">${cell(input.grandTotal)}</td></tr></tbody></table>`
     : ''
 }
 ${

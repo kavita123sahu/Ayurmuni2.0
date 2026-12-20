@@ -39,8 +39,10 @@ import {
   getFollowUpInfo,
   getMedicineItems,
   mergeMedicineItems,
+  getMedicineMrp,
   getMedicineQuantity,
   getMedicineScheduleChips,
+  getMedicineUnitPrice,
   getPastIllnessText,
   getPaymentAmount,
   getRecommendedDietPlans,
@@ -52,7 +54,11 @@ import {
 import { formatPrescriptionId } from '../../utils/formatDisplayId';
 import { getDoctorLocationLine } from '../../utils/doctorSlipUtils';
 import { showSuccessToast } from '../../config/Key';
-import { RupeeAmount } from '../../utils/currencyUtils';
+import { formatDiscountOff, RupeeAmount } from '../../utils/currencyUtils';
+import {
+  getMedicineDiscountPercent,
+  getMedicineGstPercent,
+} from '../../utils/prescriptionPricing';
 import { getPaymentBreakdown } from '../../utils/paymentHistoryUtils';
 import PaymentBreakdownCard from '../../components/PaymentBreakdownCard';
 import { bumpGlobalRefresh } from '../../utils/forceRefresh';
@@ -371,6 +377,10 @@ const PrescriptionDetail = (props: any) => {
   const appointment = normalized.appointment || payload?.appointment || null;
 
   const medicines = getMedicineItems(prescription);
+  const medicineTotal = medicines.reduce((sum, medicine) => {
+    const unit = getMedicineUnitPrice(medicine);
+    return unit != null ? sum + unit * getMedicineQuantity(medicine) : sum;
+  }, 0);
   const dietPlans = getRecommendedDietPlans(payload);
   const doItems = getDoList(prescription);
   const dontItems = getDontList(prescription);
@@ -488,6 +498,35 @@ const PrescriptionDetail = (props: any) => {
     },
     [props.navigation],
   );
+
+  const openRxHelp = () => {
+    const appointmentId = String(
+      lookupId ||
+        appointment?.appointment_id ||
+        appointment?.consultation_id ||
+        payload?.appointment_id ||
+        payload?.consultation_id ||
+        '',
+    ).trim();
+    if (appointmentId) {
+      props.navigation.navigate('ChatScreen', {
+        doctorName: doctor?.doctor_name || doctor?.full_name || doctor?.name,
+        doctorAvatar: doctor?.doctor_image || doctor?.profile_image,
+        patientName: patient?.patient_name || patient?.name,
+        patientAvatar: patient?.patient_image || patient?.profile_image,
+        appointmentId,
+        role: 'patient',
+        appointmentDate: appointment?.appointment_date,
+        chatContext: {
+          call_status: appointment?.call_status,
+          appointment_status: appointment?.appointment_status || appointment?.status,
+          appointment_date: appointment?.appointment_date,
+        },
+      });
+      return;
+    }
+    props.navigation.navigate('HelpCenterScreen');
+  };
 
   const openViewAll = () => {
     if (!doctorId) {
@@ -915,6 +954,19 @@ const PrescriptionDetail = (props: any) => {
                     chip => chip.key !== 'qty',
                   );
                   const quantity = getMedicineQuantity(medicine);
+                  const unitPrice = getMedicineUnitPrice(medicine);
+                  const unitMrp = getMedicineMrp(medicine);
+                  const lineTotal =
+                    unitPrice != null ? unitPrice * quantity : null;
+                  const lineMrp =
+                    unitMrp != null ? unitMrp * quantity : null;
+                  const discountPercent = getMedicineDiscountPercent(
+                    medicine,
+                    unitMrp,
+                    unitPrice,
+                  );
+                  const gstPercent = getMedicineGstPercent(medicine);
+                  const discountLabel = formatDiscountOff(discountPercent, 'off');
                   const subtitle =
                     medicine?.product_name ||
                     medicine?.brand_name ||
@@ -985,6 +1037,33 @@ const PrescriptionDetail = (props: any) => {
                             </Text>
                           </View>
                         )}
+
+                        {lineTotal != null ? (
+                          <View style={styles.medPriceRow}>
+                            <RupeeAmount
+                              value={lineTotal}
+                              decimals={2}
+                              style={styles.medPrice}
+                              iconColor={C.primary}
+                            />
+                            {lineMrp != null && lineMrp > lineTotal ? (
+                              <RupeeAmount
+                                value={lineMrp}
+                                decimals={2}
+                                prefix="MRP "
+                                style={styles.medMrp}
+                              />
+                            ) : null}
+                            {!!discountLabel ? (
+                              <Text style={styles.medDiscount}>{discountLabel}</Text>
+                            ) : null}
+                            {gstPercent > 0 ? (
+                              <Text style={styles.medGst}>
+                                GST {gstPercent}%
+                              </Text>
+                            ) : null}
+                          </View>
+                        ) : null}
                       </View>
                       <TablerIcon
                         name="chevron-right"
@@ -996,6 +1075,17 @@ const PrescriptionDetail = (props: any) => {
                   );
                 })
               )}
+              {medicineTotal > 0 ? (
+                <View style={styles.medTotalRow}>
+                  <Text style={styles.medTotalLabel}>Medicine total</Text>
+                  <RupeeAmount
+                    value={medicineTotal}
+                    decimals={2}
+                    style={styles.medTotalValue}
+                    iconColor={C.primary}
+                  />
+                </View>
+              ) : null}
             </View>
 
             {/* Diet plans */}
@@ -1107,7 +1197,11 @@ const PrescriptionDetail = (props: any) => {
             </View>
 
             {/* Help / contact */}
-            <View style={styles.helpCard}>
+            <TouchableOpacity
+              style={styles.helpCard}
+              activeOpacity={0.85}
+              onPress={openRxHelp}
+            >
               <View style={styles.helpIcon}>
                 <TablerIcon name="phone" size={16} color={C.primary} />
               </View>
@@ -1128,7 +1222,7 @@ const PrescriptionDetail = (props: any) => {
                   </TouchableOpacity>
                 )}
               </View>
-            </View>
+            </TouchableOpacity>
           </ScrollView>
 
           <View style={[styles.stickyBar, { paddingBottom: stickyPad }]}>
@@ -1663,6 +1757,53 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: C.muted,
     fontFamily: Fonts.PoppinsMedium,
+  },
+  medPriceRow: {
+    marginTop: 8,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  medPrice: {
+    fontSize: 14,
+    color: C.primary,
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  medMrp: {
+    fontSize: 12,
+    color: C.soft,
+    fontFamily: Fonts.PoppinsRegular,
+    textDecorationLine: 'line-through',
+  },
+  medDiscount: {
+    fontSize: 11,
+    color: C.ok,
+    fontFamily: Fonts.PoppinsMedium,
+  },
+  medGst: {
+    fontSize: 11,
+    color: C.muted,
+    fontFamily: Fonts.PoppinsMedium,
+  },
+  medTotalRow: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: C.line,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  medTotalLabel: {
+    fontSize: 13,
+    color: C.text,
+    fontFamily: Fonts.PoppinsMedium,
+  },
+  medTotalValue: {
+    fontSize: 15,
+    color: C.primary,
+    fontFamily: Fonts.PoppinsSemiBold,
   },
 
   dietRow: {

@@ -62,9 +62,13 @@ const JoinCallBanner = ({ joinable, navigation }: Props) => {
   ].includes(callStatus);
   // Hide the moment wall-clock reaches end_time (e.g. 3:48)
   const slotExpired = endMs != null && now >= endMs;
-  // Live only when the doctor has actually started the call
-  const isLive = initialLive || callStatus === 'in_progress';
+  const doctorJoin = (item as { doctor_join?: unknown }).doctor_join;
+  const doctorIsInCall =
+    doctorJoin != null && doctorJoin !== '' && doctorJoin !== false && doctorJoin !== 'false';
+  // Live only while the doctor is actually in the call. A started slot is not enough.
+  const isLive = callStatus === 'in_progress' && doctorIsInCall;
   const afterStart = msUntilStart <= 0;
+  void initialLive;
 
   const progress = useMemo(() => {
     if (startMs == null) return isLive ? 100 : 0;
@@ -95,7 +99,7 @@ const JoinCallBanner = ({ joinable, navigation }: Props) => {
   }, [pulse]);
 
   const handleJoin = useCallback(() => {
-    if (isLive) {
+    if (isLive || afterStart) {
       navigateToStackScreen(
         navigation,
         'PatientVideoCallScreen',
@@ -112,7 +116,7 @@ const JoinCallBanner = ({ joinable, navigation }: Props) => {
       'AppointmentDetails',
       buildAppointmentDetailsParams(item.rawData ?? item),
     );
-  }, [navigation, item, doctorName, isLive]);
+  }, [navigation, item, doctorName, isLive, afterStart]);
 
   const pulseScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 2.4] });
   const pulseOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.7, 0] });
@@ -122,9 +126,12 @@ const JoinCallBanner = ({ joinable, navigation }: Props) => {
     return null;
   }
 
-  // Pre-start: "Call starts in X min". After start time (or doctor live): "Live".
-  const rightLabel =
-    isLive || afterStart ? 'Live' : formatStartsInLabel(msUntilStart);
+  // Live only while the doctor is in the call. The card stays for the slot.
+  const rightLabel = isLive
+    ? 'Live'
+    : afterStart
+      ? 'In progress'
+      : formatStartsInLabel(msUntilStart);
 
   return (
     <Pressable
@@ -161,7 +168,7 @@ const JoinCallBanner = ({ joinable, navigation }: Props) => {
         <View style={styles.footerRow}>
           <View style={styles.ctaPill}>
             <TablerIcon name="video" size={13} color={Colors.primaryColor} />
-            <Text style={styles.ctaText}>{isLive ? 'Join now' : 'View details'}</Text>
+            <Text style={styles.ctaText}>{isLive || afterStart ? 'Join now' : 'View details'}</Text>
           </View>
           {scheduleLabel ? (
             <Text style={styles.timeText} numberOfLines={1}>

@@ -147,3 +147,25 @@ export const computeCartItemsSubtotal = (items: any[]): number =>
     const qty = Number(item?.quantity) || 0;
     return sum + unit * qty;
   }, 0);
+
+/** Discount % from MRP vs selling price, matching the website badge. */
+export const resolveCartItemDiscountPercent = (item: any): number => {
+  const mrp = resolveCartItemMrp(item);
+  const selling = resolveCartItemSellingPrice(item);
+  if (mrp <= 0 || selling <= 0 || mrp <= selling) {
+    return 0;
+  }
+  return Math.round(((mrp - selling) / mrp) * 100);
+};
+
+/** MRP savings for the selected cart lines. */
+export const computeCartMrpSavings = (items: any[]): number =>
+  (items ?? []).reduce((sum, item) => {
+    const mrp = resolveCartItemMrp(item);
+    const selling = resolveCartItemSellingPrice(item);
+    const qty = Number(item?.quantity) || 0;
+    if (mrp <= selling || qty <= 0) {
+      return sum;
+    }
+    return sum + (mrp - selling) * qty;
+  }, 0);

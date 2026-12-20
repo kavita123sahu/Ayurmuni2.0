@@ -46,7 +46,10 @@ import { Fonts } from '../../common/Fonts';
 import { requireAuth } from '../../services/guestAuth';
 import { Images } from '../../common/Images';
 import { safeGoBack } from '../../navigation/navigationUtils';
-import { navigateToProductDetails } from '../../navigation/productNavigation';
+import {
+  navigateToProductDetails,
+  navigateToSearchScreen,
+} from '../../navigation/productNavigation';
 import {
   useCategoryProducts,
   type CategoryProductFilter,
@@ -979,6 +982,10 @@ const CategoryProductsScreen = (props: any) => {
     }
   }, []);
 
+  const handleSearchPress = useCallback(() => {
+    navigateToSearchScreen(props.navigation);
+  }, [props.navigation]);
+
   const renderProductItem = useCallback(
     ({ item }: { item: any }) => {
       const variantId = String(item?.variant_id);
@@ -1104,6 +1111,7 @@ const CategoryProductsScreen = (props: any) => {
               // ? 'Brand products'
               : subtitle
           }
+          onSearchPress={handleSearchPress}
           onRefreshPress={handleRefresh}
           refreshing={listRefreshing}
           showCart

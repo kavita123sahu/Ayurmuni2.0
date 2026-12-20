@@ -396,16 +396,31 @@ const Checkout: React.FC = (props: any) => {
         };
     }, [fetchOrderFees]);
 
+    const checkoutFeeQuote = useMemo((): FeeQuoteConfig | null => {
+        if (!feeConfig) return null;
+        const summaryGst = feeConfig.summaryProductGst;
+        return {
+            ...feeConfig,
+            // Match cart/website: charge GST only when the fee-quote summary
+            // sends a product GST amount. Do not invent it from a config %.
+            gstPresent: summaryGst != null ? summaryGst > 0 : false,
+            gst:
+                summaryGst != null && summaryGst > 0
+                    ? { flat: summaryGst, percent: 0 }
+                    : { flat: 0, percent: 0 },
+        };
+    }, [feeConfig]);
+
     const feeBreakdown = useMemo(
         () =>
             calculateOrderFees({
-                quote: feeConfig,
+                quote: checkoutFeeQuote,
                 fallbackSubtotal: subtotal,
                 localDiscount: couponDiscount,
                 includeCod: selectedMethod === 'cod',
                 couponCode: appliedCoupon?.code,
             }),
-        [feeConfig, subtotal, couponDiscount, selectedMethod, appliedCoupon?.code],
+        [checkoutFeeQuote, subtotal, couponDiscount, selectedMethod, appliedCoupon?.code],
     );
 
     const shippingFee = feeBreakdown.shipping;

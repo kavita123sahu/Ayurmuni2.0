@@ -283,6 +283,16 @@ export const styles = StyleSheet.create({
         color: '#64748B',
         fontFamily: Fonts.PoppinsMedium,
     },
+    selectAllAction: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    selectAllLabel: {
+        fontSize: 12,
+        color: '#0F172A',
+        fontFamily: Fonts.PoppinsMedium,
+    },
 
     checkbox: {
         width: 22,
@@ -562,6 +572,19 @@ export const styles = StyleSheet.create({
         fontSize: 13,
         color: '#0F172A',
         fontFamily: Fonts.PoppinsSemiBold,
+        flex: 1,
+    },
+    orderCount: {
+        fontSize: 12,
+        color: '#64748B',
+        fontFamily: Fonts.PoppinsMedium,
+        marginRight: 10,
+    },
+    mrpSaveNote: {
+        marginTop: 8,
+        fontSize: 12,
+        color: '#047857',
+        fontFamily: Fonts.PoppinsMedium,
     },
     viewDetails: {
         fontSize: 12,
