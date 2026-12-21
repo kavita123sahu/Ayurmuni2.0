@@ -31,6 +31,8 @@ const GRID_GAP = 10;
 const IMAGE_HEIGHT_GRID = 136;
 const IMAGE_HEIGHT_HORIZONTAL = 124;
 const TITLE_H = 18;
+const TITLE_LINES = 2;
+const TITLE_BLOCK_H = TITLE_H * TITLE_LINES;
 const SUBTITLE_H = 14;
 const SUBTITLE_STACK_H = SUBTITLE_H * 2 + 2;
 const PRICE_H = 20;
@@ -40,7 +42,7 @@ const INFO_PAD_BOTTOM = 9;
 /** Every line has its own fixed slot, so long prices / MRP never wrap out of the card. */
 const INFO_HEIGHT =
   INFO_PAD_TOP +
-  TITLE_H +
+  TITLE_BLOCK_H +
   4 +
   SUBTITLE_STACK_H +
   4 +
@@ -75,7 +77,7 @@ type Props = {
   actionsLocked?: boolean;
   /** Required for proper grid fit — parent should pass measured column width */
   gridWidth?: number;
-  /** Wrap the full product name onto extra lines and upshift details below. */
+  /** Kept so existing callers stay valid. Titles always use up to 2 lines. */
   wrapTitle?: boolean;
   onPress: () => void;
   onAdd: () => void;
@@ -92,7 +94,6 @@ const ProductCard: React.FC<Props> = ({
   showWishlist = true,
   actionsLocked = false,
   gridWidth,
-  wrapTitle = true,
   onPress,
   onAdd,
   onIncrement,
@@ -139,9 +140,8 @@ const ProductCard: React.FC<Props> = ({
         ? 'Hurry! Only 1 item left in stock.'
         : `Only ${maxQuantity} items left.`
       : '';
-  // Drop the reserved low-stock line when the product is not low, so price moves up.
-  const stockReserve = lowStockNote ? 0 : SUBTITLE_H + 2;
-  const infoHeight = INFO_HEIGHT - stockReserve;
+  // Card height stays fixed. Short titles and missing stock notes only pull the lines below upward.
+  const infoHeight = INFO_HEIGHT;
   const cardHeight =
     (isGrid ? IMAGE_HEIGHT_GRID : IMAGE_HEIGHT_HORIZONTAL) + infoHeight;
 
@@ -180,9 +180,7 @@ const ProductCard: React.FC<Props> = ({
         isGrid ? styles.cardGrid : styles.cardHorizontal,
         isGrid
           ? { width: '100%', alignSelf: 'stretch' }
-          : wrapTitle
-            ? { width: cardWidth, minHeight: cardHeight }
-            : { width: cardWidth, height: cardHeight },
+          : { width: cardWidth, height: cardHeight },
         pressed && styles.cardPressed,
       ]}
     >
@@ -247,14 +245,12 @@ const ProductCard: React.FC<Props> = ({
       </View>
 
       <View
-        style={[
-          wrapTitle ? styles.infoZoneWrap : styles.infoZone,
-          wrapTitle ? { minHeight: infoHeight } : { height: infoHeight },
-        ]}
+        style={[styles.infoZone, { height: infoHeight }]}
       >
         <Text
-          {...(wrapTitle ? {} : { numberOfLines: 2 })}
-          style={wrapTitle ? styles.titleWrap : styles.title}
+          numberOfLines={TITLE_LINES}
+          ellipsizeMode="clip"
+          style={styles.title}
           allowFontScaling={false}
         >
           {item.product_name || item.name || 'Product'}
@@ -418,15 +414,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   title: {
-    height: TITLE_H,
-    fontSize: TYPO.sm,
-    lineHeight: TITLE_H,
-    color: '#1E293B',
-    fontFamily: Fonts.PoppinsSemiBold,
-    includeFontPadding: false,
-  },
-  titleWrap: {
-    width: '100%',
+    maxHeight: TITLE_BLOCK_H,
     fontSize: TYPO.sm,
     lineHeight: TITLE_H,
     color: '#1E293B',
