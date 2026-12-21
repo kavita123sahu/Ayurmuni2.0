@@ -4,7 +4,7 @@ import { Pressable } from 'react-native-gesture-handler';
 import { Fonts } from '../common/Fonts';
 import { Colors } from '../common/Colors';
 import { Ionicons } from '../common/Vector';
-import { DOCTOR_GRID, DOCTOR_GRID_CARD_HEIGHT } from '../constants/doctorGridLayout';
+import { DOCTOR_GRID } from '../constants/doctorGridLayout';
 import { RupeeAmount } from '../utils/currencyUtils';
 import DoctorAvatar from './DoctorAvatar';
 import DietitianBadge from './DietitianBadge';
@@ -31,8 +31,6 @@ type Props = {
   isDietitian?: boolean;
   /** Full photo in the slot (same on Home, Consult, All Doctors, Favourites). */
   imageResizeMode?: 'cover' | 'contain';
-  /** Home doctor card: wrap specialization onto 2 lines (no single-line …). */
-  wrapSpeciality?: boolean;
 };
 
 const LIST_PHOTO_W = 108;
@@ -62,7 +60,6 @@ const DoctorListCard = ({
   variant = 'list',
   isDietitian = false,
   imageResizeMode = 'contain',
-  wrapSpeciality = false,
 }: Props) => {
   const isGrid = variant === 'grid';
   const reviewText =
@@ -118,28 +115,14 @@ const DoctorListCard = ({
 
   const renderSpecialityRow = (compact: boolean) => {
     const label = String(speciality || '').trim();
-    const allowTwoLines = wrapSpeciality && compact;
     if (!label) {
-      return compact ? (
-        <View
-          style={[
-            styles.gridSpecialityRow,
-            allowTwoLines && styles.gridSpecialityRowWrap,
-          ]}
-        />
-      ) : null;
+      return null;
     }
     return (
-      <View
-        style={[
-          styles.specialityRow,
-          compact && styles.gridSpecialityRow,
-          allowTwoLines && styles.gridSpecialityRowWrap,
-        ]}
-      >
+      <View style={[styles.specialityRow, compact && styles.gridSpecialityRow]}>
         <Text
           style={compact ? styles.gridSpeciality : styles.listSpeciality}
-          numberOfLines={allowTwoLines ? 2 : compact ? 1 : 2}
+          numberOfLines={2}
         >
           {label}
         </Text>
@@ -237,6 +220,7 @@ const DoctorListCard = ({
 
           {renderStatsFeeRow(true)}
 
+          <View style={styles.gridCtaSpacer} />
           <Pressable style={styles.gridCta} onPress={handleConsult}>
             <Text style={styles.gridCtaText}>Consult Now</Text>
           </Pressable>
@@ -308,13 +292,6 @@ const styles = StyleSheet.create({
   },
   gridSpecialityRow: {
     marginTop: DOCTOR_GRID.nameToSpecialty,
-    height: DOCTOR_GRID.specialtyHeight,
-    justifyContent: 'center',
-  },
-  gridSpecialityRowWrap: {
-    height: DOCTOR_GRID.specialtyHeight * 2,
-    minHeight: DOCTOR_GRID.specialtyHeight * 2,
-    maxHeight: DOCTOR_GRID.specialtyHeight * 2,
     justifyContent: 'flex-start',
   },
   dietitianOverlay: {
@@ -414,14 +391,9 @@ const styles = StyleSheet.create({
   gridCard: {
     width: '100%',
     flex: 1,
-    minHeight: DOCTOR_GRID_CARD_HEIGHT,
     alignSelf: 'stretch',
     backgroundColor: '#FFFFFF',
     borderRadius: DOCTOR_GRID.cardRadius,
-    borderTopLeftRadius: DOCTOR_GRID.cardRadius,
-    borderTopRightRadius: DOCTOR_GRID.cardRadius,
-    borderBottomLeftRadius: DOCTOR_GRID.cardRadius,
-    borderBottomRightRadius: DOCTOR_GRID.cardRadius,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: '#E2E8E0',
@@ -449,7 +421,6 @@ const styles = StyleSheet.create({
   },
   gridName: {
     width: '100%',
-    height: DOCTOR_GRID.nameHeight,
     fontSize: 13,
     lineHeight: DOCTOR_GRID.nameLineHeight,
     color: '#0F172A',
@@ -473,7 +444,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     width: '100%',
     fontSize: 11,
-    lineHeight: 14,
+    lineHeight: DOCTOR_GRID.specialtyLineHeight,
     color: '#64748B',
     fontFamily: Fonts.PoppinsRegular,
     includeFontPadding: false,
@@ -504,9 +475,12 @@ const styles = StyleSheet.create({
   feePlaceholder: {
     width: 28,
   },
+  gridCtaSpacer: {
+    flex: 1,
+    minHeight: DOCTOR_GRID.statsToCta,
+  },
   gridCta: {
     height: DOCTOR_GRID.ctaHeight,
-    marginTop: DOCTOR_GRID.statsToCta,
     borderRadius: DOCTOR_GRID.ctaRadius,
     backgroundColor: Colors.primaryColor,
     alignItems: 'center',

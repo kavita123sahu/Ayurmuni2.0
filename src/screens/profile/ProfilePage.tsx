@@ -1,5 +1,5 @@
 
-import React, { memo, useCallback, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
     View,
     Text,
@@ -38,6 +38,12 @@ import LinearGradient from 'react-native-linear-gradient';
 import { goBackToHomeTab, openHomeStackScreen } from '../../navigation/navigationUtils';
 import { clearThrottle, shouldRunThrottled } from '../../utils/fetchThrottle';
 import { useLocation } from '../../context/LocationContext';
+import {
+    getInstalledAppVersion,
+    getProfileUpdateState,
+    openStoreUrl,
+    subscribeAppUpdate,
+} from '../../services/appVersionService';
 
 type MenuEntry = {
     id: number;
@@ -152,6 +158,9 @@ const ProfilePage = ({ navigation }: any) => {
 
     const [logoutVisible, setLogoutVisible] = useState(false);
     const [loggingOut, setLoggingOut] = useState(false);
+    const [appVersion, setAppVersion] = useState('');
+    const [showUpdateButton, setShowUpdateButton] = useState(false);
+    const [updateStoreUrl, setUpdateStoreUrl] = useState('');
     const [user, setUser] = useState<any>(null);
     /** null = resolving access; avoids flashing wrong UI */
     const [isGuest, setIsGuest] = useState<boolean | null>(null);
@@ -248,6 +257,34 @@ const ProfilePage = ({ navigation }: any) => {
     );
 
     const openLogout = useCallback(() => setLogoutVisible(true), []);
+
+    const refreshAppUpdateUi = useCallback(async () => {
+        const installed = await getInstalledAppVersion();
+        if (installed?.current_version) {
+            setAppVersion(installed.current_version);
+        }
+
+        const updateState = await getProfileUpdateState();
+        setShowUpdateButton(updateState.showUpdateButton);
+        setUpdateStoreUrl(String(updateState.pending?.store_url || ''));
+    }, []);
+
+    useEffect(() => {
+        refreshAppUpdateUi();
+        return subscribeAppUpdate(() => {
+            refreshAppUpdateUi();
+        });
+    }, [refreshAppUpdateUi]);
+
+    useFocusEffect(
+        useCallback(() => {
+            refreshAppUpdateUi();
+        }, [refreshAppUpdateUi]),
+    );
+
+    const handleProfileUpdate = useCallback(async () => {
+        await openStoreUrl(updateStoreUrl);
+    }, [updateStoreUrl]);
     const openingRef = useRef(false);
 
     const openScreen = useCallback(
@@ -636,7 +673,22 @@ const ProfilePage = ({ navigation }: any) => {
                         <Text style={styles.logoutText}>Logout</Text>
                     </Pressable>
 
-                    <Text style={styles.version}>APP VERSION 1.0</Text>
+                    {showUpdateButton && (
+                        <Pressable
+                            style={({ pressed }) => [
+                                styles.updateBtn,
+                                pressed && styles.updateBtnPressed,
+                            ]}
+                            onPress={handleProfileUpdate}
+                        >
+                            <TablerIcon name="download" size={18} color={Colors.primaryColor} />
+                            <Text style={styles.updateText}>Update App</Text>
+                        </Pressable>
+                    )}
+
+                    <Text style={styles.version}>
+                        {appVersion ? `APP VERSION ${appVersion}` : 'APP VERSION'}
+                    </Text>
                 </ScrollView>
             </ScreenShell>
 
@@ -1050,6 +1102,26 @@ const styles = StyleSheet.create({
     logoutText: {
         fontSize: 14,
         color: Colors.errorColor,
+        fontFamily: Fonts.PoppinsMedium,
+    },
+    updateBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        marginTop: 10,
+        paddingVertical: 12,
+        borderRadius: 12,
+        backgroundColor: '#F3FAF7',
+        borderWidth: 1,
+        borderColor: '#CDEADF',
+    },
+    updateBtnPressed: {
+        backgroundColor: '#E7F5F0',
+    },
+    updateText: {
+        fontSize: 14,
+        color: Colors.primaryColor,
         fontFamily: Fonts.PoppinsMedium,
     },
     version: {

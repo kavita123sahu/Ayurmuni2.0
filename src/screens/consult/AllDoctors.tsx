@@ -905,13 +905,14 @@ const styles = StyleSheet.create({
 
     columnWrap: {
         justifyContent: 'space-between',
+        alignItems: 'stretch',
         marginBottom: DOCTOR_GRID.gap,
     },
 
     cardWrap: {
         ...FLUID_HALF,
         flexShrink: 1,
-        overflow: 'hidden',
+        alignSelf: 'stretch',
     },
 
     modalOverlay: {

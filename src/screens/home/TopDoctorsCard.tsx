@@ -142,7 +142,6 @@ const TopDoctorsCard = ({
           <View key={String(item?.id ?? `top-doc-${index}`)} style={styles.cell}>
             <DoctorListCard
               variant="grid"
-              wrapSpeciality
               {...cardProps}
               onConsultPress={() => openDoctorProfile(item)}
             />

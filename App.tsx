@@ -72,6 +72,7 @@ import CartAddedToastBar from './src/components/CartAddedToastBar';
 import InAppNotificationWatcher from './src/components/InAppNotificationWatcher';
 
 import PrescriptionRequiredModalHost from './src/components/PrescriptionRequiredModalHost';
+import AppUpdateHost from './src/components/AppUpdateHost';
 
 import * as Sentry from '@sentry/react-native';
 import {
@@ -221,6 +222,8 @@ const App = () => {
                 <InAppNotificationWatcher />
 
                 <PrescriptionRequiredModalHost />
+
+                <AppUpdateHost />
 
                 <Toast
                   config={toastConfig}

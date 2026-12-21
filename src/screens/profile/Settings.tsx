@@ -29,6 +29,7 @@ import { useLocation } from '../../context/LocationContext';
 import CommonModal from '../../components/LogoutModal';
 import { Utils } from '../../common/Utils';
 import { SCREEN_PADDING_H } from '../../constants/layout';
+import { getInstalledAppVersion } from '../../services/appVersionService';
 
 const readNotificationEnabled = (customer: any): boolean => {
   const value =
@@ -62,10 +63,19 @@ const SettingsScreen = (props: any) => {
   const [deleteAccountLoading, setDeleteAccountLoading] = useState(false);
   const [deleteAccountDoneVisible, setDeleteAccountDoneVisible] = useState(false);
   const [deleteRetentionDays, setDeleteRetentionDays] = useState(30);
+  const [appVersion, setAppVersion] = useState('');
 
   useEffect(() => {
     setPushEnabled(readNotificationEnabled(customerData));
   }, [customerData]);
+
+  useEffect(() => {
+    getInstalledAppVersion().then(installed => {
+      if (installed?.current_version) {
+        setAppVersion(installed.current_version);
+      }
+    });
+  }, []);
 
   const settingsData = useMemo(
     () => [
@@ -166,20 +176,20 @@ const SettingsScreen = (props: any) => {
           },
           {
             title: 'About Ayurmuni',
-            subtitle: 'App version 1.0',
+            subtitle: appVersion ? `App version ${appVersion}` : 'App version',
             iconName: 'help',
             type: 'arrow',
             onPress: () => {
               Alert.alert(
                 'Ayurmuni',
-                'Version 1.0\nYour Ayurvedic wellness companion.',
+                `${appVersion ? `Version ${appVersion}` : 'Version'}\nYour Ayurvedic wellness companion.`,
               );
             },
           },
         ] as SettingItemData[],
       },
     ],
-    [pushEnabled, emailEnabled, biometricEnabled, dispatch],
+    [pushEnabled, emailEnabled, biometricEnabled, dispatch, appVersion],
   );
 
   const persistNotificationPreference = useCallback(

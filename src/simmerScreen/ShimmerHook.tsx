@@ -538,25 +538,26 @@ export const TopDoctorsCardSkeleton = ({ count = 4 }: { count?: number }) => {
                 paddingTop={DOCTOR_GRID.bodyPaddingTop}
               >
                 <SkeletonPlaceholder.Item
-                  flexDirection="row"
-                  justifyContent="space-between"
-                  alignItems="flex-start"
-                  height={DOCTOR_GRID.nameHeight}
-                >
-                  <SkeletonPlaceholder.Item
-                    width="58%"
-                    height={DOCTOR_GRID.nameLineHeight}
-                    borderRadius={4}
-                  />
-                  <SkeletonPlaceholder.Item
-                    width={42}
-                    height={DOCTOR_GRID.nameLineHeight}
-                    borderRadius={4}
-                  />
-                </SkeletonPlaceholder.Item>
+                  width="86%"
+                  height={DOCTOR_GRID.nameLineHeight}
+                  borderRadius={4}
+                />
                 <SkeletonPlaceholder.Item
-                  width="70%"
-                  height={DOCTOR_GRID.specialtyHeight}
+                  marginTop={2}
+                  width="58%"
+                  height={DOCTOR_GRID.nameLineHeight}
+                  borderRadius={4}
+                />
+                <SkeletonPlaceholder.Item
+                  marginTop={DOCTOR_GRID.nameToSpecialty}
+                  width="88%"
+                  height={DOCTOR_GRID.specialtyLineHeight}
+                  borderRadius={4}
+                />
+                <SkeletonPlaceholder.Item
+                  marginTop={2}
+                  width="62%"
+                  height={DOCTOR_GRID.specialtyLineHeight}
                   borderRadius={4}
                 />
                 <SkeletonPlaceholder.Item
