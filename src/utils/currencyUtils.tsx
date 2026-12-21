@@ -4,10 +4,8 @@ import {
   TextStyle,
   StyleProp,
   StyleSheet,
-  View,
 } from 'react-native';
 import { Fonts } from '../common/Fonts';
-import TablerIcon from '../components/TablerIcon';
 
 export const RUPEE_SYMBOL = '₹';
 
@@ -94,28 +92,11 @@ export const formatDiscountOff = (
   return pct > 0 ? `${pct}% ${style}` : '';
 };
 
-/** Match Tabler stroke weight to amount font weight. */
-const strokeForAmountStyle = (flat: TextStyle): number => {
-  const family = String(flat.fontFamily || Fonts.PoppinsMedium);
-  const weight = flat.fontWeight;
-
-  if (weight === '700' || weight === 'bold' || /SemiBold|Bold/i.test(family)) {
-    return 2.5;
-  }
-  if (weight === '600' || /Medium/i.test(family)) {
-    return 2.25;
-  }
-  if (weight === '300' || weight === '200' || weight === 'light') {
-    return 1.75;
-  }
-  return 2;
-};
-
 type RupeeAmountProps = {
   value?: string | number | null;
   style?: StyleProp<TextStyle>;
   symbolStyle?: StyleProp<TextStyle>;
-  /** Optional override; defaults to amount `fontSize` so icon matches text. */
+  /** Kept for call-site compatibility; the rupee now uses the amount font size. */
   iconSize?: number;
   iconColor?: string;
   /** When false, renders amount digits only. */
@@ -127,13 +108,13 @@ type RupeeAmountProps = {
 };
 
 /**
- * Tabler `currency-rupee` + amount — same size & weight as amount text.
+ * Poppins `₹` + amount in one text run so the symbol shares the digit baseline.
  */
 export const RupeeAmount = ({
   value,
   style,
   symbolStyle: _symbolStyle,
-  iconSize,
+  iconSize: _iconSize,
   iconColor,
   showIcon = true,
   fallback = '—',
@@ -141,49 +122,32 @@ export const RupeeAmount = ({
   prefix,
 }: RupeeAmountProps) => {
   const amount = formatAmountOnly(value, { decimals });
+  const flat = StyleSheet.flatten(style) || {};
+  const fontSize = Number(flat.fontSize ?? 14);
+  const lineHeight = Number(flat.lineHeight) || Math.round(fontSize * 1.25);
+  const colorStyle = iconColor ? { color: iconColor } : null;
+
   if (amount == null) {
     return (
-      <Text style={[styles.amount, style]} allowFontScaling={false}>
+      <Text
+        style={[styles.amount, style, colorStyle, { lineHeight }]}
+        allowFontScaling={false}
+      >
         {fallback}
       </Text>
     );
   }
 
-  const flat = StyleSheet.flatten(style) || {};
-  const fontSize = Number(flat.fontSize ?? 14);
-  const color =
-    iconColor ?? (flat.color as string | undefined) ?? '#111827';
-  // Same pixel size as amount; stroke matches amount font weight
-  const rupeeSize = Math.max(10, Math.round(iconSize ?? fontSize));
-  const rupeeStroke = strokeForAmountStyle(flat);
-
-  if (!showIcon) {
-    return (
-      <Text style={[styles.amount, style]} allowFontScaling={false}>
-        {prefix}
-        {amount}
-      </Text>
-    );
-  }
+  const label = `${prefix ?? ''}${showIcon ? RUPEE_SYMBOL : ''}${amount}`;
 
   return (
-    <View style={styles.row}>
-      {prefix ? (
-        <Text style={[styles.amount, style]} allowFontScaling={false}>
-          {prefix}
-        </Text>
-      ) : null}
-      <TablerIcon
-        name="currency-rupee"
-        size={rupeeSize}
-        color={color}
-        strokeWidth={rupeeStroke}
-        style={styles.icon}
-      />
-      <Text style={[styles.amount, style]} numberOfLines={1} allowFontScaling={false}>
-        {amount}
-      </Text>
-    </View>
+    <Text
+      style={[styles.amount, style, colorStyle, { lineHeight }]}
+      numberOfLines={1}
+      allowFontScaling={false}
+    >
+      {label}
+    </Text>
   );
 };
 
@@ -191,19 +155,11 @@ export const RupeeAmount = ({
 export const RupeeText = RupeeAmount;
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexShrink: 1,
-    minWidth: 0,
-  },
-  icon: {
-    marginRight: -3,
-  },
   amount: {
     flexShrink: 1,
     includeFontPadding: false,
     letterSpacing: 0,
     fontFamily: Fonts.PoppinsMedium,
+    textAlignVertical: 'center',
   },
 });

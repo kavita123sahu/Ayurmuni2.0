@@ -812,6 +812,13 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                 concern,
                 patient_name: patientName,
                 patient_phone: activePatient?.phone_number || activePatient?.phone,
+                doctor: doctorInfo,
+                qualification:
+                    doctorInfo?.qualification || doctorInfo?.designation || '',
+                doctor_specialization:
+                    doctorInfo?.doctor_specialization ||
+                    doctorInfo?.specializations ||
+                    doctorInfo?.specialization,
                 ...(SlotsDetail ?? {}),
                 appointment_id:
                     readAppointmentId(SlotsDetail) ||

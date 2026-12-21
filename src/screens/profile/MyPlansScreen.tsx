@@ -495,31 +495,39 @@ function MyPlanCard({
           </View>
         ) : null}
 
-        {documentAccess.showInvoice && onDownloadInvoice ? (
-          <TouchableOpacity
-            activeOpacity={0.88}
-            style={styles.buyAgainBtn}
-            disabled={invoiceBusy}
-            onPress={() => onDownloadInvoice(plan)}
-          >
-            {invoiceBusy ? (
-              <ActivityIndicator size="small" color={Colors.primaryColor} />
-            ) : (
-              <TablerIcon name="receipt" size={15} color={Colors.primaryColor} />
-            )}
-            <Text style={styles.buyAgainText}>Download invoice</Text>
-          </TouchableOpacity>
-        ) : null}
+        {documentAccess.showInvoice && onDownloadInvoice || (onBuyAgain && plan.package_id) ? (
+          <View style={styles.planActionRow}>
+            {documentAccess.showInvoice && onDownloadInvoice ? (
+              <TouchableOpacity
+                activeOpacity={0.88}
+                style={styles.planActionBtn}
+                disabled={invoiceBusy}
+                onPress={() => onDownloadInvoice(plan)}
+              >
+                {invoiceBusy ? (
+                  <ActivityIndicator size="small" color={Colors.primaryColor} />
+                ) : (
+                  <TablerIcon name="receipt" size={14} color={Colors.primaryColor} />
+                )}
+                <Text style={styles.planActionText} numberOfLines={1}>
+                  Download invoice
+                </Text>
+              </TouchableOpacity>
+            ) : null}
 
-        {onBuyAgain && plan.package_id ? (
-          <TouchableOpacity
-            activeOpacity={0.88}
-            style={styles.buyAgainBtn}
-            onPress={() => onBuyAgain(plan)}
-          >
-            <TablerIcon name="refresh" size={15} color={Colors.primaryColor} />
-            <Text style={styles.buyAgainText}>Buy again</Text>
-          </TouchableOpacity>
+            {onBuyAgain && plan.package_id ? (
+              <TouchableOpacity
+                activeOpacity={0.88}
+                style={styles.planActionBtn}
+                onPress={() => onBuyAgain(plan)}
+              >
+                <TablerIcon name="refresh" size={14} color={Colors.primaryColor} />
+                <Text style={styles.planActionText} numberOfLines={1}>
+                  Buy again
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
         ) : null}
 
         <Text style={styles.planId}>Plan ID · {plan.id.slice(0, 8).toUpperCase()}</Text>
@@ -1172,8 +1180,17 @@ const styles = StyleSheet.create({
     color: '#8A9591',
     marginTop: 2,
   },
-  buyAgainBtn: {
+  planActionRow: {
     marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 8,
+  },
+  planActionBtn: {
+    flexGrow: 1,
+    flexBasis: 0,
+    maxWidth: '48.5%',
+    minWidth: 0,
     height: 42,
     borderRadius: 12,
     borderWidth: 1.5,
@@ -1182,11 +1199,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
+    paddingHorizontal: 6,
   },
-  buyAgainText: {
+  planActionText: {
+    flexShrink: 1,
     fontFamily: Fonts.PoppinsSemiBold,
-    fontSize: 13,
+    fontSize: 12,
     color: Colors.primaryColor,
   },
   planId: {

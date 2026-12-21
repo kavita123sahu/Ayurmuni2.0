@@ -14,9 +14,9 @@ export const DOCTOR_GRID = {
   cardPaddingBottom: 10,
   bodyPaddingTop: 8,
   photoHeight: 128,
-  /** One line when the name fits; long names wrap and grow the card */
+  /** Two reserved name lines so short and long names keep the same card height */
   nameLineHeight: 18,
-  nameHeight: 18,
+  nameHeight: 36,
   nameToSpecialty: 3,
   /** Specialty under name */
   specialtyHeight: 15,

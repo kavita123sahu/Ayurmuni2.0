@@ -707,6 +707,11 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                     {qualification}
                                 </Text>
                             )}
+                            {specializations.length > 0 ? (
+                                <Text style={styles.qualification} numberOfLines={1}>
+                                    {specializations.slice(0, 2).join(' · ')}
+                                </Text>
+                            ) : null}
 
                             <View style={styles.heroChipRow}>
                                 <View style={styles.expChip}>

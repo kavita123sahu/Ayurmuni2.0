@@ -110,8 +110,9 @@ export const ScrollHideProvider: React.FC<{ children: React.ReactNode }> = ({
    * Height follows children; collapse still runs via header/search styles.
    */
   const headerShellAnimatedStyle = useAnimatedStyle(() => ({
-    // Keep background solid while profile row collapses
-    overflow: 'hidden' as const,
+    // Profile row clips itself while collapsing. The shell stays visible so
+    // HomeCategory labels are not cut at the bottom after scroll.
+    overflow: 'visible' as const,
   }));
 
   const tabBarAnimatedStyle = useAnimatedStyle(() => {

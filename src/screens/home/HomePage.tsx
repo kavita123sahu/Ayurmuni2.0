@@ -78,10 +78,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated from 'react-native-reanimated';
 import { useScrollHide } from '../../context/ScrollHideContext';
 import {
+  getHomeHeaderCollapsedHeight,
   getHomeHeaderTotalHeight,
   getScreenBottomPadding,
   HOME_CATEGORY_GAP,
-  HOME_HEADER_BOTTOM_GAP,
+  HOME_CATEGORY_ROW_HEIGHT,
   HOME_HEADER_SEARCH_GAP,
   HOME_SECTION_GAP,
   SCREEN,
@@ -264,16 +265,20 @@ const HomePage: React.FC = (props: any) => {
   const hasHomeCategories =
     loadingCategories || (Array.isArray(categories) && categories.length > 0);
   const headerTotalHeight = getHomeHeaderTotalHeight(insets, hasHomeCategories);
+  const collapsedHeaderHeight = getHomeHeaderCollapsedHeight(insets);
   const [iosHeaderHeight, setIosHeaderHeight] = useState(0);
-  // Prefer measured header height so list content sits flush under categories
-  // (no reserved empty band between service row and banner).
-  const listTopInset =
-    iosHeaderHeight > 0 ? iosHeaderHeight : headerTotalHeight;
+  // Never use a short header measure, or the banner rides up and clips
+  // HomeCategory labels while scrolling. Collapsed chrome is the floor.
+  const listTopInset = Math.max(
+    iosHeaderHeight > 0 ? iosHeaderHeight : headerTotalHeight,
+    hasHomeCategories ? collapsedHeaderHeight : 0,
+  );
   const suggestedDoctors = useMemo(
     () => sortDoctorsByAvailability(Array.isArray(SuggestDoctor) ? SuggestDoctor : []),
     [SuggestDoctor],
   );
-  const bottomPadding = getScreenBottomPadding(insets);
+  // Extra room so the last home section can scroll fully above the tab bar.
+  const bottomPadding = getScreenBottomPadding(insets) + 16;
 
   useEffect(() => {
     setHasHomeCategories?.(hasHomeCategories);
@@ -531,6 +536,7 @@ const HomePage: React.FC = (props: any) => {
           },
           headerShellAnimatedStyle,
         ]}
+        collapsable={false}
         onLayout={event => {
           const next = Math.round(event.nativeEvent.layout.height);
           if (next > 0 && next !== iosHeaderHeight) setIosHeaderHeight(next);
@@ -563,7 +569,14 @@ const HomePage: React.FC = (props: any) => {
           />
         </Animated.View>
 
-        <Animated.View style={[styles.categoryDock, categoryAnimatedStyle]}>
+        <Animated.View
+          collapsable={false}
+          style={[
+            styles.categoryDock,
+            categoryAnimatedStyle,
+            hasHomeCategories ? styles.categoryDockReady : null,
+          ]}
+        >
           {loadingCategories ? (
             <HomeCategorySkeleton compact />
           ) : categories?.length > 0 ? (
@@ -1049,7 +1062,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: 0,
     marginTop: 0,
-    marginBottom: 0,
+    // Sit Health Concerns directly under the banner. Banner size stays the same.
+    marginBottom: -HOME_SECTION_GAP,
   },
   homeSection: {
     width: '100%',
@@ -1138,15 +1152,20 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.headerBackground,
     // No bottom hairline — it showed as a dark strip above the banner
     borderBottomWidth: 0,
-    overflow: Platform.OS === 'ios' ? 'hidden' : 'visible',
+    overflow: 'visible',
     justifyContent: 'flex-start',
   },
   categoryDock: {
     width: '100%',
     alignSelf: 'stretch',
     marginTop: Platform.OS === 'ios' ? 0 : HOME_HEADER_SEARCH_GAP,
-    paddingBottom: HOME_HEADER_BOTTOM_GAP,
+    paddingBottom: 0,
     marginBottom: 0,
+    overflow: 'visible',
+  },
+  categoryDockReady: {
+    minHeight: HOME_CATEGORY_ROW_HEIGHT,
+    overflow: 'visible',
   },
   searchDock: {
     width: '100%',

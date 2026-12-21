@@ -106,6 +106,13 @@ export const parseTimeToSeconds = (value: any): number => {
 export const formatYogaDurationLabel = (value: unknown): string => {
   const raw = String(value ?? '').trim();
   if (!raw) return '';
+  const labeledMinutes = raw.match(
+    /^(\d+(?:\.\d+)?)\s*(minutes?|mins?|min)$/i,
+  );
+  if (labeledMinutes) {
+    const rounded = Math.round(Number(labeledMinutes[1]));
+    return rounded > 0 ? `${rounded} min` : '';
+  }
   if (/[a-z]/i.test(raw)) return raw;
   const minutes = Number(raw);
   if (!Number.isFinite(minutes) || minutes <= 0) return '';

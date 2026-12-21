@@ -80,7 +80,7 @@ const HelpCenterScreen = (props: any) => {
           style={styles.callBtn}
           activeOpacity={0.85}
           onPress={() =>
-            Linking.openURL('tel:+919667552698').catch(() => undefined)
+            Linking.openURL('tel:+917042376400').catch(() => undefined)
           }
         >
           <Ionicons name="call" size={16} color="#fff" />
@@ -92,7 +92,7 @@ const HelpCenterScreen = (props: any) => {
           activeOpacity={0.85}
           onPress={() =>
             Linking.openURL(
-              'mailto:support@ayurmuni.com?subject=Ayurmuni%20Help',
+              'mailto:info@ayurmuni.in?subject=Ayurmuni%20Help',
             ).catch(() => undefined)
           }
         >

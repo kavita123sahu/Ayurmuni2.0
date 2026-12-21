@@ -4,6 +4,7 @@ import { formatOrderId } from '../utils/formatDisplayId';
 import {
   buildPaymentRows,
   formatInvoiceDeliveryAddress as formatDeliveryAddress,
+  resolveOrderDeliveryAddress,
 } from './orderFees';
 import { readInvoiceCode } from './invoiceCode';
 import {
@@ -458,7 +459,7 @@ export const buildOrderInvoiceDocument = (order = {}) => {
   const computed = round2(rows.reduce((sum, row) => sum + (row.totalNum || 0), 0));
   const paid = grand != null && grand >= 0 ? round2(grand) : computed;
 
-  const delivery = order?.delivery_address || order?.shipping_address || order?.address || null;
+  const delivery = resolveOrderDeliveryAddress(order);
   const billing = order?.billing_address || delivery;
   const name = customerName(order);
   const phone = customerPhone(order, delivery || billing);
@@ -469,7 +470,18 @@ export const buildOrderInvoiceDocument = (order = {}) => {
     patient_email: email,
     billing_address: addressText(billing),
   });
-  const shipLines = [name, addressText(delivery), phone ? `Phone: ${phone}` : ''].filter(Boolean);
+  const shipName = firstUseful(personName(delivery), name);
+  const shipPhone = firstUseful(
+    delivery?.phone_number,
+    delivery?.phone,
+    delivery?.mobile,
+    phone,
+  );
+  const shipLines = [
+    shipName,
+    addressText(delivery),
+    shipPhone ? `Phone: ${shipPhone}` : '',
+  ].filter(Boolean);
 
   const orderNo = formatOrderId(order?.order_code ?? order?.order_number ?? order?.id);
   const orderDate = formatInvoiceDate(order?.created_at || order?.order_date) || '-';

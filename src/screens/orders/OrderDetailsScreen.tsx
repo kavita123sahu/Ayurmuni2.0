@@ -43,10 +43,16 @@ import { resolveProductImageUri } from '../../utils/imageUtils';
 import { extractReviewsList } from '../../utils/reviewUtils';
 import { consumePendingProductReview } from '../../utils/pendingProductReview';
 import { cancelOrder, extractOrderDetail, getOrderById, getOrders, normalizeOrdersList, pollOrderTracking } from '../../services/OrderService';
+import { getAddresses } from '../../services/ProfileServices';
 import { downloadPdfToDevice } from '../../utils/fileDownloadUtils';
 import { formatOrderId } from '../../utils/formatDisplayId';
 import { buildOrderInvoiceDocument } from '../../documents/orderInvoice';
 import { createDocumentPdfBytes } from '../../documents/createInvoicePdf';
+import {
+  formatInvoiceDeliveryAddress,
+  orderDeliveryAddressId,
+  resolveOrderDeliveryAddress,
+} from '../../documents/orderFees';
 import { resolveDocumentAccess } from '../../payment/documentAccess';
 import Toast from 'react-native-toast-message';
 import { formatRupee, RUPEE_SYMBOL } from '../../utils/currencyUtils';
@@ -327,7 +333,9 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
   );
 
   const trackingSteps = useMemo(() => buildOrderTrackingSteps(order), [order]);
-  const address = formatDeliveryAddress(order?.delivery_address);
+  const address = formatInvoiceDeliveryAddress(
+    resolveOrderDeliveryAddress(order) || order?.delivery_address,
+  ) || formatDeliveryAddress(order?.delivery_address);
 
   const paymentRows = useMemo(() => {
     const num = (...keys: string[]) => {
@@ -388,7 +396,7 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
         : null,
       gst > 0 ? { label: 'GST / Tax', value: formatCurrency(gst) } : null,
       {
-        label: 'Shipping',
+        label: 'Delivery',
         value: shipping > 0 ? formatCurrency(shipping) : 'Free',
       },
       cod > 0 ? { label: 'COD charges', value: formatCurrency(cod) } : null,
@@ -566,8 +574,36 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
     if (!order || invoiceLoading || !canInvoice) return;
     try {
       setInvoiceLoading(true);
+      let invoiceOrder = order;
+      const addressId = orderDeliveryAddressId(order);
+      if (addressId) {
+        try {
+          const addressRes: any = await getAddresses();
+          const list =
+            addressRes?.data?.results ||
+            addressRes?.data ||
+            addressRes?.results ||
+            [];
+          const match = (Array.isArray(list) ? list : []).find(
+            (item: any) => String(item?.id) === String(addressId),
+          );
+          if (match) {
+            invoiceOrder = {
+              ...order,
+              delivery_address: {
+                ...(typeof order?.delivery_address === 'object'
+                  ? order.delivery_address
+                  : {}),
+                ...match,
+              },
+            };
+          }
+        } catch {
+          // Keep the order snapshot when saved addresses cannot be loaded.
+        }
+      }
       const pdfBytes = await createDocumentPdfBytes(
-        buildOrderInvoiceDocument(order),
+        buildOrderInvoiceDocument(invoiceOrder),
       );
       const fileName = `Invoice_${formatOrderId(order?.order_code ?? order.id).replace(/[^a-zA-Z0-9._-]/g, '_')}.pdf`;
       await downloadPdfToDevice({
@@ -1303,7 +1339,7 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
                   style={[
                     styles.confirmCancelBtn,
                     (!finalReason || cancelLoading) &&
-                      styles.confirmCancelBtnDisabled,
+                    styles.confirmCancelBtnDisabled,
                   ]}
                   onPress={handleCancel}
                   disabled={!finalReason || cancelLoading}

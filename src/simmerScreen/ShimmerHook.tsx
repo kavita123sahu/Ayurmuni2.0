@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dimensions, ScrollView, View, StyleSheet } from 'react-native';
+import { Dimensions, Platform, ScrollView, View, StyleSheet } from 'react-native';
 import SkeletonPlaceholder from 'react-native-skeleton-placeholder';
 import { Colors } from '../common/Colors';
 import ProductCard, {
@@ -682,6 +682,8 @@ const compactSkeletonStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: COMPACT_ITEM_GAP,
+    paddingBottom: 8,
+    minHeight: 74,
   },
   item: {
     flex: 1,

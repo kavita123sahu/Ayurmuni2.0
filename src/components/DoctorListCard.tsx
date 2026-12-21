@@ -4,7 +4,7 @@ import { Pressable } from 'react-native-gesture-handler';
 import { Fonts } from '../common/Fonts';
 import { Colors } from '../common/Colors';
 import { Ionicons } from '../common/Vector';
-import { DOCTOR_GRID } from '../constants/doctorGridLayout';
+import { DOCTOR_GRID, DOCTOR_GRID_CARD_HEIGHT } from '../constants/doctorGridLayout';
 import { RupeeAmount } from '../utils/currencyUtils';
 import DoctorAvatar from './DoctorAvatar';
 import DietitianBadge from './DietitianBadge';
@@ -229,7 +229,7 @@ const DoctorListCard = ({
         </View>
 
         <View style={styles.gridBody}>
-          <Text style={styles.gridName}>
+          <Text style={styles.gridName} numberOfLines={2}>
             {name}
           </Text>
 
@@ -279,11 +279,13 @@ const DoctorListCard = ({
       <View style={styles.listBody}>
         {renderAvailabilityStrip()}
 
-        <Text style={styles.name}>
+        <Text style={styles.name} numberOfLines={1}>
           {name}
         </Text>
 
-        {renderSpecialityRow(false)}
+        <View style={styles.listSpecialitySlot}>
+          {renderSpecialityRow(false)}
+        </View>
 
         {renderStatsFeeRow(false)}
 
@@ -310,8 +312,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   gridSpecialityRowWrap: {
-    height: undefined,
-    minHeight: DOCTOR_GRID.specialtyHeight,
+    height: DOCTOR_GRID.specialtyHeight * 2,
+    minHeight: DOCTOR_GRID.specialtyHeight * 2,
     maxHeight: DOCTOR_GRID.specialtyHeight * 2,
     justifyContent: 'flex-start',
   },
@@ -412,9 +414,14 @@ const styles = StyleSheet.create({
   gridCard: {
     width: '100%',
     flex: 1,
+    minHeight: DOCTOR_GRID_CARD_HEIGHT,
     alignSelf: 'stretch',
     backgroundColor: '#FFFFFF',
     borderRadius: DOCTOR_GRID.cardRadius,
+    borderTopLeftRadius: DOCTOR_GRID.cardRadius,
+    borderTopRightRadius: DOCTOR_GRID.cardRadius,
+    borderBottomLeftRadius: DOCTOR_GRID.cardRadius,
+    borderBottomRightRadius: DOCTOR_GRID.cardRadius,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: '#E2E8E0',
@@ -425,6 +432,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: DOCTOR_PHOTO_BG,
     position: 'relative',
+    borderTopLeftRadius: DOCTOR_GRID.cardRadius,
+    borderTopRightRadius: DOCTOR_GRID.cardRadius,
   },
   photoAvatar: {
     backgroundColor: DOCTOR_PHOTO_BG,
@@ -440,6 +449,7 @@ const styles = StyleSheet.create({
   },
   gridName: {
     width: '100%',
+    height: DOCTOR_GRID.nameHeight,
     fontSize: 13,
     lineHeight: DOCTOR_GRID.nameLineHeight,
     color: '#0F172A',
@@ -550,6 +560,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
   },
+  listSpecialitySlot: {
+    minHeight: 30,
+    justifyContent: 'flex-start',
+  },
   name: {
     width: '100%',
     fontSize: 15,
@@ -567,6 +581,7 @@ const styles = StyleSheet.create({
   },
   listSpeciality: {
     marginTop: 2,
+    minHeight: 28,
     fontSize: 11,
     lineHeight: 14,
     color: '#64748B',

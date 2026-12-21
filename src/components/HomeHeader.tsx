@@ -720,8 +720,9 @@ const styles = StyleSheet.create({
   container: {
     paddingTop: 8,
     paddingRight: 10,
-    paddingBottom: 0,
+    paddingBottom: 6,
     backgroundColor: '#FFFFFF',
+    overflow: 'visible',
   },
   topRow: {
     flexDirection: 'row',
@@ -985,10 +986,11 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsRegular,
   },
   iconHit: {
-    width: 46,
-    height: 44,
+    width: 40,
+    height: 40,
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
+    overflow: 'visible',
   },
   iconBtn: {
     height: 36,

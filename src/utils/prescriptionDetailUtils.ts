@@ -1,4 +1,9 @@
 import { formatSlipDate, hasPrescribedData } from './doctorSlipUtils';
+import {
+  getMedicineDiscountPercent,
+  getMedicineGstPercent,
+  getPrescriptionPaymentLines,
+} from './prescriptionPricing';
 
 /** Turn API diet / do / don't payloads into clean string lists. */
 export const asAdviceList = (value: any): string[] => {
@@ -722,10 +727,14 @@ const medicineLine = (medicine: any, index: number): string => {
   const unit = getMedicineUnitPrice(medicine);
   const mrp = getMedicineMrp(medicine);
   const qty = getMedicineQuantity(medicine);
+  const gstPercent = getMedicineGstPercent(medicine);
+  const discountPercent = getMedicineDiscountPercent(medicine, mrp, unit);
   const priceLine =
     unit != null
       ? `     Price: Rs ${unit.toFixed(2)} x ${qty} = Rs ${(unit * qty).toFixed(2)}${
           mrp != null && mrp > unit ? ` (MRP Rs ${mrp.toFixed(2)})` : ''
+        }${discountPercent > 0 ? ` (${discountPercent.toFixed(2)}% off)` : ''}${
+          gstPercent > 0 ? ` (GST ${gstPercent.toFixed(2)}%)` : ''
         }`
       : '';
   return [
@@ -829,6 +838,15 @@ export const buildPrescriptionDownloadText = (data: any): string => {
       return unit != null ? sum + unit * getMedicineQuantity(med) : sum;
     }, 0);
     if (total > 0) sections.push(`  Total amount: Rs ${total.toFixed(2)}`);
+    sections.push('');
+  }
+
+  const paymentLines = getPrescriptionPaymentLines(root);
+  if (paymentLines.length) {
+    sections.push('Payment Breakdown');
+    paymentLines.forEach(line => {
+      sections.push(`  ${line.label}: Rs ${line.value}`);
+    });
     sections.push('');
   }
 

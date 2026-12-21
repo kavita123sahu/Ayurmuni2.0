@@ -157,6 +157,7 @@ const ProfilePage = ({ navigation }: any) => {
     const lockedChipWidth = Math.floor((windowWidth - 40 - 10) / 2);
 
     const [logoutVisible, setLogoutVisible] = useState(false);
+    const [loggingOut, setLoggingOut] = useState(false);
     const [appVersion, setAppVersion] = useState('');
     const [showUpdateButton, setShowUpdateButton] = useState(false);
     const [updateStoreUrl, setUpdateStoreUrl] = useState('');
@@ -363,9 +364,15 @@ const ProfilePage = ({ navigation }: any) => {
     );
 
     const handleLogout = useCallback(async () => {
-        setLogoutVisible(false);
-        await signOutToChangeNumber(navigation, { clearLocationSession });
-    }, [navigation, clearLocationSession]);
+        if (loggingOut) return;
+        setLoggingOut(true);
+        try {
+            await signOutToChangeNumber(navigation, { clearLocationSession });
+        } finally {
+            setLoggingOut(false);
+            setLogoutVisible(false);
+        }
+    }, [navigation, clearLocationSession, loggingOut]);
 
     const refreshUser = useCallback(async () => {
         try {
@@ -600,7 +607,11 @@ const ProfilePage = ({ navigation }: any) => {
                         subtitle="Are you sure you want to logout from Ayurmuni?"
                         cancelText="No"
                         confirmText="Yes, Logout"
-                        onClose={() => setLogoutVisible(false)}
+                        loading={loggingOut}
+                        onClose={() => {
+                            if (loggingOut) return;
+                            setLogoutVisible(false);
+                        }}
                         onConfirm={handleLogout}
                     />
                 )}
@@ -689,7 +700,11 @@ const ProfilePage = ({ navigation }: any) => {
                     subtitle="Are you sure you want to logout from Ayurmuni?"
                     cancelText="No"
                     confirmText="Yes, Logout"
-                    onClose={() => setLogoutVisible(false)}
+                    loading={loggingOut}
+                    onClose={() => {
+                        if (loggingOut) return;
+                        setLogoutVisible(false);
+                    }}
                     onConfirm={handleLogout}
                 />
             )}

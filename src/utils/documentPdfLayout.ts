@@ -1,11 +1,12 @@
 import { PDFDocument, StandardFonts, rgb } from './pdfLibBridge';
-import type { PdfPage, PdfFont } from './pdfLibBridge';
+import type { PdfPage, PdfFont, PdfImage } from './pdfLibBridge';
 import { sanitizePdfText } from './pdfTextUtils';
 import {
   DOCUMENT_COLUMNS,
   INVOICE_COLUMNS,
   INVOICE_WIDTHS,
 } from '../documents/documentHtml';
+import { INVOICE_LOGO_PNG_BASE64 } from '../documents/invoiceLogo';
 
 export const PAGE_W = 595.28;
 export const PAGE_H = 841.89;
@@ -245,6 +246,16 @@ type PdfLayoutContext = {
   contentW: number;
 };
 
+const loadInvoiceLogo = async (
+  pdfDoc: Awaited<ReturnType<typeof PDFDocument.create>>,
+): Promise<PdfImage | null> => {
+  try {
+    return await pdfDoc.embedPng(INVOICE_LOGO_PNG_BASE64);
+  } catch {
+    return null;
+  }
+};
+
 const ensureSpace = (ctx: PdfLayoutContext, needed: number) => {
   if (ctx.cursorY - needed >= MIN_Y) return;
   ctx.page = ctx.pdfDoc.addPage([PAGE_W, PAGE_H]);
@@ -349,7 +360,18 @@ export async function createStructuredDocumentPdf(
   ).trim();
 
   if (invoice && (brand || heading)) {
-    if (brand) {
+    const logo = await loadInvoiceLogo(pdfDoc);
+    if (logo) {
+      const logoH = 38;
+      const logoW = 38;
+      ctx.page.drawImage(logo, {
+        x: MARGIN + Math.max(0, (contentW - logoW) / 2),
+        y: ctx.cursorY - logoH,
+        width: logoW,
+        height: logoH,
+      });
+      ctx.cursorY -= logoH + 4;
+    } else if (brand) {
       const brandSize = 14;
       const brandText = sanitizePdfText(brand);
       const brandWidth = bold.widthOfTextAtSize(brandText, brandSize);
@@ -673,29 +695,54 @@ export async function createStructuredDocumentPdf(
   }
 
   if (invoice && input.grandTotal != null && input.grandTotal !== '') {
-    ensureSpace(ctx, 20);
-    const label = `Grand Total: ${fmt(input.grandTotal)}`;
-    const labelW = bold.widthOfTextAtSize(label, 10);
-    ctx.page.drawText(label, {
-      x: PAGE_W - MARGIN - labelW,
-      y: ctx.cursorY,
+    const grandH = 22;
+    ensureSpace(ctx, grandH + 10);
+    ctx.cursorY -= 6;
+    const rowBottom = ctx.cursorY - grandH;
+    drawBorderBox(ctx.page, MARGIN, rowBottom, contentW, grandH);
+    const lastColW = colWidths[colWidths.length - 1] || contentW * 0.19;
+    const amountX = PAGE_W - MARGIN - lastColW;
+    ctx.page.drawLine({
+      start: { x: amountX, y: rowBottom },
+      end: { x: amountX, y: ctx.cursorY },
+      thickness: 0.6,
+      color: BORDER,
+    });
+    ctx.page.drawText('Grand Total', {
+      x: MARGIN + PAD,
+      y: rowBottom + 7,
       size: 10,
       font: bold,
     });
-    ctx.cursorY -= 16;
+    const grandValue = fmt(input.grandTotal);
+    const grandValueW = bold.widthOfTextAtSize(grandValue, 10);
+    ctx.page.drawText(grandValue, {
+      x: PAGE_W - MARGIN - PAD - grandValueW,
+      y: rowBottom + 7,
+      size: 10,
+      font: bold,
+    });
+    ctx.cursorY -= grandH + 8;
   }
 
   if (invoice && input.amountDue != null && String(input.amountDue) !== '') {
-    ensureSpace(ctx, 18);
-    const label = `Amount due: ${fmt(input.amountDue)}`;
-    const labelW = bold.widthOfTextAtSize(label, 9);
-    ctx.page.drawText(label, {
-      x: PAGE_W - MARGIN - labelW,
-      y: ctx.cursorY,
+    ensureSpace(ctx, 20);
+    const dueLabel = 'Amount due';
+    const dueValue = fmt(input.amountDue);
+    ctx.page.drawText(dueLabel, {
+      x: MARGIN + PAD,
+      y: ctx.cursorY - 12,
       size: 9,
       font: bold,
     });
-    ctx.cursorY -= 14;
+    const dueValueW = bold.widthOfTextAtSize(dueValue, 9);
+    ctx.page.drawText(dueValue, {
+      x: PAGE_W - MARGIN - PAD - dueValueW,
+      y: ctx.cursorY - 12,
+      size: 9,
+      font: bold,
+    });
+    ctx.cursorY -= 18;
   }
 
   input.sections?.forEach(section => {
@@ -703,27 +750,27 @@ export async function createStructuredDocumentPdf(
   });
 
   if (invoice) {
-    ensureSpace(ctx, 28);
+    ensureSpace(ctx, 32);
     const eoe = 'E. & OE.';
     const eoeW = font.widthOfTextAtSize(eoe, 8);
     ctx.page.drawText(eoe, {
       x: PAGE_W - MARGIN - eoeW,
-      y: ctx.cursorY,
+      y: ctx.cursorY - 10,
       size: 8,
       font,
     });
-    ctx.cursorY -= 12;
+    ctx.cursorY -= 14;
     const reverse = `Tax Payable on reverse charge basis: ${fmt(
       input.reverseCharge || 'No',
     )}`;
     const reverseW = font.widthOfTextAtSize(reverse, 8);
     ctx.page.drawText(reverse, {
       x: PAGE_W - MARGIN - reverseW,
-      y: ctx.cursorY,
+      y: ctx.cursorY - 10,
       size: 8,
       font,
     });
-    ctx.cursorY -= 10;
+    ctx.cursorY -= 14;
   }
 
   const declaration = input.hideDeclaration

@@ -104,7 +104,6 @@ const ProductCard: React.FC<Props> = ({
   const cardWidth = isGrid
     ? gridWidth ?? getGridCardWidth(screenW)
     : HORIZONTAL_CARD_WIDTH;
-  const cardHeight = isGrid ? GRID_CARD_HEIGHT : HORIZONTAL_CARD_HEIGHT;
   const imageHeight = isGrid ? IMAGE_HEIGHT_GRID : IMAGE_HEIGHT_HORIZONTAL;
 
   const discountFromPrice =
@@ -128,6 +127,9 @@ const ProductCard: React.FC<Props> = ({
     Image.prefetch(productImageUri).catch(() => { });
   }, [productImageUri]);
 
+  const ratingValue = Number(item?.avg_rating);
+  const ratingLabel = Number.isFinite(ratingValue) ? ratingValue.toFixed(1) : '0.0';
+
   const lowStockNote =
     !isOutOfStock &&
       maxQuantity != null &&
@@ -137,6 +139,11 @@ const ProductCard: React.FC<Props> = ({
         ? 'Hurry! Only 1 item left in stock.'
         : `Only ${maxQuantity} items left.`
       : '';
+  // Drop the reserved low-stock line when the product is not low, so price moves up.
+  const stockReserve = lowStockNote ? 0 : SUBTITLE_H + 2;
+  const infoHeight = INFO_HEIGHT - stockReserve;
+  const cardHeight =
+    (isGrid ? IMAGE_HEIGHT_GRID : IMAGE_HEIGHT_HORIZONTAL) + infoHeight;
 
   const handleAdd = () => {
     if (actionsLocked) return;
@@ -239,7 +246,12 @@ const ProductCard: React.FC<Props> = ({
         </View>
       </View>
 
-      <View style={wrapTitle ? styles.infoZoneWrap : styles.infoZone}>
+      <View
+        style={[
+          wrapTitle ? styles.infoZoneWrap : styles.infoZone,
+          wrapTitle ? { minHeight: infoHeight } : { height: infoHeight },
+        ]}
+      >
         <Text
           {...(wrapTitle ? {} : { numberOfLines: 2 })}
           style={wrapTitle ? styles.titleWrap : styles.title}
@@ -247,7 +259,12 @@ const ProductCard: React.FC<Props> = ({
         >
           {item.product_name || item.name || 'Product'}
         </Text>
-        <View style={styles.subtitleCol}>
+        <View
+          style={[
+            styles.subtitleCol,
+            { height: lowStockNote ? SUBTITLE_STACK_H : SUBTITLE_H },
+          ]}
+        >
           <Text
             numberOfLines={1}
             style={styles.subtitle}
@@ -284,10 +301,9 @@ const ProductCard: React.FC<Props> = ({
               numberOfLines={1}
               allowFontScaling={false}
             >
-              {item?.avg_rating || '0'}
+              {ratingLabel}
             </Text>
           </View>
-
         </View>
 
         <View style={styles.mrpRow}>
@@ -437,6 +453,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
     overflow: 'hidden',
   },
   mrpRow: {
@@ -457,36 +475,41 @@ const styles = StyleSheet.create({
   price: {
     fontSize: TYPO.md,
     lineHeight: PRICE_H,
+    height: PRICE_H,
     color: '#111827',
     fontFamily: Fonts.PoppinsSemiBold,
     includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   oldPrice: {
     fontSize: TYPO.xs,
     lineHeight: MRP_H,
+    height: MRP_H,
     color: '#94A3B8',
     textDecorationLine: 'line-through',
     fontFamily: Fonts.PoppinsRegular,
     includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   ratingRow: {
     flexShrink: 0,
+    height: PRICE_H,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
     gap: 2,
-    marginLeft: 5,
-    minHeight: 14,
   },
   ratingIconWrap: {
     width: 12,
-    height: 12,
+    height: PRICE_H,
     alignItems: 'center',
     justifyContent: 'center',
   },
   ratingText: {
+    minWidth: 22,
+    height: PRICE_H,
     fontSize: TYPO.xs,
-    lineHeight: 14,
+    lineHeight: PRICE_H,
     color: '#64748B',
     fontFamily: Fonts.PoppinsMedium,
     includeFontPadding: false,

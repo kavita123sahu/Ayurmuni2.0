@@ -554,6 +554,11 @@ export function normalizeAppointmentListItem(item: any) {
       appointment?.call_status ??
       item?.call_status ??
       item?.rawData?.call_status,
+    doctor_join:
+      appointment?.doctor_join ??
+      item?.doctor_join ??
+      root?.doctor_join ??
+      item?.rawData?.doctor_join,
     cancelledBy: formatActor(cancelledByRaw),
     missedBy: formatActor(missedByRaw),
     image,
