@@ -54,15 +54,52 @@ const MessageBubbleComponent: React.FC<MessageBubbleProps> = ({
           </TouchableOpacity>
         );
       }
+      const fileName = String(attachment.file_name || attachment.file_url || 'File');
+      const isPdf =
+        attachment.file_type === 'document' ||
+        /\.pdf($|\?)/i.test(fileName) ||
+        /\.pdf($|\?)/i.test(String(attachment.file_url || ''));
       return (
         <TouchableOpacity
           key={idx}
           onPress={() => openAttachment(attachment.file_url)}
-          style={styles.attachmentFile}
+          activeOpacity={0.85}
+          style={[
+            styles.attachmentFile,
+            isOwn ? styles.attachmentFileOwn : styles.attachmentFileOther,
+          ]}
         >
-          <Text style={styles.attachmentFileText}>
-            📎 {attachment.file_name || 'Download'}
-          </Text>
+          <View
+            style={[
+              styles.attachmentFileIcon,
+              isOwn ? styles.attachmentFileIconOwn : styles.attachmentFileIconOther,
+            ]}
+          >
+            <TablerIcon
+              name="file"
+              size={16}
+              color={isOwn ? '#FFFFFF' : THEME}
+            />
+          </View>
+          <View style={styles.attachmentFileCopy}>
+            <Text
+              style={[
+                styles.attachmentFileText,
+                isOwn ? styles.attachmentFileTextOwn : styles.attachmentFileTextOther,
+              ]}
+              numberOfLines={1}
+            >
+              {attachment.file_name || (isPdf ? 'PDF document' : 'Download')}
+            </Text>
+            <Text
+              style={[
+                styles.attachmentFileMeta,
+                isOwn ? styles.attachmentFileMetaOwn : styles.attachmentFileMetaOther,
+              ]}
+            >
+              {isPdf ? 'PDF' : 'File'}
+            </Text>
+          </View>
         </TouchableOpacity>
       );
     });
@@ -212,13 +249,56 @@ const styles = StyleSheet.create({
   },
   attachmentFile: {
     marginTop: 6,
-    padding: 8,
-    backgroundColor: 'rgba(0,0,0,0.05)',
+    minWidth: 168,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  attachmentFileOwn: {
+    backgroundColor: '#0D614E',
+  },
+  attachmentFileOther: {
+    backgroundColor: '#F3F4F6',
+  },
+  attachmentFileIcon: {
+    width: 32,
+    height: 32,
     borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  attachmentFileIconOwn: {
+    backgroundColor: 'rgba(255,255,255,0.16)',
+  },
+  attachmentFileIconOther: {
+    backgroundColor: '#E8F6F2',
+  },
+  attachmentFileCopy: {
+    flex: 1,
+    minWidth: 0,
   },
   attachmentFileText: {
     fontSize: 13,
-    color: THEME,
     fontFamily: Fonts.PoppinsMedium,
+  },
+  attachmentFileTextOwn: {
+    color: '#FFFFFF',
+  },
+  attachmentFileTextOther: {
+    color: THEME,
+  },
+  attachmentFileMeta: {
+    marginTop: 1,
+    fontSize: 11,
+    fontFamily: Fonts.PoppinsMedium,
+  },
+  attachmentFileMetaOwn: {
+    color: '#FFFFFF',
+  },
+  attachmentFileMetaOther: {
+    color: '#6B7280',
   },
 });

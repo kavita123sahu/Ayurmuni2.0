@@ -34,6 +34,10 @@ import {
   resolveDoctorSpecializationLabels,
 } from '../../utils/doctorUtils';
 import { showSuccessToast } from '../../config/Key';
+import {
+  isPrakritiAssessmentDone,
+  isVikritiAssessmentDone,
+} from '../../utils/assessmentPrompt';
 
 const { height } = Dimensions.get('window');
 const SHEET_HEIGHT = height / 2.1;
@@ -320,6 +324,7 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
   }, [SlotsDetail]);
 
   const [registeredPhone, setRegisteredPhone] = useState('');
+  const [showAssessmentPrompt, setShowAssessmentPrompt] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -331,6 +336,9 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
         if (!active) return;
         const phone = pickFirst(info?.phone_number, info?.phone);
         if (phone) setRegisteredPhone(phone);
+        if (isPrakritiAssessmentDone(info) && isVikritiAssessmentDone(info)) {
+          setShowAssessmentPrompt(false);
+        }
       } catch {
         // ignore
       }
@@ -456,11 +464,11 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
           end={{ x: 0, y: 1 }}
           style={styles.hero}
         >
-          <Image
+          {/* <Image
             source={Images.logoRound}
             style={styles.brandLogo}
             resizeMode="contain"
-          />
+          /> */}
           <View style={styles.checkCircle}>
             <TablerIcon name="check" size={22} color="#FFFFFF" />
           </View>
@@ -541,6 +549,33 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
             />
           </View>
         )}
+
+        {showAssessmentPrompt ? (
+          <LinearGradient
+            colors={['#0D614E', '#14937A']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.assessCard}
+          >
+            <View style={styles.assessIcon}>
+              <TablerIcon name="leaf" size={18} color="#0D614E" />
+            </View>
+            <Text style={styles.assessTitle}>Know your Health Better</Text>
+            <Text style={styles.assessNote}>
+            Complete your Prakriti and Vikriti assessments to help your doctor understand your body type and current health condition..
+            </Text>
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={() =>
+                navigation.navigate('AssessmentType', { form: 'all' })
+              }
+              style={styles.assessBtn}
+            >
+              <Text style={styles.assessBtnText}>Complete both assessments</Text>
+              <TablerIcon name="arrow-right" size={16} color={Colors.primaryColor} />
+            </TouchableOpacity>
+          </LinearGradient>
+        ) : null}
 
         {/* Quick actions */}
         <View style={styles.actionRow}>
@@ -908,6 +943,50 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#0F172A',
+  },
+
+  assessCard: {
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+  },
+  assessIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  assessTitle: {
+    fontSize: 17,
+    lineHeight: 23,
+    fontFamily: Fonts.PoppinsSemiBold,
+    color: '#FFFFFF',
+  },
+  assessNote: {
+    marginTop: 6,
+    fontSize: 13,
+    lineHeight: 19,
+    fontFamily: Fonts.PoppinsMedium,
+    color: '#E7F6F1',
+  },
+  assessBtn: {
+    marginTop: 14,
+    minHeight: 46,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  assessBtnText: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontFamily: Fonts.PoppinsSemiBold,
+    color: Colors.primaryColor,
   },
 
   actionRow: {

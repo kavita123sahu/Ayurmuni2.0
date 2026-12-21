@@ -160,7 +160,7 @@ const YogaCardBody = ({
 
   return (
     <View style={styles.yogaBody}>
-      <ScrollView
+      {/* <ScrollView
         style={styles.yogaBodyScroll}
         contentContainerStyle={styles.yogaBodyContent}
         scrollEnabled={overflow}
@@ -176,17 +176,19 @@ const YogaCardBody = ({
           const next = Math.round(h);
           if (next > 0 && next !== contentH) setContentH(next);
         }}
-      >
+      > */}
         <TouchableOpacity activeOpacity={0.85} onPress={onPress}>
           <Text style={styles.yogaTitle} numberOfLines={2}>
             {title}
           </Text>
 
           {!!subtitle && (
-            <Text style={styles.yogaSubtitle}>{subtitle}</Text>
+            <Text style={styles.yogaSubtitle} numberOfLines={3}>
+              {subtitle}
+            </Text>
           )}
         </TouchableOpacity>
-      </ScrollView>
+      {/* </ScrollView> */}
 
       {hasMeta ? (
         <TouchableOpacity
@@ -735,7 +737,7 @@ const styles = StyleSheet.create({
   imageContainer: {
     backgroundColor: '#F1F5F9',
     width: '100%',
-    aspectRatio: 4 / 3,
+    aspectRatio: 4 / 3.3,
     overflow: 'hidden',
   },
 
@@ -760,7 +762,7 @@ const styles = StyleSheet.create({
 
   dietImageWrap: {
     width: '100%',
-    height: 108,
+    height: 125,
     backgroundColor: '#E8F3EE',
     overflow: 'hidden',
   },
@@ -866,7 +868,7 @@ const styles = StyleSheet.create({
   },
 
   yogaBody: {
-    height: 176,
+    height: 150,
     paddingHorizontal: 12,
     paddingTop: 10,
     paddingBottom: 12,
@@ -975,7 +977,7 @@ const styles = StyleSheet.create({
 
   badgeText: {
     flexShrink: 1,
-    fontSize: 10,
+    fontSize:8 ,
     lineHeight: 14,
     color: '#475569',
     fontFamily: Fonts.PoppinsMedium,

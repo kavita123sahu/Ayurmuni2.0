@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { RtcSurfaceView, RenderModeType } from 'react-native-agora';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CommonActions, useRoute, useNavigation } from '@react-navigation/native';
+import { useRoute, useNavigation } from '@react-navigation/native';
 import { MaterialIcons } from '../../common/Vector';
 import { useVideoCall, VideoCallParams } from '../../context/VideoCallContext';
 import { popVideoCallAndGoToAppointments } from '../../navigation/navigationUtils';
@@ -145,6 +145,7 @@ const PatientVideoCallScreen: React.FC = () => {
   const handleEndCall = leaveCallAndGoToAppointments;
 
   const openChatDuringCall = () => {
+    if (openingChatRef.current) return;
     const role = params?.role === 'doctor' ? 'doctor' : 'patient';
     const chatParams = {
       appointmentId: String(params?.appointmentId || params?.consultationId || ''),
@@ -156,20 +157,8 @@ const PatientVideoCallScreen: React.FC = () => {
       appointmentDate: params?.appointmentDate,
     };
     openingChatRef.current = true;
+    (navigation as any).replace('ChatScreen', chatParams);
     minimizeCall();
-    navigation.dispatch(state => {
-      const routes = state.routes
-        .filter(route => route.name !== 'PatientVideoCallScreen')
-        .concat({
-          name: 'ChatScreen',
-          params: chatParams,
-          key: `chat-call-${Date.now()}`,
-        });
-      return CommonActions.reset({
-        index: routes.length - 1,
-        routes,
-      });
-    });
   };
 
   const showLocalBig = isLocalViewBig;

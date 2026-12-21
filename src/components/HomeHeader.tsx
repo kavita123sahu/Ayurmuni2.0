@@ -625,6 +625,9 @@ const HomeHeader = ({
             </View>
             <CartBadge count={unreadCount} style={styles.notifyBadge} />
           </TouchableOpacity>
+
+
+          
         </View>
       </View>
 

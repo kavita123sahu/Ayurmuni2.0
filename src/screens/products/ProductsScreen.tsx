@@ -308,6 +308,7 @@ const ProductsScreen = () => {
             </>
           ) : null}
 
+  <View style={styles.homeSection} > 
           <SectionHeader
             title="All Products"
             actionText="View All"
@@ -319,6 +320,7 @@ const ProductsScreen = () => {
               })
             }
           />
+           </View>
         </View>
       </View>
     ),
@@ -470,5 +472,9 @@ const styles = StyleSheet.create({
   },
   footerBlock: {
     paddingTop: 8,
+  },
+    homeSection: {
+    // width: '100%',
+    marginTop: 15,
   },
 });

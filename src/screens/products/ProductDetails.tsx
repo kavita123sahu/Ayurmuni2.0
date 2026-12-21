@@ -19,8 +19,10 @@ import { useCartActions } from '../../hooks/Cart';
 import { useAppSelector } from '../../store/hooks';
 import { selectIsAddingVariant } from '../../store/slices/cartSlice';
 import { requireAuth } from '../../services/guestAuth';
+import { notifyMeProduct } from '../../services/ProductServices';
 import { showSuccessToast } from '../../config/Key';
 import {
+    clearStockNotifyRequest,
     hasStockNotifyRequest,
     saveStockNotifyRequest,
 } from '../../utils/stockNotify';
@@ -558,13 +560,24 @@ const ProductDetails = (props: any) => {
             setNotifyRequested(false);
             return;
         }
+        const apiFlag =
+            activeVariant?.is_notified ??
+            ProductData?.is_notified;
+        if (apiFlag === true || apiFlag === false || apiFlag === 1 || apiFlag === 0 || apiFlag === 'true' || apiFlag === 'false') {
+            setNotifyRequested(apiFlag === true || apiFlag === 1 || apiFlag === 'true');
+            return;
+        }
         hasStockNotifyRequest(notifyVariantId).then(requested => {
             if (active) setNotifyRequested(requested);
         });
         return () => {
             active = false;
         };
-    }, [notifyVariantId]);
+    }, [
+        notifyVariantId,
+        activeVariant?.is_notified,
+        ProductData?.is_notified,
+    ]);
 
     const handleNotifyMe = useCallback(async () => {
         if (notifyBusy) return;
@@ -573,20 +586,50 @@ const ProductDetails = (props: any) => {
             showSuccessToast('Product unavailable', 'error');
             return;
         }
+        const nextRequested = !notifyRequested;
         setNotifyBusy(true);
         try {
-            await saveStockNotifyRequest(notifyVariantId);
-            setNotifyRequested(true);
+            const res: any = await notifyMeProduct(notifyVariantId);
+            if (res?.success === false) {
+                showSuccessToast(
+                    res?.message || 'Unable to update notify request',
+                    'error',
+                );
+                return;
+            }
+            const responseFlag =
+                res?.data?.is_notified ??
+                res?.is_notified ??
+                res?.data?.variants?.find?.(
+                    (variant: any) =>
+                        String(variant?.id) === String(notifyVariantId),
+                )?.is_notified;
+            const requested =
+                responseFlag === true ||
+                responseFlag === false ||
+                responseFlag === 'true' ||
+                responseFlag === 'false'
+                    ? responseFlag === true || responseFlag === 'true'
+                    : nextRequested;
+            if (requested) {
+                await saveStockNotifyRequest(notifyVariantId);
+            } else {
+                await clearStockNotifyRequest(notifyVariantId);
+            }
+            setNotifyRequested(requested);
             showSuccessToast(
-                'We will notify you when this product is back in stock',
+                res?.message ||
+                    (requested
+                        ? 'We will notify you when this product is back in stock'
+                        : 'Notify request removed'),
                 'success',
             );
         } catch {
-            showSuccessToast('Unable to save notify request', 'error');
+            showSuccessToast('Unable to update notify request', 'error');
         } finally {
             setNotifyBusy(false);
         }
-    }, [notifyBusy, notifyVariantId]);
+    }, [notifyBusy, notifyRequested, notifyVariantId]);
     const rxRequired = isPrescriptionRequired({
         ...ProductData,
         ...activeVariant,
@@ -868,16 +911,28 @@ const ProductDetails = (props: any) => {
                         <Text style={styles.packLine} >
                             <Text style={styles.variantName}>
                                 {[selectedVariant?.title,]
-                                    // .filter(Boolean)
-                                    // .join(' · ')
+                                    .filter(Boolean)
+                                    .join(' · ')
                                 }
                             </Text>
                             {" "}
                             <Text style={styles.variantName}>
-                                {["-", selectedVariant?.size + "" + selectedVariant?.weightage, "-", selectedVariant?.physical_state]
+                                {[
+                                    [selectedVariant?.size, selectedVariant?.weightage]
+                                        .filter(Boolean)
+                                        .join(''),
+                                    selectedVariant?.physical_state?.toString()?.replace(/^./, (char: string) => char.toUpperCase()) || ''
+                                    // selectedVariant?.physical_state,
+                                ]
                                     .filter(Boolean)
+                                    .map((item, index) => index === 0 ? `(${item})` : item)
                                     .join(' ')}
                             </Text>
+                            {/* <Text style={styles.variantName}>
+                                {[ selectedVariant?.size + "" + selectedVariant?.weightage, ".", selectedVariant?.physical_state]
+                                    .filter(Boolean)
+                                    .join(' ')}
+                            </Text> */}
                         </Text>
                     )}
 
@@ -1047,7 +1102,7 @@ const ProductDetails = (props: any) => {
                                 const selected = selectedVariant?.id === item?.id;
                                 const isBest = bestDealVariantId === item?.id;
                                 const imageUri = resolveProductImageUri(item) || coverImageUri;
-                                const weightLabel = [item?.weightage, item?.physical_state]
+                                const weightLabel = [item?.weightage, (item?.physical_state?.toString()?.replace(/^./, (char: string) => char.toUpperCase()) || '')]
                                     .filter(Boolean)
                                     .join(' ');
                                 const sizeLabel = String(item?.size || item?.title || 'Pack').trim();
@@ -1093,7 +1148,7 @@ const ProductDetails = (props: any) => {
                                                     selected && styles.variantDetailsSelected,
                                                 ]}
                                             >
-                                                {sizeLabel} {weightLabel}
+                                                {sizeLabel}{weightLabel}
                                             </Text>
                                         )}
                                         <RupeeAmount
@@ -1368,7 +1423,7 @@ const ProductDetails = (props: any) => {
                         <TouchableOpacity
                             onPress={handleNotifyMe}
                             activeOpacity={0.85}
-                            disabled={notifyBusy || notifyRequested}
+                            disabled={notifyBusy}
                             style={styles.primaryBtnWrap}
                         >
                             <LinearGradient
@@ -1383,38 +1438,38 @@ const ProductDetails = (props: any) => {
                                     <View style={styles.ctaInner}>
                                         <TablerIcon name="bell" size={15} color="#FFFFFF" />
                                         <Text style={styles.primaryBtnText}>
-                                            {notifyRequested ? 'Notification on' : 'Notify Me'}
+                                            {notifyRequested ? 'Notified' : 'Notify Me'}
                                         </Text>
                                     </View>
                                 )}
                             </LinearGradient>
                         </TouchableOpacity>
                     ) : (
-                    <TouchableOpacity
-                        onPress={() => handleAddToCart(true)}
-                        activeOpacity={0.85}
-                        disabled={(!inCart && isOutOfStock) || ctaBusy}
-                        style={styles.primaryBtnWrap}
-                    >
-                        <LinearGradient
-                            colors={
-                                (!inCart && isOutOfStock) || ctaBusy
-                                    ? ['#6c9180', '#6c9180']
-                                    : ['#0D614E', '#14937A']
-                            }
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 1 }}
-                            style={styles.primaryBtn}
+                        <TouchableOpacity
+                            onPress={() => handleAddToCart(true)}
+                            activeOpacity={0.85}
+                            disabled={(!inCart && isOutOfStock) || ctaBusy}
+                            style={styles.primaryBtnWrap}
                         >
-                            {buyBusy ? (
-                                <ActivityIndicator size="small" color="#FFFFFF" />
-                            ) : (
-                                <Text style={styles.primaryBtnText}>
-                                    {inCart ? 'Go to cart' : 'Buy now'}
-                                </Text>
-                            )}
-                        </LinearGradient>
-                    </TouchableOpacity>
+                            <LinearGradient
+                                colors={
+                                    (!inCart && isOutOfStock) || ctaBusy
+                                        ? ['#6c9180', '#6c9180']
+                                        : ['#0D614E', '#14937A']
+                                }
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                                style={styles.primaryBtn}
+                            >
+                                {buyBusy ? (
+                                    <ActivityIndicator size="small" color="#FFFFFF" />
+                                ) : (
+                                    <Text style={styles.primaryBtnText}>
+                                        {inCart ? 'Go to cart' : 'Buy now'}
+                                    </Text>
+                                )}
+                            </LinearGradient>
+                        </TouchableOpacity>
                     )}
                 </View>
             </View>

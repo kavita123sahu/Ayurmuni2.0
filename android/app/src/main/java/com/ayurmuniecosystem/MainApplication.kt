@@ -17,6 +17,7 @@ class MainApplication : Application(), ReactApplication {
           add(HeadsUpNotificationPackage())
           add(DeviceDownloadPackage())
           add(KeepAwakePackage())
+          add(CallAudioPackage())
           add(AppVersionPackage())
         },
     )

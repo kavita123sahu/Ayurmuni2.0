@@ -52,6 +52,7 @@ export const useQuestionnaireFlow = (
   const [streak, setStreak] = useState(0);
   const [questionCount, setQuestionCount] = useState(0);
   const [hasSavedProgress, setHasSavedProgress] = useState(false);
+  const [basicInfoPrompted, setBasicInfoPrompted] = useState(false);
 
   const cachedPrakritiQuestions = useRef<any[]>([]);
   const isSelectingKnowPrakriti = useRef(false);
@@ -247,14 +248,18 @@ export const useQuestionnaireFlow = (
   const handleNext = useCallback(async () => {
     if (isDisabled || submitting) {
       if (!pendingAdvanceRef.current) {
-        showSuccessToast(
-          isPrakriti
-            ? 'Please select an option'
-            : basicInfoStep
-              ? 'Enter a valid height (50–250 cm) and weight (10–300 kg)'
-              : 'Please complete this step',
-          'error',
-        );
+        if (basicInfoStep) {
+          setBasicInfoPrompted(true);
+          showSuccessToast(
+            'Please enter both height and weight before continuing',
+            'error',
+          );
+        } else {
+          showSuccessToast(
+            isPrakriti ? 'Please select an option' : 'Please complete this step',
+            'error',
+          );
+        }
       }
       return;
     }
@@ -378,11 +383,19 @@ export const useQuestionnaireFlow = (
   }, [navigation, step]);
 
   const handleSkip = useCallback(() => {
+    if (basicInfoStep) {
+      setBasicInfoPrompted(true);
+      showSuccessToast(
+        'Please enter both height and weight before continuing',
+        'error',
+      );
+      return;
+    }
     if (step >= steps.length - 1) {
       return;
     }
     setStep(prev => prev + 1);
-  }, [step, steps.length]);
+  }, [basicInfoStep, step, steps.length]);
 
   const retryLoad = useCallback(() => {
     setAnswers({});
@@ -418,8 +431,8 @@ export const useQuestionnaireFlow = (
     [answers, currentStep],
   );
 
-  // Skip available on every question except the final submit step
-  const showSkip = step < steps.length - 1;
+  // Vikriti: height and weight cannot be skipped. Other questions still can.
+  const showSkip = !basicInfoStep && step < steps.length - 1;
 
   return {
     loading,
@@ -432,6 +445,7 @@ export const useQuestionnaireFlow = (
     answers,
     rawQuestions: isPrakriti ? undefined : rawQuestions,
     basicInfoStep,
+    basicInfoPrompted,
     isDisabled,
     showSkip,
     isLastStep,

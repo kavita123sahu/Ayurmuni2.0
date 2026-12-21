@@ -93,7 +93,11 @@ const MODE_META: Record<
 
 const formatEarliestDate = (value?: string | null) => {
     if (!value) return '';
-    const d = new Date(value);
+    const raw = String(value).trim();
+    const keyMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const d = keyMatch
+        ? new Date(Number(keyMatch[1]), Number(keyMatch[2]) - 1, Number(keyMatch[3]))
+        : new Date(raw);
     if (Number.isNaN(d.getTime())) return String(value);
     return d.toLocaleDateString('en-IN', {
         day: 'numeric',
@@ -107,6 +111,63 @@ const toLocalDateKey = (date = new Date()) => {
     const mm = String(date.getMonth() + 1).padStart(2, '0');
     const dd = String(date.getDate()).padStart(2, '0');
     return `${yyyy}-${mm}-${dd}`;
+};
+
+const toDateKey = (value?: string | null) => {
+    if (!value) return '';
+    const raw = String(value).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return '';
+    return toLocalDateKey(d);
+};
+
+const shiftDateKey = (key: string, days: number) => {
+    const [year, month, day] = key.split('-').map(Number);
+    return toLocalDateKey(new Date(year, month - 1, day + days));
+};
+
+const NEXT_DATE_LOOKAHEAD_DAYS = 45;
+const NEXT_DATE_BATCH = 5;
+
+const dateHasBookableSlots = async (id: string, date: string) => {
+    try {
+        const res = await getDoctorSlots({ id, date });
+        const slots = (res?.data?.slots || []).map((slot: any) =>
+            withSlotDate(slot, date),
+        );
+        return slots.some((slot: any) => isSlotBookable(slot));
+    } catch {
+        return false;
+    }
+};
+
+const findNextAvailableDateKey = async (
+    id: string,
+    todayKey: string,
+    preferredKey?: string,
+) => {
+    if (preferredKey && preferredKey > todayKey) {
+        if (await dateHasBookableSlots(id, preferredKey)) return preferredKey;
+    }
+
+    for (let offset = 1; offset <= NEXT_DATE_LOOKAHEAD_DAYS; offset += NEXT_DATE_BATCH) {
+        const dates: string[] = [];
+        for (
+            let i = 0;
+            i < NEXT_DATE_BATCH && offset + i <= NEXT_DATE_LOOKAHEAD_DAYS;
+            i += 1
+        ) {
+            const date = shiftDateKey(todayKey, offset + i);
+            if (date !== preferredKey) dates.push(date);
+        }
+        const results = await Promise.all(
+            dates.map(async date => ((await dateHasBookableSlots(id, date)) ? date : '')),
+        );
+        const found = results.find(Boolean);
+        if (found) return found;
+    }
+    return '';
 };
 
 const formatPreviewSlotTime = (slot: any) =>
@@ -296,6 +357,7 @@ const DoctorProfile = ({ navigation, route }: any) => {
     const [patientReviews, setPatientReviews] = useState<any[] | null>(null);
     const [todaySlots, setTodaySlots] = useState<any[]>([]);
     const [slotsPreviewReady, setSlotsPreviewReady] = useState(false);
+    const [nextAvailableDateKey, setNextAvailableDateKey] = useState('');
 
     const doctor = useMemo(
         () => ({
@@ -352,7 +414,18 @@ const DoctorProfile = ({ navigation, route }: any) => {
     const hasAvailability = Boolean(doctor?.has_availability);
     const slotsCount = Number(doctor?.available_slots_count || 0);
     const canBook = isDoctorAvailable(doctor);
-    const earliestDate = formatEarliestDate(doctor?.earliest_available_date);
+    const nextAvailableDateLabel = formatEarliestDate(
+        nextAvailableDateKey ||
+            (slotsPreviewReady && todaySlots.length === 0
+                ? doctor?.earliest_available_date
+                : ''),
+    );
+    const showNextAvailableDate =
+        slotsPreviewReady &&
+        todaySlots.length === 0 &&
+        Boolean(nextAvailableDateLabel) &&
+        toDateKey(nextAvailableDateKey || doctor?.earliest_available_date) >
+            toLocalDateKey();
 
     const consultationModes = useMemo(
         () => resolveConsultationModes(doctor),
@@ -485,6 +558,8 @@ const DoctorProfile = ({ navigation, route }: any) => {
             getDoctorId(doctorData) || doctorData?.id || doctorData?.doctor_id;
         if (!id) return;
         const todayKey = toLocalDateKey();
+        setSlotsPreviewReady(false);
+        setNextAvailableDateKey('');
         try {
             const res = await getDoctorSlots({
                 id: String(id),
@@ -493,10 +568,24 @@ const DoctorProfile = ({ navigation, route }: any) => {
             const slots = (res?.data?.slots || []).map((slot: any) =>
                 withSlotDate(slot, todayKey),
             );
-            setTodaySlots(slots.filter((slot: any) => isSlotBookable(slot)));
+            const bookableToday = slots.filter((slot: any) => isSlotBookable(slot));
+            setTodaySlots(bookableToday);
+            if (bookableToday.length === 0) {
+                const preferredKey = toDateKey(
+                    res?.data?.earliest_available_date ||
+                        doctorData?.earliest_available_date,
+                );
+                const nextKey = await findNextAvailableDateKey(
+                    String(id),
+                    todayKey,
+                    preferredKey,
+                );
+                setNextAvailableDateKey(nextKey);
+            }
         } catch (error) {
             console.log('DOCTOR AVAILABILITY PREVIEW ERROR =>', error);
             setTodaySlots([]);
+            setNextAvailableDateKey('');
         } finally {
             setSlotsPreviewReady(true);
         }
@@ -795,7 +884,10 @@ const DoctorProfile = ({ navigation, route }: any) => {
                 </View>
 
                 {/* Availability preview on doctor details — booking stays on DoctorSlot */}
-                {(todaySlots.length > 0 || hasAvailability || slotsCount > 0) && (
+                {(todaySlots.length > 0 ||
+                    hasAvailability ||
+                    slotsCount > 0 ||
+                    showNextAvailableDate) && (
                     <View
                         style={[
                             styles.availBanner,
@@ -842,11 +934,15 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                                     ? 'Available for booking'
                                                     : 'Limited availability'}
                                     </Text>
-                                    {todaySlots.length > 0 || !slotsPreviewReady ? (
+                                    {todaySlots.length > 0 ||
+                                    !slotsPreviewReady ||
+                                    showNextAvailableDate ? (
                                         <Text style={styles.availSub}>
                                             {todaySlots.length > 0
                                                 ? `First slot: ${formatPreviewSlotTime(todaySlots[0])}`
-                                                : 'Loading today’s slots...'}
+                                                : !slotsPreviewReady
+                                                  ? 'Loading today’s slots...'
+                                                  : `Next available: ${nextAvailableDateLabel}`}
                                         </Text>
                                     ) : null}
                                 </View>
@@ -1018,7 +1114,9 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                 ? `${followupRemaining} follow-up left`
                                 : todaySlots.length > 0
                                     ? `First slot ${formatPreviewSlotTime(todaySlots[0])}`
-                                    : hasAvailability && slotsCount > 0
+                                    : showNextAvailableDate
+                                      ? `Next available ${nextAvailableDateLabel}`
+                                      : hasAvailability && slotsCount > 0
                                         ? 'Today’s slots'
                                         : 'Consult fee'}
                         </Text>

@@ -21,6 +21,8 @@ import TablerIcon from './TablerIcon';
 import { useNavigation } from '@react-navigation/native';
 import ProductImagePreviewModal from './ProductImagePreviewModal';
 import { resolveBannerNavigation } from '../utils/bannerNavigation';
+import { getHomeStackNavigation } from '../navigation/navigationUtils';
+import { navigationRef } from '../navigation/navigationRef';
 
 const TAB_SCREEN_BY_BANNER: Record<string, string> = {
   Home: 'Home',
@@ -241,17 +243,30 @@ const Detailimages: React.FC<Props> = ({
       }
 
       const tabScreen = TAB_SCREEN_BY_BANNER[target.screen];
-      const stackNav = navigationForBanner(navigation, target.screen);
-
       if (tabScreen) {
-        stackNav.navigate(tabScreen, target.params);
+        const tabNav = navigationForBanner(navigation, tabScreen);
+        tabNav.navigate(tabScreen, target.params);
         return;
       }
 
-      if (target.params) {
-        stackNav.navigate(target.screen, target.params);
-      } else {
-        stackNav.navigate(target.screen);
+      const stackNav =
+        getHomeStackNavigation(navigation) ||
+        navigation?.getParent?.() ||
+        navigation;
+      const openScreen = (nav: any) => {
+        if (!nav?.navigate) return false;
+        if (target.params) nav.navigate(target.screen, target.params);
+        else nav.navigate(target.screen);
+        return true;
+      };
+
+      if (openScreen(stackNav)) return;
+      if (navigationRef.isReady()) {
+        if (target.params) {
+          navigationRef.navigate(target.screen as any, target.params);
+        } else {
+          navigationRef.navigate(target.screen as any);
+        }
       }
     },
     [isBanner, navigation],

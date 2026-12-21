@@ -47,6 +47,7 @@ import {
 } from '../services/videoCallApi';
 import { CallEvents, CALL_ENDED } from '../common/Utils';
 import { activateKeepAwake, deactivateKeepAwake } from '../utils/keepAwake';
+import { startCallAudioSession, stopCallAudioSession } from '../utils/callAudioSession';
 
 export type VideoCallParams = {
   appointmentId: string;
@@ -192,6 +193,7 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
       console.log('[Agora] Cleanup error:', e);
     }
     agoraEngineRef.current = null;
+    stopCallAudioSession();
   }, []);
 
   const resetCallState = useCallback(() => {
@@ -272,6 +274,7 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
           onJoinChannelSuccess: connection => {
             setIsJoined(true);
             isJoinedRef.current = true;
+            startCallAudioSession();
             setErrorMsg(null);
             const sessionId = connection?.channelId
               ? `${connection.channelId}-${connection.localUid}`
@@ -355,10 +358,11 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
         agoraEngine.enableVideo();
         agoraEngine.enableLocalVideo(true);
         try {
-          agoraEngine.setAudioProfile(
+            agoraEngine.setAudioProfile(
             AudioProfileType.AudioProfileSpeechStandard,
-            AudioScenarioType.AudioScenarioChatroom,
+            AudioScenarioType.AudioScenarioMeeting,
           );
+          agoraEngine.setAudioScenario(AudioScenarioType.AudioScenarioMeeting);
         } catch {
           // profile helpers vary slightly by Agora build
         }
@@ -615,6 +619,19 @@ export const VideoCallProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     const handleAppStateChange = (nextState: AppStateStatus) => {
       if (viewMode === 'idle' || !appointmentIdRef.current) {
+        return;
+      }
+
+      const engine = agoraEngineRef.current;
+      if (engine && isJoinedRef.current && nextState !== 'active') {
+        try {
+          engine.enableAudio();
+          engine.enableLocalAudio(true);
+          engine.muteLocalAudioStream(isMuted);
+          engine.muteAllRemoteAudioStreams(false);
+        } catch (e) {
+          console.log('[Agora] background audio keep-alive failed:', e);
+        }
         return;
       }
 

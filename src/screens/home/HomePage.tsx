@@ -670,7 +670,7 @@ const HomePage: React.FC = (props: any) => {
                   doctor
                   variant="concern"
                 />
-              </View> 
+              </View>
             )}
 
             {brandsLoading && brandListData.length === 0 ? (

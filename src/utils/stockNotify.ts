@@ -24,3 +24,14 @@ export const saveStockNotifyRequest = async (variantId: string) => {
   }
   return true;
 };
+
+export const clearStockNotifyRequest = async (variantId: string) => {
+  const id = String(variantId || '').trim();
+  if (!id) return false;
+  const ids = await readIds();
+  await Utils.storeData(
+    STOCK_NOTIFY_KEY,
+    ids.filter(item => item !== id),
+  );
+  return true;
+};

@@ -1200,7 +1200,7 @@ const MyCart = ({ navigation, route }: any) => {
                                                             </Text>
                                                         </View>
                                                     </TouchableOpacity>
-                                                    {item?.source !== 'prescribed' ? (
+                                                    {/* {item?.source !== 'prescribed' ? (
                                                         <TouchableOpacity
                                                             style={styles.oosRemoveBtn}
                                                             onPress={() =>
@@ -1208,7 +1208,8 @@ const MyCart = ({ navigation, route }: any) => {
                                                                     String(item.id),
                                                                     'remove',
                                                                 )
-                                                            }
+                                                
+                                                                }
                                                             hitSlop={{
                                                                 top: 8,
                                                                 bottom: 8,
@@ -1222,7 +1223,7 @@ const MyCart = ({ navigation, route }: any) => {
                                                                 color="#B91C1C"
                                                             />
                                                         </TouchableOpacity>
-                                                    ) : null}
+                                                    ) : null} */}
                                                 </View>
                                             );
                                         })}
@@ -1499,7 +1500,7 @@ const MyCart = ({ navigation, route }: any) => {
                                     {showDetails && feeConfig ? (
                                         <>
                                             {feeBreakdown.gstPresent &&
-                                            feeBreakdown.gst > 0 ? (
+                                                feeBreakdown.gst > 0 ? (
                                                 <BillRow
                                                     label={feeRateLabel(
                                                         'GST',

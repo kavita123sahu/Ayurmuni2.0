@@ -93,6 +93,7 @@ type FlowProps = {
   questionCount?: number;
   mode?: QuestionnaireMode;
   basicInfoStep?: boolean;
+  basicInfoPrompted?: boolean;
   rawQuestions?: any[];
   handleBasicInfoChange?: (key: string, value: any) => void;
   handleTextChange?: (text: string) => void;
@@ -355,6 +356,7 @@ const QuestLayoutInner = ({
   allowExit = true,
   mode = 'prakriti',
   basicInfoStep,
+  basicInfoPrompted,
   rawQuestions,
   handleBasicInfoChange,
   handleTextChange,
@@ -628,15 +630,16 @@ const QuestLayoutInner = ({
                   questions={rawQuestions}
                   selectedAnswers={answers}
                   onChange={handleBasicInfoChange}
+                  showErrors={basicInfoPrompted}
                 />
               </ScrollView>
               <Pressable
                 style={[
                   styles.continueBtn,
                   { backgroundColor: accent },
-                  (isDisabled || submitting) && styles.continueDisabled,
+                  (submitting || (!basicInfoStep && isDisabled)) && styles.continueDisabled,
                 ]}
-                disabled={isDisabled || submitting}
+                disabled={submitting || (!basicInfoStep && isDisabled)}
                 onPress={() => { play('select'); handleNext(); }}
               >
                 {submitting ? <ActivityIndicator color="#FFF" /> : (

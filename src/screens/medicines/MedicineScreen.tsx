@@ -191,6 +191,8 @@ const MedicineScreen = (props: any) => {
     [],
   );
 
+
+
   const safeHealthConcerns = Array.isArray(healthConcerns) ? healthConcerns : [];
 
   const handleActionPress = useCallback(
@@ -354,17 +356,20 @@ const MedicineScreen = (props: any) => {
             </>
           ) : null}
 
-          <SectionHeader
-            title="All Medicines"
-            actionText="View All"
-            onPress={() =>
-              navigateToCategoryProducts(navigation, {
-                categoryMode: 'health',
-                categoryName: 'Shop by Concern',
-                serviceCategoryId: medicineCategoryId || undefined,
-              })
-            }
-          />
+
+           <View style={styles.homeSection} >  
+            <SectionHeader
+              title="All Medicines"
+              actionText="View All"
+              onPress={() =>
+                navigateToCategoryProducts(navigation, {
+                  categoryMode: 'health',
+                  categoryName: 'Shop by Concern',
+                  serviceCategoryId: medicineCategoryId || undefined,
+                })
+              }
+            />
+          </View>
         </View>
       </View>
     ),
@@ -472,6 +477,10 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingTop: 0,
+  },
+    homeSection: {
+    // width: '100%',
+    marginTop: 15,
   },
   /** Edge-to-edge — parent FlatList has no horizontal pad, so no negative margin. */
   bannerWrap: {

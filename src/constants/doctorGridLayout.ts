@@ -14,7 +14,7 @@ export const DOCTOR_GRID = {
   cardPaddingTop: 0,
   cardPaddingBottom: 8,
   bodyPaddingTop: 6,
-  photoHeight: 118,
+  photoHeight: 143,
   nameLineHeight: 18,
   nameHeight: 36,
   nameToSpecialty: 2,

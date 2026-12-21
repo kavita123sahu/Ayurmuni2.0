@@ -28,8 +28,8 @@ import { formatDiscountOff, RupeeAmount, roundDiscountPercent } from '../utils/c
 import { isItemWishlisted } from '../hooks/useWishlistSync';
 
 const GRID_GAP = 10;
-const IMAGE_HEIGHT_GRID = 136;
-const IMAGE_HEIGHT_HORIZONTAL = 124;
+const IMAGE_HEIGHT_GRID = 143;
+const IMAGE_HEIGHT_HORIZONTAL = 143;
 const TITLE_H = 18;
 const TITLE_LINES = 2;
 const TITLE_BLOCK_H = TITLE_H * TITLE_LINES;
@@ -138,7 +138,7 @@ const ProductCard: React.FC<Props> = ({
       maxQuantity <= LOW_STOCK_THRESHOLD
       ? maxQuantity === 1
         ? 'Hurry! Only 1 item left in stock.'
-        : `Only ${maxQuantity} items left.`
+        : `Selling fast!Only ${maxQuantity} items left.`
       : '';
   // Card height stays fixed. Short titles and missing stock notes only pull the lines below upward.
   const infoHeight = INFO_HEIGHT;
@@ -208,19 +208,20 @@ const ProductCard: React.FC<Props> = ({
           </View>
         )}
 
-        {isOutOfStock ? (
+        {isOutOfStock && (
           <View style={styles.outOfStockBadge}>
             <Text style={styles.outOfStockText} allowFontScaling={false}>
               Out of Stock
             </Text>
           </View>
-        ) : discount > 0 ? (
-          <View style={styles.discountBadge}>
-            <Text style={styles.discountText} allowFontScaling={false}>
-              {formatDiscountOff(discount)}
-            </Text>
-          </View>
-        ) : null}
+        )}
+        {/* // : discount > 0 ? (
+        //   <View style={styles.discountBadge}>
+        //     <Text style={styles.discountText} allowFontScaling={false}>
+        //       {formatDiscountOff(discount)}
+        //     </Text>
+        //   </View>
+        // ) : null} */}
 
         {showWishlist && onWishlist && !actionsLocked && (
           <WishlistButton
@@ -309,6 +310,25 @@ const ProductCard: React.FC<Props> = ({
                 MRP
               </Text>
               <RupeeAmount value={item.mrp} style={styles.oldPrice} />
+              {discount > 0 ? (
+                <View
+                  style={[
+                    styles.discountBadge,
+                    screenW < 360 && styles.discountBadgeCompact,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.discountText,
+                      screenW < 360 && styles.discountTextCompact,
+                    ]}
+                    allowFontScaling={false}
+                    numberOfLines={1}
+                  >
+                    {formatDiscountOff(discount)}
+                  </Text>
+                </View>
+              ) : null}
             </>
           ) : null}
         </View>
@@ -360,19 +380,28 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
   },
   discountBadge: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
     backgroundColor: '#2563EB',
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderBottomRightRadius: 10,
-    zIndex: 5,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 4,
+    flexShrink: 0,
+    marginLeft: 2,
+    maxWidth: '46%',
+  },
+  discountBadgeCompact: {
+    paddingHorizontal: 4,
+    maxWidth: '42%',
   },
   discountText: {
     color: '#FFF',
-    fontSize: TYPO.xs,
+    fontSize: 9,
+    lineHeight: 12,
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
+  },
+  discountTextCompact: {
+    fontSize: 8,
+    lineHeight: 11,
   },
   outOfStockBadge: {
     position: 'absolute',
@@ -470,6 +499,8 @@ const styles = StyleSheet.create({
     textAlignVertical: 'center',
   },
   oldPrice: {
+    flexShrink: 1,
+    minWidth: 0,
     fontSize: TYPO.xs,
     lineHeight: MRP_H,
     height: MRP_H,

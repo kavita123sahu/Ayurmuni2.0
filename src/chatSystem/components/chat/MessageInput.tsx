@@ -10,7 +10,7 @@ import {
   Keyboard,
   Image,
 } from 'react-native';
-import { errorCodes, isErrorWithCode, pick, types } from '@react-native-documents/picker';
+import { errorCodes, isErrorWithCode, keepLocalCopy, pick, types } from '@react-native-documents/picker';
 import { chatService } from '../../services/chatService';
 import { Attachment } from '../../types/chat';
 import { MaterialIcons } from '../../../common/Vector';
@@ -35,12 +35,58 @@ const THEME = '#0D614E';
 /** Survives remount — blocks a second press from ever starting another send. */
 let globalInputSendLock = false;
 
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|heic|heif|bmp|jfif|tif{1,2})$/i;
+const PDF_EXT = /\.pdf$/i;
+
+const mimeFromName = (name: string, fallback = 'application/octet-stream') => {
+  const extension = String(name || '').split('.').pop()?.toLowerCase() || '';
+  const mimeTypes: Record<string, string> = {
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    jfif: 'image/jpeg',
+    png: 'image/png',
+    gif: 'image/gif',
+    webp: 'image/webp',
+    heic: 'image/heic',
+    heif: 'image/heif',
+    bmp: 'image/bmp',
+    tif: 'image/tiff',
+    tiff: 'image/tiff',
+    pdf: 'application/pdf',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ppt: 'application/vnd.ms-powerpoint',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    txt: 'text/plain',
+    csv: 'text/csv',
+    zip: 'application/zip',
+    mp4: 'video/mp4',
+    mov: 'video/quicktime',
+    mp3: 'audio/mpeg',
+    wav: 'audio/wav',
+  };
+  return mimeTypes[extension] || fallback;
+};
+
+const toUploadUri = (uri: string) => {
+  const value = String(uri || '').trim();
+  if (!value) return value;
+  if (/^(file|content|http|https|ph|assets-library):/i.test(value)) return value;
+  if (value.startsWith('/')) return `file://${value}`;
+  return value;
+};
+
 const resolveAttachmentType = (
   mimeOrName: string,
 ): Attachment['file_type'] => {
   const value = String(mimeOrName || '').toLowerCase();
-  if (value.startsWith('image/') || /\.(png|jpe?g|gif|webp|heic)$/i.test(value)) {
+  if (value.startsWith('image/') || IMAGE_EXT.test(value)) {
     return 'image';
+  }
+  if (value === 'application/pdf' || PDF_EXT.test(value)) {
+    return 'document';
   }
   if (value.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(value)) {
     return 'video';
@@ -49,6 +95,16 @@ const resolveAttachmentType = (
     return 'audio';
   }
   return 'document';
+};
+
+const withFileExtension = (name: string, mime: string) => {
+  if (/\.[a-z0-9]+$/i.test(name)) return name;
+  if (mime.startsWith('image/')) {
+    const ext = mime.split('/')[1]?.replace('jpeg', 'jpg') || 'jpg';
+    return `${name}.${ext}`;
+  }
+  if (mime === 'application/pdf') return `${name}.pdf`;
+  return name;
 };
 
 export const MessageInput: React.FC<MessageInputProps> = ({
@@ -74,15 +130,45 @@ export const MessageInput: React.FC<MessageInputProps> = ({
       const result = await pick({
         mode: 'import',
         allowMultiSelection: false,
+        allowVirtualFiles: true,
         presentationStyle: 'fullScreen',
-        type: [types.allFiles],
+        type: types.allFiles,
       });
       const file = result?.[0];
-      if (!file?.uri) return;
+      if (!file?.uri) {
+        showSuccessToast('Could not read the selected file. Please try again.', 'error');
+        return;
+      }
+      const rawName = file.name || `file_${Date.now()}`;
+      const mime =
+        (file.type && file.type !== 'application/octet-stream'
+          ? file.type
+          : mimeFromName(rawName || file.uri, file.type || 'application/octet-stream')) ||
+        'application/octet-stream';
+      const name = withFileExtension(rawName, mime);
+      let uri = file.uri;
+      try {
+        const convertType = file.convertibleToMimeTypes?.[0]?.mimeType;
+        const [copy] = await keepLocalCopy({
+          files: [
+            {
+              uri: file.uri,
+              fileName: name,
+              ...(convertType ? { convertVirtualFileToType: convertType } : {}),
+            },
+          ],
+          destination: 'cachesDirectory',
+        });
+        if (copy?.status === 'success' && copy.localUri) {
+          uri = copy.localUri;
+        }
+      } catch {
+        // Fall back to the picked uri if the local copy cannot be made.
+      }
       setPickedFile({
-        uri: file.uri,
-        name: file.name || `file_${Date.now()}`,
-        type: file.type || 'application/octet-stream',
+        uri: toUploadUri(uri),
+        name,
+        type: mime,
         size: file.size,
       });
     } catch (error) {
@@ -116,12 +202,14 @@ export const MessageInput: React.FC<MessageInputProps> = ({
         await Promise.resolve(onSend(toSend));
       } else {
         const url = await chatService.uploadAttachment(
-          asset.uri,
+          toUploadUri(asset.uri),
           asset.name || 'file',
+          'consultation-chat',
+          asset.type || mimeFromName(asset.name),
         );
         const attachment: Attachment = {
           file_url: url,
-          file_type: resolveAttachmentType(asset.type || asset.name),
+          file_type: resolveAttachmentType(asset.type || asset.name || asset.uri),
           file_name: asset.name || 'file',
         };
         await Promise.resolve(onSend(toSend, [attachment]));
@@ -130,6 +218,10 @@ export const MessageInput: React.FC<MessageInputProps> = ({
       console.error('Send failed:', error);
       setText(toSend);
       if (asset) setPickedFile(asset);
+      showSuccessToast(
+        asset ? 'Could not send the file. Please try again.' : 'Could not send the message. Please try again.',
+        'error',
+      );
     } finally {
       sendGuardRef.current = false;
       globalInputSendLock = false;

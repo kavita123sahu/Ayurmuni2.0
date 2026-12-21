@@ -134,6 +134,192 @@ export const normalizePrescriptionPayload = (raw: any) => {
   };
 };
 
+const flagOn = (value: any) => {
+  if (value === true || value === 1) return true;
+  const text = String(value ?? '').trim().toLowerCase();
+  return text === 'true' || text === 'yes' || text === '1';
+};
+
+/** Consultation API: `data.is_prescription_updated` on `/customers/patient/consultation/`. */
+export const isPrescriptionUpdatedFlag = (payload: any, prescription?: any) =>
+  flagOn(payload?.is_prescription_updated) ||
+  flagOn(payload?.data?.is_prescription_updated) ||
+  flagOn(payload?.appointment?.is_prescription_updated) ||
+  flagOn(payload?.prescription?.is_prescription_updated) ||
+  flagOn(prescription?.is_prescription_updated);
+
+const versionStatusText = (item: any) =>
+  String(
+    item?.version_status ||
+      item?.revision_status ||
+      item?.prescription_status ||
+      '',
+  )
+    .trim()
+    .toLowerCase();
+
+const itemStatusText = (item: any) =>
+  String(item?.status || '').trim().toLowerCase();
+
+const itemWasReplaced = (item: any) =>
+  flagOn(item?.is_replaced) ||
+  flagOn(item?.replaced) ||
+  flagOn(item?.is_superseded) ||
+  flagOn(item?.superseded) ||
+  versionStatusText(item).includes('replaced') ||
+  versionStatusText(item).includes('superseded') ||
+  itemStatusText(item) === 'replaced' ||
+  itemStatusText(item) === 'superseded';
+
+const itemWasEdited = (item: any) =>
+  flagOn(item?.is_edited) ||
+  flagOn(item?.is_updated) ||
+  flagOn(item?.edited) ||
+  flagOn(item?.was_edited) ||
+  flagOn(item?.has_been_edited) ||
+  versionStatusText(item) === 'updated' ||
+  versionStatusText(item).includes('edited') ||
+  itemStatusText(item) === 'updated' ||
+  itemStatusText(item) === 'edited';
+
+const prescriptionItemId = (item: any) =>
+  String(item?.id || item?.prescription_id || '').trim();
+
+const collectPrescriptionVersions = (payload: any, prescription: any) => {
+  const lists = [
+    prescription?.versions,
+    prescription?.revisions,
+    prescription?.previous_versions,
+    payload?.prescription_versions,
+    payload?.prescription?.versions,
+    payload?.versions,
+  ];
+  for (const list of lists) {
+    if (Array.isArray(list) && list.length > 0) return list;
+  }
+
+  const previous =
+    prescription?.previous_prescription ||
+    prescription?.replaced_prescription ||
+    payload?.previous_prescription;
+  if (previous && typeof previous === 'object') {
+    return [prescription, previous].filter(Boolean);
+  }
+
+  return prescription ? [prescription] : [];
+};
+
+export type PrescriptionVersionRow = {
+  id: string;
+  label: string;
+  mark: 'updated' | 'replaced';
+  isCurrent: boolean;
+};
+
+export type PrescriptionEditView = {
+  notify: boolean;
+  mark: 'updated' | 'replaced' | null;
+  notice: string;
+  versions: PrescriptionVersionRow[];
+};
+
+/** Latest edited prescription is "Updated"; earlier copies are "Replaced". */
+export const getPrescriptionEditView = (
+  payload: any,
+  prescription: any,
+): PrescriptionEditView => {
+  const empty: PrescriptionEditView = {
+    notify: false,
+    mark: null,
+    notice: '',
+    versions: [],
+  };
+  if (!prescription) return empty;
+
+  const list = collectPrescriptionVersions(payload, prescription);
+  const updatedFromApi = isPrescriptionUpdatedFlag(payload, prescription);
+  const edited =
+    updatedFromApi ||
+    itemWasEdited(prescription) ||
+    itemWasEdited(payload) ||
+    flagOn(payload?.prescription_edited) ||
+    itemWasReplaced(prescription) ||
+    list.length > 1;
+
+  if (!edited) return empty;
+
+  if (updatedFromApi && !itemWasReplaced(prescription)) {
+    return {
+      notify: true,
+      mark: 'updated',
+      notice:
+        'This prescription has been updated. You are viewing the latest version.',
+      versions: [],
+    };
+  }
+
+  const currentId = prescriptionItemId(prescription);
+  const ranked = list.map((item, index) => ({
+    item,
+    index,
+    versionNo: Number(
+      item?.version ?? item?.version_number ?? item?.revision ?? NaN,
+    ),
+    latestFlag:
+      (flagOn(item?.is_latest) ||
+        flagOn(item?.is_current) ||
+        flagOn(item?.is_active)) &&
+      !itemWasReplaced(item),
+  }));
+
+  let latestIndex = ranked.findIndex(row => row.latestFlag);
+  if (latestIndex < 0) {
+    const numbered = ranked.filter(row => Number.isFinite(row.versionNo));
+    if (numbered.length) {
+      const max = Math.max(...numbered.map(row => row.versionNo));
+      latestIndex = ranked.findIndex(row => row.versionNo === max);
+    } else if (!itemWasReplaced(prescription)) {
+      latestIndex = ranked.findIndex(
+        row => prescriptionItemId(row.item) === currentId,
+      );
+    }
+  }
+
+  const versions: PrescriptionVersionRow[] = ranked.map((row, index) => {
+    const id = prescriptionItemId(row.item) || String(index);
+    const isLatest = index === latestIndex;
+    const code = String(row.item?.prescription_code || '').trim();
+    const label = code
+      ? code
+      : Number.isFinite(row.versionNo)
+        ? `Version ${row.versionNo}`
+        : isLatest
+          ? 'Latest prescription'
+          : 'Earlier prescription';
+    return {
+      id,
+      label,
+      mark: isLatest ? 'updated' : 'replaced',
+      isCurrent: currentId ? id === currentId : isLatest,
+    };
+  });
+
+  const current =
+    versions.find(row => row.isCurrent) ||
+    (latestIndex >= 0 ? versions[latestIndex] : undefined);
+  const mark = current?.mark || (itemWasReplaced(prescription) ? 'replaced' : 'updated');
+
+  return {
+    notify: true,
+    mark,
+    notice:
+      mark === 'replaced'
+        ? 'This prescription was replaced by a newer version.'
+        : 'This prescription was edited. You are viewing the latest version.',
+    versions: versions.length > 1 ? versions : [],
+  };
+};
+
 const medicineSequence = (item: any, index: number) => {
   const raw =
     item?.sequence ??

@@ -296,7 +296,7 @@ const MyProductCard = ({
                 ) : null}
 
                 {/* Remove → cart update API (qty 0) for prescribed + My Cart */}
-                {(showNormalControls || isPrescribed) ? (
+                {/* {(showNormalControls || isPrescribed) ? (
                     <TouchableOpacity
                         activeOpacity={0.85}
                         onPress={() =>
@@ -307,7 +307,7 @@ const MyProductCard = ({
                         <TablerIcon name="trash" size={14} color="#B91C1C" />
                         <Text style={styles.removeBtnText}>Remove</Text>
                     </TouchableOpacity>
-                ) : null}
+                ) : null} */}
             </View>
         </View>
     );

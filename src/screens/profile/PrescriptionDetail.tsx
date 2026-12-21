@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -49,6 +49,8 @@ import {
   getSuggestionList,
   buildPrescriptionDownloadText,
   getSymptomDescription,
+  getPrescriptionEditView,
+  isPrescriptionUpdatedFlag,
   normalizePrescriptionPayload,
 } from '../../utils/prescriptionDetailUtils';
 import { formatPrescriptionId } from '../../utils/formatDisplayId';
@@ -305,6 +307,7 @@ const PrescriptionDetail = (props: any) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const editNoticeKey = useRef('');
   const [payload, setPayload] = useState<any>(
     params.PrisData
       ? {
@@ -338,7 +341,23 @@ const PrescriptionDetail = (props: any) => {
         }
         return;
       }
-      setPayload(res?.data ?? null);
+      const detail =
+        res?.data && typeof res.data === 'object' ? res.data : null;
+      if (!detail) {
+        if (!hasSeedData) {
+          showSuccessToast(res?.message || 'Prescription not found', 'error');
+          if (!params.PrisData) setPayload(null);
+        }
+        return;
+      }
+      setPayload({
+        ...detail,
+        is_prescription_updated:
+          detail.is_prescription_updated ??
+          res?.is_prescription_updated ??
+          detail?.prescription?.is_prescription_updated ??
+          detail?.appointment?.is_prescription_updated,
+      });
     } catch {
       if (!hasSeedData) {
         showSuccessToast('Unable to load prescription', 'error');
@@ -460,6 +479,28 @@ const PrescriptionDetail = (props: any) => {
   )
     .replace(/_/g, ' ')
     .trim();
+  const editView = useMemo(
+    () => getPrescriptionEditView(payload, prescription),
+    [payload, prescription],
+  );
+  const prescriptionUpdated = isPrescriptionUpdatedFlag(payload, prescription);
+  const shownStatus =
+    prescriptionUpdated || editView.mark === 'updated'
+      ? 'Updated'
+      : editView.mark === 'replaced'
+        ? 'Replaced'
+        : statusLabel;
+
+  useEffect(() => {
+    if (!editView.notify) return;
+    const key = `${normalized.prescriptionId || ''}:${editView.mark}`;
+    if (editNoticeKey.current === key) return;
+    editNoticeKey.current = key;
+    showSuccessToast(
+      editView.notice,
+      editView.mark === 'replaced' ? 'error' : 'success',
+    );
+  }, [editView, normalized.prescriptionId]);
 
   const openMedicine = useCallback(
     (medicine: any) => {
@@ -502,11 +543,11 @@ const PrescriptionDetail = (props: any) => {
   const openRxHelp = () => {
     const appointmentId = String(
       lookupId ||
-        appointment?.appointment_id ||
-        appointment?.consultation_id ||
-        payload?.appointment_id ||
-        payload?.consultation_id ||
-        '',
+      appointment?.appointment_id ||
+      appointment?.consultation_id ||
+      payload?.appointment_id ||
+      payload?.consultation_id ||
+      '',
     ).trim();
     if (appointmentId) {
       props.navigation.navigate('ChatScreen', {
@@ -771,7 +812,13 @@ const PrescriptionDetail = (props: any) => {
             }
           >
             {/* ===== RX PAPER ===== */}
-            <View style={styles.paper}>
+            <View
+              style={[
+                styles.paper,
+                (prescriptionUpdated || editView.mark === 'updated') &&
+                styles.paperUpdated,
+              ]}
+            >
               {/* Doctor letterhead */}
               <View style={styles.letterhead}>
                 <DoctorAvatar
@@ -843,8 +890,24 @@ const PrescriptionDetail = (props: any) => {
                   <Text style={styles.rxDate}>
                     {formatIssuedLabel(normalized.issuedOn)}
                   </Text>
-                  <View style={styles.statusPill}>
-                    <Text style={styles.statusText}>{statusLabel}</Text>
+                  <View
+                    style={[
+                      styles.statusPill,
+                      (prescriptionUpdated || editView.mark === 'updated') &&
+                      styles.statusPillUpdated,
+                      editView.mark === 'replaced' && styles.statusPillReplaced,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusText,
+                        (prescriptionUpdated || editView.mark === 'updated') &&
+                        styles.statusTextUpdated,
+                        editView.mark === 'replaced' && styles.statusTextReplaced,
+                      ]}
+                    >
+                      {shownStatus}
+                    </Text>
                   </View>
                   {!paymentBreakdown && paymentAmount != null ? (
                     <RupeeAmount
@@ -860,6 +923,52 @@ const PrescriptionDetail = (props: any) => {
                 </View>
               </View>
             </View>
+
+            {editView.notify || prescriptionUpdated ? (
+              <View
+                style={[
+                  styles.editNotice,
+                  editView.mark === 'replaced' && styles.editNoticeReplaced,
+                ]}
+              >
+                {prescriptionUpdated || editView.mark === 'updated' ? (
+                  <Text style={styles.editNoticeTitle}>Updated prescription</Text>
+                ) : null}
+                <Text style={styles.editNoticeText}>
+                  {prescriptionUpdated
+                    ? 'This prescription has been updated. You are viewing the latest version.'
+                    : editView.notice}
+                </Text>
+                {editView.versions.length > 0 ? (
+                  <View style={styles.versionList}>
+                    {editView.versions.map(version => (
+                      <View key={version.id} style={styles.versionRow}>
+                        <Text style={styles.versionLabel} numberOfLines={1}>
+                          {version.label}
+                          {version.isCurrent ? ' · This version' : ''}
+                        </Text>
+                        <View
+                          style={[
+                            styles.versionMark,
+                            version.mark === 'replaced' && styles.versionMarkReplaced,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.versionMarkText,
+                              version.mark === 'replaced' &&
+                              styles.versionMarkTextReplaced,
+                            ]}
+                          >
+                            {version.mark === 'updated' ? 'Updated' : 'Replaced'}
+                          </Text>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
 
             {paymentBreakdown ? (
               <View style={styles.card}>
@@ -1347,6 +1456,11 @@ const styles = StyleSheet.create({
       android: { elevation: 2 },
     }),
   },
+  paperUpdated: {
+    // borderColor: '#0D614E',
+    // borderWidth: 2,
+    // backgroundColor: '#F4FBF8',
+  },
   letterhead: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1464,6 +1578,76 @@ const styles = StyleSheet.create({
     color: C.ok,
     fontFamily: Fonts.PoppinsSemiBold,
     textTransform: 'capitalize',
+  },
+  statusPillUpdated: {
+    backgroundColor: '#E8F6F2',
+  },
+  statusPillReplaced: {
+    backgroundColor: '#FEF3C7',
+  },
+  statusTextUpdated: {
+    color: '#0D614E',
+  },
+  statusTextReplaced: {
+    color: '#92400E',
+  },
+  editNotice: {
+    marginTop: 12,
+    backgroundColor: '#E8F6F2',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#0D614E',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  editNoticeTitle: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#0D614E',
+    fontFamily: Fonts.PoppinsSemiBold,
+    marginBottom: 2,
+  },
+  editNoticeReplaced: {
+    backgroundColor: '#FEF3C7',
+  },
+  editNoticeText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsMedium,
+  },
+  versionList: {
+    marginTop: 8,
+    gap: 6,
+  },
+  versionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  versionLabel: {
+    flex: 1,
+    fontSize: 12,
+    color: '#334155',
+    fontFamily: Fonts.PoppinsMedium,
+  },
+  versionMark: {
+    backgroundColor: '#0D614E',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  versionMarkReplaced: {
+    backgroundColor: '#92400E',
+  },
+  versionMarkText: {
+    fontSize: 10,
+    color: '#FFFFFF',
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  versionMarkTextReplaced: {
+    color: '#FFFFFF',
   },
   feeText: {
     marginTop: 6,
