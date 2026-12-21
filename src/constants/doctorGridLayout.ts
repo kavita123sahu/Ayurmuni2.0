@@ -3,30 +3,29 @@ import { SCREEN, SCREEN_PADDING_H } from './layout';
 
 /**
  * Doctor grid card (Home, Consult, All Doctors).
- * Fixed vertical slots keep every card in a row the same height.
+ * Name and specialty use only the lines they need.
+ * Skeleton height uses the two-line max so loading cards stay stable.
  */
 export const DOCTOR_GRID = {
-  gap: 12,
+  gap: 10,
   cardRadius: 14,
   imageRadius: 14,
-  cardPaddingH: 10,
+  cardPaddingH: 8,
   cardPaddingTop: 0,
-  cardPaddingBottom: 10,
-  bodyPaddingTop: 8,
-  photoHeight: 128,
-  /** Two reserved name lines so short and long names keep the same card height */
+  cardPaddingBottom: 8,
+  bodyPaddingTop: 6,
+  photoHeight: 118,
   nameLineHeight: 18,
   nameHeight: 36,
-  nameToSpecialty: 3,
-  /** Specialty under name */
-  specialtyHeight: 15,
-  specialtyToStats: 6,
-  statsHeight: 18,
-  statsToCta: 8,
-  /** Same as specialtyToStats / statsToCta — used by shimmer skeletons */
-  statsGap: 6,
-  ctaGap: 8,
-  ctaHeight: 34,
+  nameToSpecialty: 2,
+  specialtyLineHeight: 14,
+  specialtyHeight: 28,
+  specialtyToStats: 4,
+  statsHeight: 16,
+  statsToCta: 6,
+  statsGap: 4,
+  ctaGap: 6,
+  ctaHeight: 32,
   ctaRadius: 10,
 } as const;
 

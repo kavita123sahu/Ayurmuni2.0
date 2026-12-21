@@ -130,12 +130,13 @@ const styles = StyleSheet.create({
   },
   row: {
     justifyContent: 'space-between',
+    alignItems: 'stretch',
     marginBottom: COL_GAP,
   },
   cardWrap: {
     ...FLUID_HALF,
     flexShrink: 1,
-    overflow: 'hidden',
+    alignSelf: 'stretch',
   },
   loaderContainer: {
     flex: 1,

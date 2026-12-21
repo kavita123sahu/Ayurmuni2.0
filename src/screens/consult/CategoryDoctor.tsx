@@ -1066,6 +1066,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
+    alignItems: 'stretch',
     rowGap: DOCTOR_GRID.gap,
     marginBottom: 8,
   },
@@ -1073,6 +1074,7 @@ const styles = StyleSheet.create({
     ...FLUID_HALF,
     flexShrink: 1,
     minWidth: 0,
+    alignSelf: 'stretch',
   },
   productGrid: {
     flexDirection: 'row',
