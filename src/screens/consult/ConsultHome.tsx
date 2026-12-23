@@ -38,7 +38,7 @@ import { RootStackParamList } from '../../../type';
 import { Colors } from '../../common/Colors';
 import { SCREEN_THEME } from '../../constants/screenTheme';
 import { Fonts } from '../../common/Fonts';
-import { useConsultData } from '../../hooks/useConsultData';
+import { useAllDoctors, useConsultData } from '../../hooks/useConsultData';
 import Detailimages from '../../components/Detailimages';
 import { useBanners } from '../../hooks/useBanners';
 import OrangeLabHomeSection from '../../components/home/OrangeLabHomeSection';
@@ -71,7 +71,7 @@ import { useHomeData } from '../../hooks/UseHomeData';
 import { getServiceCategoryId } from '../../utils/serviceCategoryUtils';
 import AyurmuniBrandShade from '../../components/AyurmuniBrandShade';
 import { goBackToHomeTab } from '../../navigation/navigationUtils';
-import { isDietitian } from '../../utils/doctorUtils';
+import { isDietitian, isGeneralConsultationDoctor } from '../../utils/doctorUtils';
 import DiseaseSelectionModal from '../../components/DiseaseSelectionModal';
 import { useHealthProfilePrompt } from '../../hooks/useHealthProfilePrompt';
 
@@ -106,6 +106,15 @@ const ConsultHome = () => {
     topDoctors,
     onRefresh,
   } = useConsultData({ fetchDoctors: true, fetchCategories: true });
+  const {
+    loading: generalConsultLoading,
+    doctorData: generalConsultDoctors,
+    refresh: refreshGeneralConsultDoctors,
+  } = useAllDoctors({
+    is_general_consultation: true,
+    page: 1,
+    page_size: 6,
+  });
   const healthProfile = useHealthProfilePrompt(onRefresh);
 
   const dispatch = useAppDispatch();
@@ -160,6 +169,28 @@ const ConsultHome = () => {
       ),
     );
   }, [topDoctors, debouncedSearch]);
+
+  const filteredGeneralConsultDoctors = useMemo(() => {
+    const list = generalConsultDoctors || [];
+    const anyFlagged = list.some(
+      (doctor: any) =>
+        doctor?.is_general_consultation !== undefined ||
+        doctor?.doctor?.is_general_consultation !== undefined,
+    );
+    const generalOnly = anyFlagged
+      ? list.filter(isGeneralConsultationDoctor)
+      : list;
+    const q = debouncedSearch.trim();
+    if (!q) return generalOnly;
+    return generalOnly.filter((doctor: any) =>
+      matchesSearch(
+        q,
+        doctor?.full_name,
+        doctor?.qualification,
+        doctor?.specialization_name,
+      ),
+    );
+  }, [generalConsultDoctors, debouncedSearch]);
 
   const handleCartUpdate = useCallback(
     async (item: any, newQty: number) => {
@@ -378,6 +409,7 @@ const ConsultHome = () => {
               onRefresh();
               refreshProducts();
               fetchConsultHistory({});
+              refreshGeneralConsultDoctors();
             }}
             colors={[Colors.primaryColor]}
           />
@@ -471,6 +503,22 @@ const ConsultHome = () => {
                   />
                 </>
               )}
+
+              <SectionHeader
+                title="General Consultation"
+                actionText="View All"
+                onPress={() => navigation.navigate('generalconsultationScreen')}
+              />
+              {generalConsultLoading && filteredGeneralConsultDoctors.length === 0 ? (
+                <TopDoctorsCardSkeleton count={4} />
+              ) : filteredGeneralConsultDoctors.length > 0 ? (
+                <TopDoctorsCard
+                  data={filteredGeneralConsultDoctors}
+                  navigation={navigation}
+                  layout="grid"
+                  limit={4}
+                />
+              ) : null}
 
               {/* <SectionHeader
                 title="Health Lab"

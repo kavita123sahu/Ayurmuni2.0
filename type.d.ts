@@ -57,6 +57,7 @@ export type RootStackParamList = {
     consultationId: string
   }
   AllDoctors: undefined;
+  generalconsultationScreen: undefined;
   CategoryDoctor: {
     categoryName?: string;
     categoryId?: string;

@@ -309,6 +309,16 @@ export const parseDeepLink = (rawUrl: string): DeepLinkParseResult => {
     if (second.toLowerCase() === 'history') {
       return { ok: true, target: target('ConsultHistory'), url };
     }
+    if (
+      second.toLowerCase() === 'general' ||
+      second.toLowerCase() === 'general-consultation'
+    ) {
+      return {
+        ok: true,
+        target: target('generalconsultationScreen', undefined, { requiresAuth: false }),
+        url,
+      };
+    }
     if (second.toLowerCase() === 'concern' && third) {
       const categoryId = requireId(third);
       if (!categoryId) return invalid(url, 'invalid');

@@ -628,7 +628,7 @@ const HomePage: React.FC = (props: any) => {
               <View style={styles.bannerSection}>
                 <Detailimages
                   images={homeBannerImages}
-                  DynamicResize="contain"
+                  DynamicResize="cover"
                   aspectRatio={2.05}
                   autoSlide
                   embedded

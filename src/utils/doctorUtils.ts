@@ -39,6 +39,16 @@ export const getFavoriteStateFromToggleResponse = (
 
 const isTrueFlag = (v: unknown) => v === true || v === 'true' || v === 1 || v === '1';
 
+/** `is_general_consultation` from doctor list / profile payloads. */
+export const isGeneralConsultationDoctor = (item: any): boolean => {
+  if (!item) return false;
+  return (
+    isTrueFlag(item?.is_general_consultation) ||
+    isTrueFlag(item?.doctor?.is_general_consultation) ||
+    isTrueFlag(item?.doctor_details?.is_general_consultation)
+  );
+};
+
 /** `is_dietitian` from doctor list / profile / slot / appointment payloads (top level or nested doctor). */
 export const isDietitian = (item: any): boolean => {
   if (!item) return false;
