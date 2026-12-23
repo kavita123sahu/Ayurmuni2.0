@@ -94,10 +94,10 @@ export const buildBothCategoryProductsParams = (bannerItem?: any) => {
   );
   const categoryName = String(
     bannerItem?.category_name ||
-      bannerItem?.title ||
-      bannerItem?.name ||
-      bannerItem?.banner_title ||
-      'Shop all',
+    bannerItem?.title ||
+    bannerItem?.name ||
+    bannerItem?.banner_title ||
+    'Shop all',
   ).trim();
 
   /** Brand banner with no category/subcategory → filter by brand id only. */
@@ -115,10 +115,10 @@ export const buildBothCategoryProductsParams = (bannerItem?: any) => {
     ...(!brandOnly && categoryName ? { categoryName } : {}),
     ...(!brandOnly && (bannerItem?.description || bannerItem?.category_desc)
       ? {
-          categoryDesc: String(
-            bannerItem?.description || bannerItem?.category_desc || '',
-          ),
-        }
+        categoryDesc: String(
+          bannerItem?.description || bannerItem?.category_desc || '',
+        ),
+      }
       : {}),
   };
 };
@@ -277,20 +277,20 @@ export const resolveBannerNavigation = (
       const base = buildBothCategoryProductsParams(bannerItem);
       const hasCategoryTarget = Boolean(
         base.categoryId ||
-          base.productSubcategoryId ||
-          pickId(
-            bannerItem?.product_category_id,
-            bannerItem?.category_id,
-            bannerItem?.categoryId,
-            bannerItem?.product_subcategory_id,
-            bannerItem?.subcategory_id,
-            bannerItem?.sub_category_id,
-          ),
+        base.productSubcategoryId ||
+        pickId(
+          bannerItem?.product_category_id,
+          bannerItem?.category_id,
+          bannerItem?.categoryId,
+          bannerItem?.product_subcategory_id,
+          bannerItem?.subcategory_id,
+          bannerItem?.sub_category_id,
+        ),
       );
       const pathBrandId =
         entityId &&
-        !base.brand_name_id &&
-        (!hasCategoryTarget || Boolean(base.brandOnly))
+          !base.brand_name_id &&
+          (!hasCategoryTarget || Boolean(base.brandOnly))
           ? entityId
           : '';
 
@@ -300,10 +300,10 @@ export const resolveBannerNavigation = (
           ...base,
           ...(pathBrandId
             ? {
-                brand_name_id: pathBrandId,
-                brandId: pathBrandId,
-                brandOnly: true,
-              }
+              brand_name_id: pathBrandId,
+              brandId: pathBrandId,
+              brandOnly: true,
+            }
             : entityId && !base.categoryId && !base.brand_name_id
               ? { categoryId: entityId }
               : {}),
@@ -359,8 +359,8 @@ export const resolveBannerNavigation = (
       if (!entityId) return { screen: 'AllDoctors' };
       const symptoms = Array.isArray(bannerItem?.symptoms)
         ? bannerItem.symptoms
-            .map((s: any) => String(s || '').trim())
-            .filter(Boolean)
+          .map((s: any) => String(s || '').trim())
+          .filter(Boolean)
         : [];
       return {
         screen: 'CategoryDoctor',
@@ -368,9 +368,9 @@ export const resolveBannerNavigation = (
           categoryId: entityId,
           categoryName: String(
             bannerItem?.name ||
-              bannerItem?.title ||
-              bannerItem?.category_name ||
-              'Concern',
+            bannerItem?.title ||
+            bannerItem?.category_name ||
+            'Concern',
           ),
           categoryDesc: String(bannerItem?.description || '').trim() || undefined,
           categorySubscription:

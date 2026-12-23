@@ -34,6 +34,7 @@ import {
   resolveDoctorSpecializationLabels,
 } from '../../utils/doctorUtils';
 import { showSuccessToast } from '../../config/Key';
+import { logMetaSchedule } from '../../utils/metaEvents';
 
 const { height } = Dimensions.get('window');
 const SHEET_HEIGHT = height / 2.1;
@@ -320,6 +321,21 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
   }, [SlotsDetail]);
 
   const [registeredPhone, setRegisteredPhone] = useState('');
+  const scheduleTrackedRef = useRef(false);
+
+  useEffect(() => {
+    if (scheduleTrackedRef.current) return;
+    scheduleTrackedRef.current = true;
+    logMetaSchedule({
+      doctorId:
+        SlotsDetail?.doctor?.id ||
+        SlotsDetail?.doctor?.doctor_id ||
+        SlotsDetail?.doctor_id,
+      appointmentId: String(booking.bookingId || ''),
+      value: Number(booking.amount) || 0,
+      source: 'booking_confirm',
+    });
+  }, [SlotsDetail, booking.amount, booking.bookingId]);
 
   useEffect(() => {
     let active = true;

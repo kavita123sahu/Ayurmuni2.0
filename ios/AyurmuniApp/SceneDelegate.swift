@@ -1,4 +1,5 @@
 import UIKit
+import FBSDKCoreKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
@@ -18,5 +19,27 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     appWindow.windowScene = windowScene
     window = appWindow
     window?.makeKeyAndVisible()
+  }
+
+  func sceneDidBecomeActive(_ scene: UIScene) {
+    // Scene-based iOS apps do not get AppDelegate applicationDidBecomeActive,
+    // so Meta activate/open events are sent here.
+    AppEvents.shared.activateApp()
+    AppEvents.shared.flush()
+  }
+
+  func scene(
+    _ scene: UIScene,
+    openURLContexts URLContexts: Set<UIOpenURLContext>
+  ) {
+    guard let url = URLContexts.first?.url else {
+      return
+    }
+    ApplicationDelegate.shared.application(
+      UIApplication.shared,
+      open: url,
+      sourceApplication: nil,
+      annotation: nil
+    )
   }
 }

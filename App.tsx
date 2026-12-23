@@ -77,7 +77,7 @@ import * as Sentry from '@sentry/react-native';
 import {
   initializeOneSignal,
 } from './src/services/pushNotificationService';
-import { initMetaAppEvents } from './src/services/metaAppEvents';
+import { initMetaAppEvents } from './src/utils/metaEvents';
 
 import {
   setupOneSignalInAppListeners,

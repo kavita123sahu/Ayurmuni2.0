@@ -83,6 +83,7 @@ const ProductSectionScreen = ({ navigation, route }: any) => {
             navigation={navigation}
             isGrid
             nested
+            clickSource="product_section"
           />
         )}
         {loadingMore ? (

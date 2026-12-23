@@ -35,6 +35,7 @@ import { formatTo12Hour } from '../../common/DataInterface';
 import { RupeeAmount } from '../../utils/currencyUtils';
 import CouponApplyCard from '../../components/CouponApplyCard';
 import { useCheckoutCoupons } from '../../hooks/useCheckoutCoupons';
+import { logMetaInitiateCheckout } from '../../utils/metaEvents';
 import TablerIcon from '../../components/TablerIcon';
 import AppHeader from '../../components/AppHeader';
 import DoctorAvatar from '../../components/DoctorAvatar';
@@ -715,6 +716,18 @@ const RazorpayScreen = ({ route, navigation }: any) => {
             total: payableFromQuote != null ? payableFromQuote : quote.total,
         };
     }, [feeQuote, consultationFee, couponDiscount, appliedCoupon, quotedCouponCode]);
+
+    const consultCheckoutTrackedRef = useRef(false);
+    useEffect(() => {
+        if (consultCheckoutTrackedRef.current) return;
+        consultCheckoutTrackedRef.current = true;
+        logMetaInitiateCheckout({
+            value: Number(feeBreakdown.total) || Number(consultationFee) || 0,
+            numItems: 1,
+            source: 'consult_checkout',
+            contentIds: planDoctorId,
+        });
+    }, [consultationFee, feeBreakdown.total, planDoctorId]);
 
     const handleSelectPlan = useCallback(
         async (plan: MyPlan) => {

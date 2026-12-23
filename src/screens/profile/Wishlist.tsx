@@ -98,6 +98,7 @@ const Wishlist = (props: any) => {
             isWishlistScreen
             navigation={props.navigation}
             setProductData={setWishlistData}
+            clickSource="wishlist"
           />
         ) : (
           <EmptyState

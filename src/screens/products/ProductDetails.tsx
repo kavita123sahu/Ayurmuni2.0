@@ -35,6 +35,7 @@ import {
     isItemWishlisted,
     toggleWishlistItem,
 } from '../../hooks/useWishlistSync';
+import { logMetaViewContent } from '../../utils/metaEvents';
 import {
     WishlistEvents,
     WISHLIST_UPDATED,
@@ -341,6 +342,37 @@ const ProductDetails = (props: any) => {
         scrollRef.current?.scrollTo({ y: 0, animated: false });
     }, [variantKey]);
 
+    const productViewTrackedRef = useRef('');
+    useEffect(() => {
+        if (loading || !ProductData) return;
+        const contentId = String(
+            activeVariant?.variant_id ??
+            activeVariant?.id ??
+            varientID ??
+            '',
+        ).trim();
+        if (!contentId || productViewTrackedRef.current === contentId) return;
+        productViewTrackedRef.current = contentId;
+        logMetaViewContent({
+            contentId,
+            contentType: 'product',
+            name: ProductData?.name,
+            price: Number(
+                activeVariant?.selling_price ?? ProductData?.selling_price,
+            ),
+            source: 'product_details',
+        });
+    }, [
+        loading,
+        ProductData,
+        ProductData?.name,
+        ProductData?.selling_price,
+        activeVariant?.id,
+        activeVariant?.variant_id,
+        activeVariant?.selling_price,
+        varientID,
+    ]);
+
     useEffect(() => {
         if (!variants?.length) {
             setSelectedVariant(null);
@@ -449,7 +481,7 @@ const ProductDetails = (props: any) => {
 
     /** Sets the cart line to an absolute quantity (0 removes it). */
     const changeCartQty = useCallback(
-        async (next: number) => {
+        async (next: number, clickSource = 'product_details') => {
             if (!cartVariantId) return false;
             if (next > cartQty) {
                 const stockMsg = getAddQtyBlockMessage(activeVariant, next);
@@ -462,6 +494,7 @@ const ProductDetails = (props: any) => {
             const success = await updateCartQuantity(cartVariantId, Math.max(0, next), {
                 currentQuantity: cartQty,
                 prescriptionRequired: isPrescriptionRequired(productForRx),
+                clickSource,
             });
             if (!success) {
                 showSuccessToast('Unable to update cart. Please try again.', 'error');
@@ -489,7 +522,10 @@ const ProductDetails = (props: any) => {
             }
 
             setPendingCta(goToCart ? 'buy' : 'add');
-            const success = await changeCartQty(1);
+            const success = await changeCartQty(
+                1,
+                goToCart ? 'product_details_buy_now' : 'product_details_add_to_cart',
+            );
             setPendingCta(null);
 
             if (success && goToCart) {

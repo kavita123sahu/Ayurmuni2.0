@@ -961,6 +961,7 @@ const CategoryProductsScreen = (props: any) => {
           quantity: newQty,
           currentQuantity: currentQty,
           prescriptionRequired: item?.prescription_required,
+          clickSource: 'category_products',
         }),
       );
       if (syncCartQuantity.rejected.match(result)) {

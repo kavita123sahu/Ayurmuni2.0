@@ -612,6 +612,7 @@ const CategoryDoctor = (props: any) => {
           quantity: newQty,
           currentQuantity: currentQty,
           prescriptionRequired: item?.prescription_required,
+          clickSource: 'category_doctor',
         }),
       );
       if (syncCartQuantity.rejected.match(result)) {

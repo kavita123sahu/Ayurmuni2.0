@@ -40,6 +40,10 @@ import {
 } from '../../services/pushNotificationService';
 import { AuthTheme as C } from '../../common/AuthTheme';
 import { acceptPolicies } from '../../services/PolicyServices';
+import {
+  logMetaCompleteRegistration,
+  logMetaLogin,
+} from '../../utils/metaEvents';
 
 const { height, width } = Dimensions.get('window');
 const isSmallDevice = height < 700;
@@ -143,6 +147,11 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
   };
 
   const enterApp = async (response: any) => {
+    if (NEW_CUSTOMER) {
+      logMetaLogin('phone_otp');
+    } else {
+      logMetaCompleteRegistration('phone_otp');
+    }
     const data = response?.data ?? {};
     const customer =
       data.customer && typeof data.customer === 'object' ? data.customer : {};

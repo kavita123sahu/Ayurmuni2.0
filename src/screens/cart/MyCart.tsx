@@ -546,6 +546,7 @@ const MyCart = ({ navigation, route }: any) => {
                                 currentQuantity: oldQty,
                                 prescriptionRequired: rxRequired,
                                 suppressAddedToast: true,
+                                clickSource: 'my_cart',
                             }),
                         ).unwrap();
                         await dispatch(
@@ -615,6 +616,7 @@ const MyCart = ({ navigation, route }: any) => {
                     currentQuantity: oldQty,
                     prescriptionRequired: rxRequired,
                     suppressAddedToast: true,
+                    clickSource: 'my_cart',
                 }),
             );
         },
@@ -661,6 +663,7 @@ const MyCart = ({ navigation, route }: any) => {
                     currentQuantity: Number(live?.quantity ?? oldQty) || oldQty,
                     prescriptionRequired: false,
                     suppressAddedToast: true,
+                    clickSource: 'my_cart',
                 }),
             ).unwrap();
 

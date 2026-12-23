@@ -43,6 +43,7 @@ interface Props {
   home?: boolean;
   onViewAllPress?: () => void;
   edgeScroll?: boolean;
+  clickSource?: string;
 }
 
 const SPACING = 12;
@@ -60,6 +61,7 @@ const TopSellingList: React.FC<Props> = ({
   home = false,
   onViewAllPress,
   edgeScroll = false,
+  clickSource,
 }) => {
   const dispatch = useAppDispatch();
   const variantQuantities = useAppSelector(state => state.cart.variantQuantities);
@@ -120,6 +122,9 @@ const TopSellingList: React.FC<Props> = ({
           quantity: newQty,
           currentQuantity: currentQty,
           prescriptionRequired: item?.prescription_required,
+          clickSource:
+            clickSource ||
+            (isWishlistScreen ? 'wishlist' : home ? 'home' : 'top_selling'),
         }),
       );
 
@@ -130,7 +135,7 @@ const TopSellingList: React.FC<Props> = ({
         );
       }
     },
-    [dispatch, resolveVariantId, variantQuantities],
+    [clickSource, dispatch, home, isWishlistScreen, resolveVariantId, variantQuantities],
   );
 
   useWishlistSync(setProductData, {

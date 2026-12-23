@@ -47,6 +47,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     return true
   }
 
+  func applicationDidBecomeActive(_ application: UIApplication) {
+    AppEvents.shared.activateApp()
+    AppEvents.shared.flush()
+  }
+
   private func registerForRemoteNotificationsIfAllowed(_ application: UIApplication) {
     UNUserNotificationCenter.current().getNotificationSettings { settings in
       switch settings.authorizationStatus {

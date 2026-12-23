@@ -9,6 +9,7 @@ import {
 import { updateProductItem } from '../store/slices/homeSlice';
 import { TogglewishlistProduct } from '../services/ProductServices';
 import { requireAuth } from '../services/guestAuth';
+import { logMetaAddToWishlist } from '../utils/metaEvents';
 
 type SetProducts = Dispatch<SetStateAction<any[]>>;
 
@@ -167,8 +168,9 @@ export async function toggleWishlistItem(item: {
       response?.data?.is_wishlist_item ??
       response?.data?.is_wishlisted ??
       response?.is_wishlist_item;
+    let resolved = next;
     if (serverFlag != null) {
-      const resolved = readWishlistFlag(serverFlag);
+      resolved = readWishlistFlag(serverFlag);
       wishlistCache.set(variantId, resolved);
       if (resolved !== next) {
         WishlistEvents.emit(WISHLIST_UPDATED, {
@@ -176,6 +178,13 @@ export async function toggleWishlistItem(item: {
           isWishlisted: resolved,
         } satisfies WishlistUpdatedPayload);
       }
+    }
+    if (resolved) {
+      logMetaAddToWishlist({
+        contentId: variantId,
+        name: String(item?.name || item?.product_name || '').trim() || undefined,
+        source: 'wishlist_toggle',
+      });
     }
     return 'ok';
   } catch {

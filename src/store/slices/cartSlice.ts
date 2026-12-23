@@ -101,6 +101,7 @@ import { resolveProductImageUri } from '../../utils/imageUtils';
 import { isCartLineOutOfStock } from '../../services/CartService';
 import { showSuccessToast } from '../../config/Key';
 import { formatOrderStockError } from '../../utils/productStockUtils';
+import { logMetaAddToCart } from '../../utils/metaEvents';
 
 const CART_CACHE_KEY = 'cart_data';
 
@@ -134,6 +135,45 @@ const maybeNotifyCartAdded = (
     quantity: Number(quantity),
     productName: String(productName),
     image: resolveProductImageUri(cartItem) || undefined,
+  });
+};
+
+const cartItemProductName = (cartItem: any | null) =>
+  String(
+    cartItem?.variant?.variant_title ??
+      cartItem?.variant?.title ??
+      cartItem?.product_name ??
+      cartItem?.name ??
+      '',
+  ).trim();
+
+const cartItemPrice = (cartItem: any | null) => {
+  const price = Number(
+    cartItem?.selling_price ??
+      cartItem?.variant?.selling_price ??
+      cartItem?.price ??
+      0,
+  );
+  return Number.isFinite(price) ? price : 0;
+};
+
+const maybeTrackMetaAddToCart = (
+  variantId: string,
+  quantity: number,
+  previousQty: number,
+  clickSource: string | undefined,
+  cartItem: any | null,
+) => {
+  if (Number(quantity) <= Number(previousQty)) {
+    return;
+  }
+  logMetaAddToCart({
+    variantId,
+    quantity: Number(quantity),
+    previousQuantity: Number(previousQty) || 0,
+    clickSource,
+    productName: cartItemProductName(cartItem),
+    price: cartItemPrice(cartItem),
   });
 };
 
@@ -252,6 +292,8 @@ type LineSyncPayload = {
   suppressAddedToast?: boolean;
   /** Listing screens toast the rejected payload themselves. */
   suppressErrorToast?: boolean;
+  /** Screen or button where the user tapped Add to cart. */
+  clickSource?: string;
 };
 
 const lineSyncKey = (payload: LineSyncPayload): string =>
@@ -624,6 +666,7 @@ export const addToCart = createAsyncThunk(
       currentQuantity,
       prescriptionRequired = false,
       suppressAddedToast = false,
+      clickSource,
     }: {
       variantId: string | number;
       quantity: number;
@@ -633,6 +676,7 @@ export const addToCart = createAsyncThunk(
       currentQuantity?: number;
       prescriptionRequired?: boolean;
       suppressAddedToast?: boolean;
+      clickSource?: string;
     },
     { rejectWithValue },
   ) => {
@@ -696,12 +740,18 @@ export const addToCart = createAsyncThunk(
         }
 
         invalidateCache(CART_CACHE_KEY);
+        const prescribedNextQty =
+          safeQty <= 0 ? 0 : Number(prescribedCartItem?.quantity ?? safeQty);
+        maybeTrackMetaAddToCart(
+          safeVariantId,
+          prescribedNextQty,
+          previousQty,
+          clickSource || 'my_cart',
+          prescribedCartItem,
+        );
         return {
           variantId: safeVariantId,
-          quantity:
-            safeQty <= 0
-              ? 0
-              : Number(prescribedCartItem?.quantity ?? safeQty),
+          quantity: prescribedNextQty,
           cartItemId: prescribedCartItemId,
           source: 'prescribed' as const,
           cartItem: prescribedCartItem,
@@ -744,6 +794,13 @@ export const addToCart = createAsyncThunk(
         source,
         cartItem,
         suppressAddedToast,
+      );
+      maybeTrackMetaAddToCart(
+        String(variantId),
+        Number(cartItem?.quantity ?? quantity),
+        previousQty,
+        clickSource || (source === 'prescribed' ? 'my_cart' : 'cart'),
+        cartItem,
       );
 
       return {
@@ -824,6 +881,7 @@ export const queueCartLineSync = createAsyncThunk(
               currentQuantity: latest.currentQuantity,
               prescriptionRequired: latest.prescriptionRequired,
               suppressAddedToast: Boolean(latest.suppressAddedToast),
+              clickSource: latest.clickSource,
             }),
           );
 
@@ -897,6 +955,7 @@ export const syncCartQuantity = createAsyncThunk(
       cartItemId?: string;
       currentQuantity?: number;
       prescriptionRequired?: boolean;
+      clickSource?: string;
     },
     { dispatch },
   ) => {
@@ -909,6 +968,7 @@ export const syncCartQuantity = createAsyncThunk(
         currentQuantity: payload.currentQuantity,
         prescriptionRequired: payload.prescriptionRequired,
         suppressErrorToast: true,
+        clickSource: payload.clickSource,
       }),
     ).unwrap();
   },

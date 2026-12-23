@@ -34,19 +34,31 @@
 				<string>com.ayurmuniecosystem</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>facebook</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>fb29407295668898110</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>5</string>
 	<key>FacebookAppID</key>
-	<string>000000000000000</string>
+	<string>29407295668898110</string>
 	<key>FacebookClientToken</key>
-	<string>PLACEHOLDER_META_CLIENT_TOKEN</string>
+	<string>751c13f9f2df657ba27d30b1253faf6e</string>
 	<key>FacebookDisplayName</key>
 	<string>Ayurmuni</string>
+	<key>FacebookAutoInitEnabled</key>
+	<true/>
 	<key>FacebookAutoLogAppEventsEnabled</key>
 	<true/>
 	<key>FacebookAdvertiserIDCollectionEnabled</key>
-	<true/>
+	<false/>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>
@@ -64,6 +76,10 @@
 	<true/>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
+		<string>fbapi</string>
+		<string>fb-messenger-share-api</string>
+		<string>fbauth2</string>
+		<string>fbshareextension</string>
 		<string>paytmmp</string>
 		<string>paytm</string>
 		<string>phonepe</string>
