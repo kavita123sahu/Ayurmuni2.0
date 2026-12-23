@@ -17,6 +17,10 @@ import { Fonts } from '../../common/Fonts';
 import * as _PROFILE_SERVICES from '../../services/ProfileServices';
 import { resetRootToHomeStack } from '../../navigation/navigationUtils';
 import {
+  peekPendingDeepLink,
+  resumeDeepLinkAfterAuth,
+} from '../../navigation/deepLinkHandler';
+import {
   isGuestUser,
   markAsGuest,
   syncAccessFromProfile,
@@ -143,7 +147,12 @@ const Splash = (props: any) => {
       try {
         const token = await Utils.getData('_TOKEN');
         if (!token) {
-          await finish(() => props.navigation.replace('Welcome'));
+          const pendingLink = await peekPendingDeepLink();
+          await finish(() =>
+            pendingLink
+              ? props.navigation.replace('AuthStack', { screen: 'Login' })
+              : props.navigation.replace('Welcome'),
+          );
           return;
         }
 
@@ -159,6 +168,7 @@ const Splash = (props: any) => {
               screen: 'Home',
             }),
           );
+          void resumeDeepLinkAfterAuth();
           return;
         }
 
@@ -168,6 +178,7 @@ const Splash = (props: any) => {
               screen: 'Home',
             }),
           );
+          void resumeDeepLinkAfterAuth();
           return;
         }
 
@@ -179,6 +190,7 @@ const Splash = (props: any) => {
               screen: 'Home',
             }),
           );
+          void resumeDeepLinkAfterAuth();
           return;
         }
 
@@ -194,6 +206,7 @@ const Splash = (props: any) => {
             screen: 'Home',
           }),
         );
+        void resumeDeepLinkAfterAuth();
       } catch (error: any) {
         if (error?.response?.status === 403) {
           await finish(() =>
@@ -207,6 +220,7 @@ const Splash = (props: any) => {
             screen: 'Home',
           }),
         );
+        void resumeDeepLinkAfterAuth();
       }
     };
 

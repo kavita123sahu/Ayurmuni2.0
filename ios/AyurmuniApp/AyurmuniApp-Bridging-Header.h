@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
 #import <UserNotifications/UserNotifications.h>
+#import <React/RCTLinkingManager.h>
 
 void AyurmuniDeliverAPNsToken(NSData * _Nonnull deviceToken);
 void AyurmuniDeliverAPNsFailure(NSError * _Nonnull error);

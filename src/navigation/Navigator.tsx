@@ -102,6 +102,10 @@ import ConsultHome from "../screens/consult/ConsultHome";
 import ReviewGalleryScreen from "../components/ReviewGalleryScreen";
 import { navigationRef } from "./navigationRef";
 import { flushPendingNotificationNavigation } from "../screens/notifications/notificationRouter";
+import {
+  flushPendingDeepLink,
+  startDeepLinkListener,
+} from "./deepLinkHandler";
 import PatientVideoCall from "../screens/consult/PatientVideoCall";
 import { ScrollHideProvider } from "../context/ScrollHideContext";
 import { useHomeExitBackHandler } from "../hooks/useHomeExitBackHandler";
@@ -320,7 +324,9 @@ const Navigator = () => {
     <NavigationContainer
       ref={navigationRef}
       onReady={() => {
+        startDeepLinkListener();
         flushPendingNotificationNavigation();
+        void flushPendingDeepLink();
       }}
     >
       {/* Keep MainNavigator mounted so Wi‑Fi/cellular flaps never wipe app state */}

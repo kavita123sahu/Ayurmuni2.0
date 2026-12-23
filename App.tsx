@@ -66,6 +66,7 @@ import CustomNotification from './src/components/CustomNotification';
 import { registerInAppNotificationRef } from './src/services/inAppNotificationService';
 import { handleNotificationNavigation } from './src/screens/notifications/notificationRouter';
 import { navigationRef } from './src/navigation/navigationRef';
+import { startDeepLinkListener } from './src/navigation/deepLinkHandler';
 
 import CartAddedToastBar from './src/components/CartAddedToastBar';
 
@@ -170,6 +171,7 @@ const App = () => {
       setupOneSignalInAppListeners();
     });
     initMetaAppEvents();
+    startDeepLinkListener();
   }, []);
 
 

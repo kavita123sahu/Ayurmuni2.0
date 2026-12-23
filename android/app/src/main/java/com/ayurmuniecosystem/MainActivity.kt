@@ -16,6 +16,15 @@ class MainActivity : ReactActivity() {
   }
 
   /**
+   * singleTask delivers later App Link taps here. Keep the latest intent so
+   * React Native Linking can read the URL while the app is already running.
+   */
+  override fun onNewIntent(intent: android.content.Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+  }
+
+  /**
    * Returns the name of the main component registered from JavaScript. This is used to schedule
    * rendering of the component.
    */
