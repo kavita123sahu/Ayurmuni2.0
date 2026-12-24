@@ -1,6 +1,14 @@
 import { createStructuredDocumentPdf, type PdfTextSection, type StructuredDocumentPdfInput } from './documentPdfLayout';
 import { formatRupee } from './currencyUtils';
 import {
+  getMedicineDiscountPercent,
+  getMedicineGstPercent,
+  getPrescriptionConsultationFee,
+  getPrescriptionPaidTotal,
+  getPrescriptionPaymentLines,
+  splitInclusiveGst,
+} from './prescriptionPricing';
+import {
   buildBillToBlock,
   buildShipToBlock,
   buildWellnessFromBlock,
@@ -85,12 +93,30 @@ const buildMedicineTableRow = (med: any, index: number) => {
   const qty = getMedicineQuantity(med);
   const lineTotal = unitPrice != null ? unitPrice * qty : null;
   const lineMrp = (unitMrp ?? unitPrice ?? 0) * qty;
+  const gstPercent = getMedicineGstPercent(med);
+  const discountPercent = getMedicineDiscountPercent(med, unitMrp, unitPrice);
+  const split =
+    lineTotal != null
+      ? splitInclusiveGst(lineTotal, gstPercent)
+      : { taxable: 0, tax: 0 };
   const mrpNote =
     unitMrp != null && unitPrice != null && unitMrp > unitPrice
       ? `MRP ${money(unitMrp)}`
       : '';
+  const discountNote =
+    discountPercent > 0
+      ? `${Number(discountPercent.toFixed(2))}% off`
+      : '';
+  const gstNote = gstPercent > 0 ? `GST ${Number(gstPercent.toFixed(2))}%` : '';
 
-  const description = [name + subtitleLine, schedule, instruction, mrpNote]
+  const description = [
+    name + subtitleLine,
+    schedule,
+    instruction,
+    mrpNote,
+    discountNote,
+    gstNote,
+  ]
     .filter(Boolean)
     .join(' | ');
 
@@ -99,12 +125,15 @@ const buildMedicineTableRow = (med: any, index: number) => {
     description,
     qty: String(qty),
     rate: unitPrice != null ? money(unitPrice) : '-',
-    taxableValue: lineTotal != null ? money(lineTotal) : '-',
-    tax: '0.00',
+    taxableValue: lineTotal != null ? money(split.taxable) : '-',
+    tax: lineTotal != null ? money(split.tax) : '-',
     total: lineTotal != null ? money(lineTotal) : '-',
     qtyNum: qty,
     lineTotalNum: lineTotal ?? 0,
     lineMrpNum: lineTotal != null ? lineMrp : 0,
+    lineTaxableNum: lineTotal != null ? split.taxable : 0,
+    lineTaxNum: lineTotal != null ? split.tax : 0,
+    gstPercent,
   };
 };
 
@@ -163,7 +192,6 @@ const pushSection = (
 };
 
 const buildPaymentMeta = (data: any, appointment: any) => {
-  const amount = getPaymentAmount(data);
   const method = pick(
     data?.payment?.payment_method,
     data?.payment?.mode,
@@ -173,15 +201,25 @@ const buildPaymentMeta = (data: any, appointment: any) => {
     data?.payment?.payment_status,
     data?.payment?.status,
     appointment?.payment?.payment_status,
+    appointment?.payment?.status,
   );
 
   const parts = [
-    amount != null ? `Amount: ${formatRupee(amount, { decimals: 2 })}` : '',
     method ? `Method: ${method}` : '',
     status ? `Status: ${status}` : '',
   ].filter(Boolean);
 
   return parts.join(' · ') || '-';
+};
+
+const consultationFeeLabel = (data: any) => {
+  const amount = getPrescriptionConsultationFee(data);
+  return amount != null ? money(amount) : '';
+};
+
+const paidTotalLabel = (data: any) => {
+  const amount = getPrescriptionPaidTotal(data) ?? parseAmount(getPaymentAmount(data));
+  return amount != null ? money(amount) : '';
 };
 
 /** Full prescription PDF — mirrors PrescriptionDetail screen content. */
@@ -209,6 +247,8 @@ export async function buildPrescriptionPdfFromData(
   const medicineRows = medicines.map(buildMedicineTableRow);
   const medicineTotalSum = medicineRows.reduce((sum, row) => sum + row.lineTotalNum, 0);
   const medicineMrpSum = medicineRows.reduce((sum, row) => sum + row.lineMrpNum, 0);
+  const medicineTaxableSum = medicineRows.reduce((sum, row) => sum + row.lineTaxableNum, 0);
+  const medicineTaxSum = medicineRows.reduce((sum, row) => sum + row.lineTaxNum, 0);
   const totalQty = medicineRows.reduce((sum, row) => sum + row.qtyNum, 0);
   console.log('PRESCRIPTION_PDF_TOTALS =>', {
     totalQty,
@@ -218,7 +258,17 @@ export async function buildPrescriptionPdfFromData(
 
   const lineItems =
     medicineRows.length > 0
-      ? medicineRows.map(({ lineTotalNum: _t, lineMrpNum: _m, qtyNum: _q, ...row }) => row)
+      ? medicineRows.map(
+          ({
+            lineTotalNum: _t,
+            lineMrpNum: _m,
+            lineTaxableNum: _x,
+            lineTaxNum: _g,
+            qtyNum: _q,
+            gstPercent: _p,
+            ...row
+          }) => row,
+        )
       : [
           {
             sno: 1,
@@ -352,13 +402,42 @@ export async function buildPrescriptionPdfFromData(
       `Total quantity: ${totalQty}`,
       `Total MRP: ${formatRupee(medicineMrpSum, { decimals: 2 })}`,
       discount > 0 ? `Discount: - ${formatRupee(discount, { decimals: 2 })}` : '',
+      medicineTaxSum > 0
+        ? `Taxable amount: ${formatRupee(medicineTaxableSum, { decimals: 2 })}`
+        : '',
+      medicineTaxSum > 0
+        ? `GST: ${formatRupee(medicineTaxSum, { decimals: 2 })}`
+        : '',
       `Total amount: ${formatRupee(medicineTotalSum, { decimals: 2 })}`,
     ]);
+  }
+
+  const paymentLines = getPrescriptionPaymentLines({
+    ...data,
+    appointment,
+    payment: data?.payment ?? appointment?.payment,
+  });
+  if (paymentLines.length) {
+    pushSection(
+      sections,
+      'Payment Breakdown',
+      paymentLines.map(line => `${line.label}: ${formatRupee(line.value, { decimals: 2 })}`),
+    );
   }
 
   pushSection(sections, 'Prescribing Physician', physicianLines);
 
   const paymentMeta = buildPaymentMeta(data, appointment);
+  const consultationFee = consultationFeeLabel({
+    ...data,
+    appointment,
+    payment: data?.payment ?? appointment?.payment,
+  });
+  const paidTotal = paidTotalLabel({
+    ...data,
+    appointment,
+    payment: data?.payment ?? appointment?.payment,
+  });
   const paymentAmount = parseAmount(getPaymentAmount(data));
   const grandTotal =
     medicineTotalSum > 0
@@ -366,6 +445,9 @@ export async function buildPrescriptionPdfFromData(
       : paymentAmount != null
         ? money(paymentAmount)
         : '-';
+  const taxableTotal =
+    medicineTotalSum > 0 ? money(medicineTaxableSum) : grandTotal;
+  const taxTotal = medicineTotalSum > 0 ? money(medicineTaxSum) : '0.00';
 
   const input: StructuredDocumentPdfInput = {
     documentHeading: 'PRESCRIPTION',
@@ -401,6 +483,10 @@ export async function buildPrescriptionPdfFromData(
           ),
         ),
       },
+      ...(consultationFee
+        ? [{ label: 'Consultation fee', value: consultationFee }]
+        : []),
+      ...(paidTotal ? [{ label: 'Total paid', value: paidTotal }] : []),
       {
         label: 'Payment',
         value: paymentMeta,
@@ -431,9 +517,9 @@ export async function buildPrescriptionPdfFromData(
       { label: 'Rate', value: '-' },
       {
         label: 'Taxable',
-        value: grandTotal !== '-' ? grandTotal : '-',
+        value: taxableTotal !== '-' ? taxableTotal : '-',
       },
-      { label: 'IGST', value: '0.00' },
+      { label: 'IGST', value: taxTotal },
       { label: 'Grand Total', value: grandTotal },
     ],
     sections,

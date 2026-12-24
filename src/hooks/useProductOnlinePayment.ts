@@ -72,7 +72,7 @@ import {
   orderPayableAmount,
   OrderCartLine,
 } from '../utils/orderPayload';
-import { formatOrderStockError } from '../utils/productStockUtils';
+import { cartItemsLeftOutForStock, formatOrderStockError } from '../utils/productStockUtils';
 
 type CartLine = OrderCartLine & {
   variant_id: string | number;
@@ -97,6 +97,8 @@ type OnlinePaymentArgs = {
   /** cashfree | razorpay | icici — sent as payment_gateway on POST /order/ */
   gateway?: PaymentGateway;
   onCouponRejected?: () => void;
+  /** Place-order rejected some cart lines as unavailable. Caller drops them. */
+  onUnavailableItems?: (response: any) => void;
   onSuccess: (
     orderResult: any,
     orderedCartItems: Array<{
@@ -208,6 +210,7 @@ export const useProductOnlinePayment = () => {
       prepaidAmount,
       gateway = 'cashfree',
       onCouponRejected,
+      onUnavailableItems,
       onSuccess,
     }: OnlinePaymentArgs) => {
       if (isPaying || paymentStartedRef.current) return;
@@ -265,16 +268,51 @@ export const useProductOnlinePayment = () => {
         delete (placePayload as any).payment_method;
         placePayload.payment_gateway = apiGateway;
 
-        console.log(
-          'ONLINE_ORDER_PAYLOAD =>',
-          JSON.stringify(placePayload, null, 2),
-        );
-
+        let activeItems = cartItems;
+        let activeAmount = payableAmount;
         let orderResponse = await _ORDER_SERVICES.place_order_API(
           placePayload,
         );
-        console.log('ONLINE_ORDER_RESPONSE =>', orderResponse);
-        console.log('ONLINE_ORDER_RESPONSE_DATA =>', orderResponse?.data);
+        let toldStock = false;
+
+        for (let attempt = 0; attempt < 4 && !orderResponse?.success; attempt += 1) {
+          const rejected = cartItemsLeftOutForStock(orderResponse, activeItems);
+          if (!rejected.length) break;
+
+          const removed = activeItems.filter((item: any) =>
+            rejected.includes(String(item.cart_item_id || item.id || '')),
+          );
+          const kept = activeItems.filter(
+            (item: any) =>
+              !rejected.includes(String(item.cart_item_id || item.id || '')),
+          );
+          onUnavailableItems?.(orderResponse);
+          if (!kept.length) {
+            if (!toldStock) showSuccessToast('Out of stock', 'error');
+            return;
+          }
+
+          const removedValue = removed.reduce(
+            (sum: number, item: any) =>
+              sum + Number(item.price || 0) * Number(item.quantity || 0),
+            0,
+          );
+          activeItems = kept;
+          activeAmount = Math.max(0, Math.round(activeAmount - removedValue));
+          const nextPayload = buildPrepaidOrderPayload({
+            delivery_address_id: address.id,
+            cartItems: activeItems,
+            shipping_charges: shippingFee,
+            cod_charges: 0,
+            shipping_method: shippingMethod,
+            prepaid_amount: activeAmount,
+            coupon_code,
+            payment_gateway: apiGateway,
+          });
+          delete (nextPayload as any).payment_method;
+          nextPayload.payment_gateway = apiGateway;
+          orderResponse = await _ORDER_SERVICES.place_order_API(nextPayload);
+        }
 
         if (!orderResponse?.success) {
           const failMsg = String(
@@ -297,8 +335,18 @@ export const useProductOnlinePayment = () => {
               data: orderResponse?.data,
             });
             onCouponRejected?.();
-            delete (placePayload as any).coupon_code;
-            orderResponse = await _ORDER_SERVICES.place_order_API(placePayload);
+            const retryPayload = buildPrepaidOrderPayload({
+              delivery_address_id: address.id,
+              cartItems: activeItems,
+              shipping_charges: shippingFee,
+              cod_charges: 0,
+              shipping_method: shippingMethod,
+              prepaid_amount: activeAmount,
+              payment_gateway: apiGateway,
+            });
+            delete (retryPayload as any).payment_method;
+            retryPayload.payment_gateway = apiGateway;
+            orderResponse = await _ORDER_SERVICES.place_order_API(retryPayload);
             console.log('ONLINE_ORDER_RETRY_NO_COUPON =>', orderResponse);
             if (!orderResponse?.success) {
               const retryMsg = String(
@@ -306,7 +354,10 @@ export const useProductOnlinePayment = () => {
                   orderResponse?.data?.message ||
                   failMsg,
               );
-              showSuccessToast(retryMsg, 'error');
+              showSuccessToast(
+                formatOrderStockError(retryMsg) || 'Order failed',
+                'error',
+              );
               return;
             }
             // success on retry — continue with payment below
@@ -347,7 +398,7 @@ export const useProductOnlinePayment = () => {
               ...extra,
               payment_status: 'paid',
             },
-            cartItems.map((item: any) => ({
+            activeItems.map((item: any) => ({
               id: item.id,
               cart_item_id: item.id ?? item.cart_item_id,
               variant_id: String(item.variant_id),
@@ -360,7 +411,7 @@ export const useProductOnlinePayment = () => {
           );
         };
 
-        const orderedLines = cartItems.map((item: any) => ({
+        const orderedLines = activeItems.map((item: any) => ({
           id: item.id,
           cart_item_id: item.id ?? item.cart_item_id,
           variant_id: String(item.variant_id),

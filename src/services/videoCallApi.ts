@@ -1,8 +1,40 @@
-import { PermissionsAndroid, Platform } from 'react-native';
+import {
+  Alert,
+  Linking,
+  NativeModules,
+  PermissionsAndroid,
+  Platform,
+} from 'react-native';
 import { Utils } from '../common/Utils';
 import { BaseUrl } from '../config/Key';
 import { getAgoraAppId } from '../config/thirdParty';
 import { apiClient } from './APIconfig';
+
+export type CallPermissionStatus = {
+  camera: boolean;
+  microphone: boolean;
+  granted: boolean;
+};
+
+const showAlertAsync = (
+  title: string,
+  message: string,
+  buttons: { text: string; style?: 'cancel' | 'destructive' | 'default'; onPress?: () => void }[],
+): Promise<string> =>
+  new Promise(resolve => {
+    Alert.alert(
+      title,
+      message,
+      buttons.map(btn => ({
+        ...btn,
+        onPress: () => {
+          btn.onPress?.();
+          resolve(btn.text);
+        },
+      })),
+      { cancelable: false },
+    );
+  });
 
 export const FALLBACK_APP_ID = getAgoraAppId();
 
@@ -326,18 +358,125 @@ export async function apiEndCall(appointmentId: string) {
   });
 }
 
-export async function requestCallPermissions(): Promise<boolean> {
+async function checkCallPermissions(): Promise<CallPermissionStatus> {
+  if (Platform.OS === 'android') {
+    const camera = await PermissionsAndroid.check(
+      PermissionsAndroid.PERMISSIONS.CAMERA,
+    );
+    const microphone = await PermissionsAndroid.check(
+      PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+    );
+    return { camera, microphone, granted: camera && microphone };
+  }
+
+  try {
+    const module = NativeModules.CallPermissions;
+    if (module?.check) {
+      const result = await module.check();
+      const camera = !!result?.camera;
+      const microphone = !!result?.microphone;
+      return { camera, microphone, granted: camera && microphone };
+    }
+  } catch (e) {
+    console.log('[CallPermissions] iOS check failed:', e);
+  }
+  return { camera: false, microphone: false, granted: false };
+}
+
+async function requestNativeCallPermissions(): Promise<CallPermissionStatus> {
   if (Platform.OS === 'android') {
     const granted = await PermissionsAndroid.requestMultiple([
       PermissionsAndroid.PERMISSIONS.CAMERA,
       PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
     ]);
-    return (
-      granted[PermissionsAndroid.PERMISSIONS.CAMERA] === 'granted' &&
-      granted[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] === 'granted'
-    );
+    const camera =
+      granted[PermissionsAndroid.PERMISSIONS.CAMERA] ===
+      PermissionsAndroid.RESULTS.GRANTED;
+    const microphone =
+      granted[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] ===
+      PermissionsAndroid.RESULTS.GRANTED;
+    return { camera, microphone, granted: camera && microphone };
   }
-  return true;
+
+  try {
+    const module = NativeModules.CallPermissions;
+    if (module?.request) {
+      const result = await module.request();
+      // Supports both legacy boolean and new status object
+      if (typeof result === 'boolean') {
+        return { camera: result, microphone: result, granted: result };
+      }
+      const camera = !!result?.camera;
+      const microphone = !!result?.microphone;
+      const ok = result?.granted === true || (camera && microphone);
+      return { camera, microphone, granted: ok };
+    }
+  } catch (e) {
+    console.log('[CallPermissions] iOS request failed:', e);
+  }
+  return { camera: false, microphone: false, granted: false };
+}
+
+/**
+ * Ask for camera + mic before joining a video call.
+ * Shows an explanation first, then system prompts, then Settings if denied.
+ */
+export async function ensureCallPermissions(): Promise<boolean> {
+  const current = await checkCallPermissions();
+  if (current.granted) {
+    // Re-request on iOS so audio session is activated for Agora
+    if (Platform.OS === 'ios') {
+      await requestNativeCallPermissions();
+    }
+    return true;
+  }
+
+  const choice = await showAlertAsync(
+    'Enable Camera & Microphone',
+    'Ayurmuni needs camera and microphone access so you can join your video consultation with the doctor.',
+    [
+      { text: 'Not now', style: 'cancel' },
+      { text: 'Allow access', style: 'default' },
+    ],
+  );
+
+  if (choice !== 'Allow access') {
+    return false;
+  }
+
+  const result = await requestNativeCallPermissions();
+  if (result.granted) {
+    return true;
+  }
+
+  const missingParts = [
+    !result.camera ? 'Camera' : null,
+    !result.microphone ? 'Microphone' : null,
+  ].filter(Boolean) as string[];
+  const missingLabel =
+    missingParts.length > 0 ? missingParts.join(' and ') : 'Camera and Microphone';
+
+  await showAlertAsync(
+    'Permission required',
+    `${missingLabel} access is turned off for Ayurmuni. Open Settings, enable ${missingLabel}, then join the call again.`,
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Open Settings',
+        style: 'default',
+        onPress: () => {
+          Linking.openSettings().catch(() => {});
+        },
+      },
+    ],
+  );
+
+  return false;
+}
+
+/** @deprecated Prefer ensureCallPermissions — kept for call sites that only need a boolean. */
+export async function requestCallPermissions(): Promise<boolean> {
+  return ensureCallPermissions();
 }
 
 export type TokenInfo = {

@@ -16,7 +16,7 @@ interface Props {
   selected?: boolean;
   onSelect?: () => void;
   onPreview: () => void;
-  onDelete: () => void;
+  onDelete: () => void | Promise<void>;
 }
 
 const isImageFile = (item: any) => {
@@ -54,6 +54,7 @@ const MedicalRecordCard = ({
   onDelete,
 }: Props) => {
   const [deleteModal, setDeleteModal] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
 
   const showImage = useMemo(() => isImageFile(item), [item]);
   const imageUri = item?.file_url || item?.thumbnail_url || '';
@@ -70,7 +71,21 @@ const MedicalRecordCard = ({
   );
   const fileLabel = String(item?.file_type || 'FILE').toUpperCase();
 
+  const confirmDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await onDelete();
+      setDeleteModal(false);
+    } catch {
+      // Parent shows the error. Keep the popup open so Delete can be retried.
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
+    <View>
     <TouchableOpacity
       activeOpacity={0.88}
       onPress={onPreview}
@@ -146,6 +161,7 @@ const MedicalRecordCard = ({
           <TablerIcon name="trash" size={16} color="#DC2626" />
         </TouchableOpacity>
       </View>
+    </TouchableOpacity>
 
       <CommonModal
         visible={deleteModal}
@@ -154,13 +170,14 @@ const MedicalRecordCard = ({
         subtitle="Are you sure you want to delete this record?"
         cancelText="Cancel"
         confirmText="Delete"
-        onClose={() => setDeleteModal(false)}
-        onConfirm={() => {
+        loading={deleting}
+        onClose={() => {
+          if (deleting) return;
           setDeleteModal(false);
-          onDelete();
         }}
+        onConfirm={confirmDelete}
       />
-    </TouchableOpacity>
+    </View>
   );
 };
 

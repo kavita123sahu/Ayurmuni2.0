@@ -45,6 +45,7 @@ import {
     isPrescriptionRequired,
 } from '../../utils/prescriptionUtils';
 import {
+    computeCartMrpSavings,
     resolveCartItemSellingPrice,
 } from '../../utils/cartPriceUtils';
 import { formatRupee, RupeeAmount } from '../../utils/currencyUtils';
@@ -60,10 +61,10 @@ import { isCartLineOutOfStock } from '../../services/CartService';
 import {
     getAddQtyBlockMessage,
     getCartInventoryQty,
+    rejectedCartItemIds,
 } from '../../utils/productStockUtils';
 import { resolveImageUri } from '../../utils/imageUtils';
 import {
-    formatPrescriptionDate,
     getStatusLabel,
     isPrescriptionApproved,
     isPrescriptionRejected,
@@ -100,31 +101,31 @@ const rxStatusTone = (item: any) => {
     };
 };
 
-const groupRxLines = (lines: any[]) => {
-    const groups = new Map<string, { meta: any; items: any[] }>();
-    lines.forEach((item: any) => {
-        const key = String(item?.rx_group_id || item?.id);
-        const existing = groups.get(key);
-        if (existing) {
-            existing.items.push(item);
-            return;
-        }
-        groups.set(key, { meta: item?.rx_group || {}, items: [item] });
-    });
-    return [...groups.values()];
-};
-
-const previewItemsFor = (group: { meta: any; items: any[] }) => {
-    const raw = Array.isArray(group.meta?.items) ? group.meta.items : [];
-    return raw.length ? raw : group.items;
-};
+const cartLineVariantId = (item: any) =>
+    String(
+        item?.variant_id ||
+        item?.variant?.variant_id ||
+        item?.variant?.id ||
+        item?.product_variant_id ||
+        item?.product?.variant_id ||
+        item?.product?.default_variant_id ||
+        item?.medicine_id ||
+        item?.product_id ||
+        '',
+    ).trim();
 
 const markCartProductStock = (product: any, sourceItem: any) => {
-    const outOfStock =
-        isCartLineOutOfStock(sourceItem) ||
+    const stock = getCartInventoryQty(sourceItem);
+    const lineQty = Math.max(
+        0,
+        Number(sourceItem?.quantity ?? product?.quantity) || 0,
+    );
+    const covered = stock != null && stock > 0 && lineQty <= stock;
+    const outOfStock = covered
+        ? false
+        : isCartLineOutOfStock(sourceItem) ||
         isCartLineOutOfStock(product) ||
-        (getCartInventoryQty(sourceItem) != null &&
-            Number(getCartInventoryQty(sourceItem)) <= 0);
+        (stock != null && stock <= 0);
     return {
         ...product,
         _isOutOfStock: outOfStock,
@@ -184,7 +185,6 @@ const MyCart = ({ navigation, route }: any) => {
     const knownItemIdsRef = useRef<Set<string>>(new Set());
     const didSetInitialTabRef = useRef(requestedTab === 'prescribed' || requestedTab === 'cart');
     const [focusTick, setFocusTick] = useState(0);
-    const [expandedRxIds, setExpandedRxIds] = useState<Record<string, boolean>>({});
 
     const sections = useMemo<SectionType[]>(() => {
         const next: SectionType[] = [];
@@ -262,6 +262,7 @@ const MyCart = ({ navigation, route }: any) => {
                     if (doctorQtyByLineRef.current[lineId] == null) {
                         doctorQtyByLineRef.current[lineId] = prescribedBaseline;
                     }
+                    const tone = rxStatusTone(prescription);
                     return markCartProductStock(
                         {
                             ...product,
@@ -269,10 +270,19 @@ const MyCart = ({ navigation, route }: any) => {
                             cart_item_id: lineId,
                             source: 'prescribed' as const,
                             prescription_source: isUpload ? 'upload' : 'doctor',
+                            rx_label: isUpload
+                                ? 'Uploaded prescription'
+                                : 'Doctor prescribed',
+                            rx_status_label: tone.label,
+                            rx_status_color: tone.color,
+                            rx_status_bg: tone.bg,
+                            rx_patient_name: prescription?.patient_name,
                             rx_group_id: String(prescription?.id || lineId),
                             rx_group: prescription,
                             prescription_id: prescription?.prescription_id,
                             prescription_cart_id: prescription?.id,
+                            appointment_id: prescription?.appointment_id,
+                            doctor_id: prescription?.doctor_id,
                             extra_qty: 0,
                             doctor_qty: doctorQtyByLineRef.current[lineId],
                         },
@@ -467,23 +477,19 @@ const MyCart = ({ navigation, route }: any) => {
 
             /**
              * Prescribed list:
-             * - prescription_required true → alert, cannot increase / add / remove
-             * - prescription_required false → confirm then +1 only (never double)
-             * - never remove prescribed line (qty 0)
+             * - + when Rx required → alert
+             * - + when not Rx required → confirm, then API
+             * - − / remove → AddupdateCart API (qty 0 removes the line)
              */
             if (isPrescribed) {
-                if (action === 'remove') {
-                    return;
-                }
-
-                if (rxRequired) {
-                    canAddProductWithoutPrescription(line);
-                    return;
-                }
-
                 const oldQty = Math.max(0, Number(line.quantity) || 0);
+                const cartItemId = String(line.cart_item_id ?? itemId);
 
                 if (action === 'plus') {
+                    if (rxRequired) {
+                        canAddProductWithoutPrescription(line);
+                        return;
+                    }
                     const source =
                         sections
                             .flatMap(s => s.items)
@@ -498,7 +504,6 @@ const MyCart = ({ navigation, route }: any) => {
                         showSuccessToast(stockMsg, 'error');
                         return;
                     }
-                    // Ask before bumping — doctor prescribed a fixed qty
                     if (qtyConfirmBusyRef.current || qtyConfirm) {
                         return;
                     }
@@ -514,7 +519,7 @@ const MyCart = ({ navigation, route }: any) => {
                     setQtyConfirm({
                         itemId: String(itemId),
                         variantId: line.variant_id,
-                        cartItemId: String(line.cart_item_id ?? itemId),
+                        cartItemId,
                         oldQty,
                         nextQty: oldQty + 1,
                         doctorQty,
@@ -523,43 +528,51 @@ const MyCart = ({ navigation, route }: any) => {
                     return;
                 }
 
-                if (action === 'minus') {
-                    if (oldQty <= 1) {
-                        return;
+                // minus at 1 (or remove) → qty 0 via cart API
+                const newQty =
+                    action === 'remove' || (action === 'minus' && oldQty <= 1)
+                        ? 0
+                        : Math.max(0, oldQty - 1);
+
+                void (async () => {
+                    try {
+                        const result: any = await dispatch(
+                            addToCart({
+                                variantId: String(line.variant_id),
+                                quantity: newQty,
+                                source: 'prescribed',
+                                cartItemId,
+                                skipOptimistic: false,
+                                currentQuantity: oldQty,
+                                prescriptionRequired: rxRequired,
+                                suppressAddedToast: true,
+                            }),
+                        ).unwrap();
+                        await dispatch(
+                            fetchCart({ force: true, silent: true }),
+                        );
+                        showSuccessToast(
+                            result?.message ||
+                            (newQty <= 0
+                                ? 'Item removed'
+                                : 'Cart quantity updated'),
+                            'success',
+                        );
+                    } catch (error: any) {
+                        showSuccessToast(
+                            typeof error === 'string'
+                                ? error
+                                : error?.message ||
+                                (newQty <= 0
+                                    ? 'Unable to remove item'
+                                    : 'Unable to update quantity'),
+                            'error',
+                        );
+                        await dispatch(
+                            fetchCart({ force: true, silent: true }),
+                        );
                     }
-                    // Direct cart API for prescribed qty change (variant + cart_item_id)
-                    void (async () => {
-                        try {
-                            const result: any = await dispatch(
-                                addToCart({
-                                    variantId: String(line.variant_id),
-                                    quantity: oldQty - 1,
-                                    source: 'prescribed',
-                                    cartItemId: String(
-                                        line.cart_item_id ?? itemId,
-                                    ),
-                                    skipOptimistic: false,
-                                    currentQuantity: oldQty,
-                                    prescriptionRequired: false,
-                                    suppressAddedToast: true,
-                                }),
-                            ).unwrap();
-                            await dispatch(fetchCart({ force: true, silent: true }));
-                            showSuccessToast(
-                                result?.message || 'Cart quantity updated',
-                                'success',
-                            );
-                        } catch (error: any) {
-                            showSuccessToast(
-                                typeof error === 'string'
-                                    ? error
-                                    : error?.message || 'Unable to update quantity',
-                                'error',
-                            );
-                            await dispatch(fetchCart({ force: true, silent: true }));
-                        }
-                    })();
-                }
+                })();
                 return;
             }
 
@@ -724,34 +737,45 @@ const MyCart = ({ navigation, route }: any) => {
                 .filter(Boolean),
         [selectedProducts],
     );
+    const cartItemIdsKey = cartItemIds.join(',');
+    const subtotalRef = useRef(subtotal);
+    subtotalRef.current = subtotal;
 
     const [feeConfig, setFeeConfig] = useState<FeeQuoteConfig | null>(null);
     const [feeQuoteLoading, setFeeQuoteLoading] = useState(false);
 
     useEffect(() => {
-        if (!cartItemIds.length) {
+        if (!cartItemIdsKey) {
             setFeeConfig(null);
             setFeeQuoteLoading(false);
             return;
         }
+        const ids = cartItemIdsKey.split(',');
         let active = true;
         setFeeQuoteLoading(true);
         (async () => {
             try {
                 const response = await getOrderFeeQuote({
-                    cart_item_ids: cartItemIds,
+                    cart_item_ids: ids,
                 });
                 if (!active) return;
                 if (response?.success === false) {
+                    const rejected = rejectedCartItemIds(response, ids);
+                    if (rejected.length) {
+                        setSelectedItems(prev =>
+                            prev.filter(id => !rejected.includes(String(id))),
+                        );
+                    }
                     setFeeConfig(null);
                     return;
                 }
                 const quoteData = response?.data ?? response;
+                const amount = subtotalRef.current;
                 setFeeConfig(
-                    parseFeeQuoteConfig(quoteData, subtotal, {
+                    parseFeeQuoteConfig(quoteData, amount, {
                         ignoreConsultationFee: true,
                     }) ??
-                    parseFeeQuoteConfig(response, subtotal, {
+                    parseFeeQuoteConfig(response, amount, {
                         ignoreConsultationFee: true,
                     }),
                 );
@@ -764,19 +788,45 @@ const MyCart = ({ navigation, route }: any) => {
         return () => {
             active = false;
         };
-    }, [cartItemIds, subtotal]);
+    }, [cartItemIdsKey, subtotal]);
+
+    // Fee quote summary is from the last API call — strip locked totals so
+    // item total / grand total follow live qty changes immediately.
+    const liveFeeQuote = useMemo((): FeeQuoteConfig | null => {
+        if (!feeConfig) return null;
+        const summaryGst = feeConfig.summaryProductGst;
+        return {
+            ...feeConfig,
+            baseAmount: subtotal,
+            itemsAfterDiscount: null,
+            couponDiscount: null,
+            summaryTotalPayable: null,
+            // Keep API GST / platform / delivery. Do not invent GST from a
+            // config percent — website payable follows the fee-quote summary.
+            gstPresent: summaryGst != null ? summaryGst > 0 : false,
+            gst:
+                summaryGst != null && summaryGst > 0
+                    ? { flat: summaryGst, percent: 0 }
+                    : { flat: 0, percent: 0 },
+            items: [],
+        };
+    }, [feeConfig, subtotal]);
 
     const feeBreakdown = useMemo(
         () =>
             calculateOrderFees({
-                quote: feeConfig,
+                quote: liveFeeQuote,
                 fallbackSubtotal: subtotal,
             }),
-        [feeConfig, subtotal],
+        [liveFeeQuote, subtotal],
     );
-    console.log("feeBreakdownfeeBreakdownfeeBreakdown", feeBreakdown, subtotal, feeConfig);
-
-    const total = feeConfig ? feeBreakdown.total : subtotal;
+    const total = feeBreakdown.total;
+    const mrpSavings = useMemo(
+        () => Math.round(computeCartMrpSavings(selectedProducts as any[])),
+        [selectedProducts],
+    );
+    const cartMoneyDecimals = (value: number) =>
+        Number.isInteger(value) ? 0 : 2;
 
     const cartSection = sections.find(item => item.type === 'cart');
     const prescribedSection = sections.find(item => item.type === 'prescribed');
@@ -801,7 +851,7 @@ const MyCart = ({ navigation, route }: any) => {
         () => [
             {
                 key: 'cart',
-                label: cartCount > 0 ? `Cart (${cartCount})` : 'Cart',
+                label: cartCount > 0 ? `My cart (${cartCount})` : 'My cart',
             },
             {
                 key: 'prescribed',
@@ -838,28 +888,6 @@ const MyCart = ({ navigation, route }: any) => {
         [currentSection],
     );
 
-    const prescribedLines = prescribedSection?.items ?? [];
-
-    const doctorRxGroups = useMemo(
-        () =>
-            groupRxLines(
-                prescribedLines.filter(
-                    (item: any) => item?.prescription_source === 'doctor',
-                ),
-            ),
-        [prescribedLines],
-    );
-
-    const uploadRxGroups = useMemo(
-        () =>
-            groupRxLines(
-                prescribedLines.filter(
-                    (item: any) => item?.prescription_source === 'upload',
-                ),
-            ),
-        [prescribedLines],
-    );
-
     // Open Prescribed / My Cart when navigated with initialTab (e.g. Order medicines)
     useFocusEffect(
         useCallback(() => {
@@ -888,6 +916,18 @@ const MyCart = ({ navigation, route }: any) => {
         // Both tabs stay enabled even when empty — never auto-switch away.
     }, [cartCount, prescribedCount]);
 
+    const openRxProduct = useCallback(
+        (item: any) => {
+            const variantId = cartLineVariantId(item);
+            if (!variantId) {
+                showSuccessToast('Product details unavailable', 'error');
+                return;
+            }
+            navigateToProductDetails(navigation, variantId);
+        },
+        [navigation],
+    );
+
     const handleCheckout = async () => {
         if (checkoutBusyRef.current || selectedProducts.length === 0) {
             return;
@@ -895,7 +935,7 @@ const MyCart = ({ navigation, route }: any) => {
         checkoutBusyRef.current = true;
 
         const ready: any[] = [];
-        const limitedNotes: string[] = [];
+        const needLessQty: string[] = [];
         let leftOutOfStock = false;
 
         for (const item of selectedProducts as any[]) {
@@ -910,34 +950,27 @@ const MyCart = ({ navigation, route }: any) => {
             }
 
             if (stock != null && qty > stock) {
-                const nextQty = Math.max(1, Math.floor(stock));
                 const name = String(item.name || 'This item').trim();
-                try {
-                    await dispatch(
-                        addToCart({
-                            variantId: String(item.variant_id),
-                            quantity: nextQty,
-                            source:
-                                item.source === 'prescribed' ? 'prescribed' : 'cart',
-                            cartItemId: String(item.cart_item_id || item.id),
-                            currentQuantity: qty,
-                            prescriptionRequired: false,
-                            suppressAddedToast: true,
-                        }),
-                    ).unwrap();
-                } catch {
-                    // Keep going with the quantity that is actually available.
-                }
-                limitedNotes.push(
-                    nextQty === 1
-                        ? `${name} has only 1 left. Checkout will continue with 1.`
-                        : `${name} has only ${nextQty} left. Checkout will continue with ${nextQty}.`,
+                const left = Math.floor(stock);
+                needLessQty.push(
+                    left === 1
+                        ? `${name} has only 1 in stock. Decrease quantity from ${qty}.`
+                        : `${name} has only ${left} in stock. Decrease quantity from ${qty}.`,
                 );
-                ready.push({ ...item, quantity: nextQty });
                 continue;
             }
 
-            ready.push(item);
+            ready.push({
+                ...item,
+                available_quantity: stock,
+                _isOutOfStock: false,
+            });
+        }
+
+        if (needLessQty.length) {
+            checkoutBusyRef.current = false;
+            showSuccessToast(needLessQty.join(' '), 'error');
+            return;
         }
 
         if (ready.length === 0) {
@@ -949,14 +982,7 @@ const MyCart = ({ navigation, route }: any) => {
             return;
         }
 
-        if (limitedNotes.length === 1 && !leftOutOfStock) {
-            showSuccessToast(limitedNotes[0], 'success');
-        } else if (limitedNotes.length > 0) {
-            showSuccessToast(
-                'Some items have limited stock. Checkout will continue with what’s available.',
-                'success',
-            );
-        } else if (leftOutOfStock) {
+        if (leftOutOfStock) {
             showSuccessToast(
                 'Out-of-stock items were left out. Checkout will continue with the rest.',
                 'success',
@@ -994,6 +1020,9 @@ const MyCart = ({ navigation, route }: any) => {
         : Math.max(insets.bottom, 12);
 
     const sectionIds = visibleSectionItems.map(item => String(item.id));
+    const sectionSelectedCount = sectionIds.filter(id =>
+        selectedItems.includes(id),
+    ).length;
     const isSectionSelected =
         sectionIds.length > 0 &&
         sectionIds.every(id => selectedItems.includes(id));
@@ -1010,7 +1039,7 @@ const MyCart = ({ navigation, route }: any) => {
             />
 
             <AppHeader
-                title="My Cart"
+                title="My cart"
                 onLeftPress={() => navigation.goBack()}
                 onRefreshPress={onRefresh}
             />
@@ -1137,48 +1166,41 @@ const MyCart = ({ navigation, route }: any) => {
                                                     <TouchableOpacity
                                                         style={styles.oosItemTap}
                                                         activeOpacity={0.85}
-                                                        onPress={() =>
-                                                            navigateToProductDetails(
-                                                                navigation,
-                                                                item?.variant_id ??
-                                                                    item?.variant?.variant_id ??
-                                                                    item?.variant?.id,
-                                                            )
-                                                        }
+                                                        onPress={() => openRxProduct(item)}
                                                     >
-                                                    {thumb ? (
-                                                        <Image
-                                                            source={{ uri: thumb }}
-                                                            style={styles.oosThumb}
-                                                        />
-                                                    ) : (
-                                                        <View
-                                                            style={[
-                                                                styles.oosThumb,
-                                                                styles.oosThumbFallback,
-                                                            ]}
-                                                        >
-                                                            <TablerIcon
-                                                                name="package"
-                                                                size={18}
-                                                                color="#CBD5E1"
+                                                        {thumb ? (
+                                                            <Image
+                                                                source={{ uri: thumb }}
+                                                                style={styles.oosThumb}
                                                             />
+                                                        ) : (
+                                                            <View
+                                                                style={[
+                                                                    styles.oosThumb,
+                                                                    styles.oosThumbFallback,
+                                                                ]}
+                                                            >
+                                                                <TablerIcon
+                                                                    name="package"
+                                                                    size={18}
+                                                                    color="#CBD5E1"
+                                                                />
+                                                            </View>
+                                                        )}
+                                                        <View style={styles.oosItemCopy}>
+                                                            <Text
+                                                                style={styles.oosItemName}
+                                                                numberOfLines={2}
+                                                            >
+                                                                {item.name}
+                                                                {meta ? `, ${meta}` : ''}
+                                                            </Text>
+                                                            <Text style={styles.oosItemHint}>
+                                                                Out of stock
+                                                            </Text>
                                                         </View>
-                                                    )}
-                                                    <View style={styles.oosItemCopy}>
-                                                        <Text
-                                                            style={styles.oosItemName}
-                                                            numberOfLines={2}
-                                                        >
-                                                            {item.name}
-                                                            {meta ? `, ${meta}` : ''}
-                                                        </Text>
-                                                        <Text style={styles.oosItemHint}>
-                                                            Out of stock
-                                                        </Text>
-                                                    </View>
                                                     </TouchableOpacity>
-                                                    {item?.source !== 'prescribed' ? (
+                                                    {/* {item?.source !== 'prescribed' ? (
                                                         <TouchableOpacity
                                                             style={styles.oosRemoveBtn}
                                                             onPress={() =>
@@ -1186,7 +1208,8 @@ const MyCart = ({ navigation, route }: any) => {
                                                                     String(item.id),
                                                                     'remove',
                                                                 )
-                                                            }
+                                                
+                                                                }
                                                             hitSlop={{
                                                                 top: 8,
                                                                 bottom: 8,
@@ -1200,7 +1223,7 @@ const MyCart = ({ navigation, route }: any) => {
                                                                 color="#B91C1C"
                                                             />
                                                         </TouchableOpacity>
-                                                    ) : null}
+                                                    ) : null} */}
                                                 </View>
                                             );
                                         })}
@@ -1261,17 +1284,34 @@ const MyCart = ({ navigation, route }: any) => {
 
                                 {feeBreakdown.freeDeliveryMinimum > 0 ? (
                                     <View style={styles.deliveryCard}>
-                                        <Text style={styles.deliveryTitle}>
-                                            {feeBreakdown.freeDelivery
-                                                ? 'You have free delivery'
-                                                : `Add ${formatRupee(
-                                                    Math.max(
-                                                        0,
-                                                        feeBreakdown.freeDeliveryMinimum -
-                                                        feeBreakdown.itemsAfterDiscount,
-                                                    ),
-                                                )} more to get free delivery`}
-                                        </Text>
+                                        <View style={styles.deliveryTitleRow}>
+                                            <Text style={styles.deliveryTitle}>
+                                                {feeBreakdown.freeDelivery
+                                                    ? 'You have'
+                                                    : `Add ${formatRupee(
+                                                        Math.max(
+                                                            0,
+                                                            feeBreakdown.freeDeliveryMinimum -
+                                                            feeBreakdown.itemsAfterDiscount,
+                                                        ),
+                                                    )} more to get`}
+                                            </Text>
+                                            <View style={styles.deliveryBadge}>
+                                                <LinearGradient
+                                                    pointerEvents="none"
+                                                    colors={['#1AA88A', '#0D614E']}
+                                                    start={{ x: 0, y: 0 }}
+                                                    end={{ x: 1, y: 1 }}
+                                                    style={styles.deliveryBadgeFill}
+                                                />
+                                                <View style={styles.deliveryBadgeIcon}>
+                                                    <TablerIcon name="truck" size={12} color="#FFFFFF" />
+                                                </View>
+                                                <Text style={styles.deliveryBadgeText}>
+                                                    Free delivery
+                                                </Text>
+                                            </View>
+                                        </View>
                                         <View style={styles.deliveryTrack}>
                                             <View
                                                 style={[
@@ -1297,33 +1337,44 @@ const MyCart = ({ navigation, route }: any) => {
                                     <>
                                         <View style={styles.selectAllRow}>
                                             <Text style={styles.selectAllText}>
-                                                {visibleSectionItems.length} items ·{' '}
-                                                {totalItems} selected
+                                                {visibleSectionItems.length}{' '}
+                                                {visibleSectionItems.length === 1
+                                                    ? 'item'
+                                                    : 'items'}
+                                                {' · '}
+                                                {sectionSelectedCount} selected
                                             </Text>
                                             <TouchableOpacity
                                                 onPress={() =>
                                                     currentSection &&
                                                     toggleSectionSelection(currentSection)
                                                 }
-                                                style={[
-                                                    styles.checkbox,
-                                                    isSectionSelected &&
-                                                    styles.checkboxActive,
-                                                ]}
+                                                style={styles.selectAllAction}
                                             >
-                                                {isSectionSelected ? (
-                                                    <TablerIcon
-                                                        name="check"
-                                                        size={14}
-                                                        color="#FFF"
-                                                    />
-                                                ) : null}
+                                                <View
+                                                    style={[
+                                                        styles.checkbox,
+                                                        isSectionSelected &&
+                                                        styles.checkboxActive,
+                                                    ]}
+                                                >
+                                                    {isSectionSelected ? (
+                                                        <TablerIcon
+                                                            name="check"
+                                                            size={14}
+                                                            color="#FFF"
+                                                        />
+                                                    ) : null}
+                                                </View>
+                                                <Text style={styles.selectAllLabel}>
+                                                    Select all
+                                                </Text>
                                             </TouchableOpacity>
                                         </View>
 
                                         <View style={styles.productsWrap}>
                                             {(currentSection?.type === 'prescribed'
-                                                ? []
+                                                ? currentSection.items
                                                 : visibleSectionItems
                                             ).map((item, idx) => (
                                                 <MyProductCard
@@ -1349,492 +1400,6 @@ const MyCart = ({ navigation, route }: any) => {
                                                     updateQuantity={updateQuantity}
                                                 />
                                             ))}
-                                            {currentSection?.type === 'prescribed'
-                                                ? doctorRxGroups.map(group => {
-                                                    const meta = group.meta || {};
-                                                    const groupKey = String(
-                                                        meta.id || group.items[0]?.rx_group_id,
-                                                    );
-                                                    const open = expandedRxIds[groupKey] !== false;
-                                                    const tone = rxStatusTone(meta);
-                                                    const groupIds = group.items
-                                                        .filter((line: any) => !line?._isOutOfStock)
-                                                        .map((line: any) => String(line.id));
-                                                    const groupSelected =
-                                                        groupIds.length > 0 &&
-                                                        groupIds.every(id => selectedItems.includes(id));
-                                                    const itemCount =
-                                                        Number(meta.items_count) || group.items.length;
-                                                    const subtotal =
-                                                        meta.subtotal == null || meta.subtotal === ''
-                                                            ? null
-                                                            : Number(meta.subtotal);
-                                                    const symptom = String(
-                                                        meta.symptom_description || '',
-                                                    ).trim();
-                                                    return (
-                                                        <View key={groupKey} style={styles.doctorCard}>
-                                                            <View style={styles.uploadTop}>
-                                                                <TouchableOpacity
-                                                                    onPress={() => {
-                                                                        if (groupSelected) {
-                                                                            setSelectedItems(prev =>
-                                                                                prev.filter(id => !groupIds.includes(id)),
-                                                                            );
-                                                                            return;
-                                                                        }
-                                                                        setSelectedItems(prev => [
-                                                                            ...new Set([...prev, ...groupIds]),
-                                                                        ]);
-                                                                    }}
-                                                                    style={[
-                                                                        styles.checkbox,
-                                                                        groupSelected && styles.checkboxActive,
-                                                                    ]}
-                                                                >
-                                                                    {groupSelected ? (
-                                                                        <TablerIcon name="check" size={14} color="#FFF" />
-                                                                    ) : null}
-                                                                </TouchableOpacity>
-                                                                <View style={{ flex: 1 }}>
-                                                                    <Text style={styles.doctorKicker}>Doctor prescription</Text>
-                                                                    <Text style={styles.uploadTitle} numberOfLines={1}>
-                                                                        {meta.doctor_name || 'Doctor'}
-                                                                    </Text>
-                                                                    <Text style={styles.uploadMeta} numberOfLines={1}>
-                                                                        {[
-                                                                            meta.patient_name,
-                                                                            formatPrescriptionDate(meta.created_at) || null,
-                                                                            itemCount
-                                                                                ? `${itemCount} item${itemCount === 1 ? '' : 's'}`
-                                                                                : null,
-                                                                            subtotal != null && Number.isFinite(subtotal)
-                                                                                ? formatRupee(subtotal, { decimals: 2 })
-                                                                                : null,
-                                                                        ]
-                                                                            .filter(Boolean)
-                                                                            .join(' · ')}
-                                                                    </Text>
-                                                                </View>
-                                                                <View style={[styles.uploadStatus, { backgroundColor: tone.bg }]}>
-                                                                    <Text style={[styles.uploadStatusText, { color: tone.color }]}>
-                                                                        {tone.label}
-                                                                    </Text>
-                                                                </View>
-                                                            </View>
-                                                            {symptom ? (
-                                                                <Text style={styles.doctorSymptom} numberOfLines={1}>
-                                                                    {symptom}
-                                                                </Text>
-                                                            ) : null}
-                                                            {open ? (
-                                                                <View style={styles.uploadItemList}>
-                                                                    {group.items.map((item: any, idx: number) => {
-                                                                        const lineId = String(item.id);
-                                                                        const outOfStock = Boolean(item?._isOutOfStock);
-                                                                        const checked =
-                                                                            !outOfStock &&
-                                                                            selectedItems.includes(lineId);
-                                                                        const thumb =
-                                                                            resolveImageUri(item?.image) ||
-                                                                            resolveCartItemImage(item);
-                                                                        return (
-                                                                            <View key={lineId || idx} style={styles.uploadItemRow}>
-                                                                                <TouchableOpacity
-                                                                                    disabled={outOfStock}
-                                                                                    onPress={() =>
-                                                                                        toggleItemSelection(lineId, outOfStock)
-                                                                                    }
-                                                                                    style={[
-                                                                                        styles.lineCheck,
-                                                                                        checked && styles.checkboxActive,
-                                                                                        outOfStock && styles.lineCheckDisabled,
-                                                                                    ]}
-                                                                                >
-                                                                                    {checked ? (
-                                                                                        <TablerIcon name="check" size={12} color="#FFF" />
-                                                                                    ) : null}
-                                                                                </TouchableOpacity>
-                                                                                <TouchableOpacity
-                                                                                    style={styles.uploadItemTap}
-                                                                                    activeOpacity={0.85}
-                                                                                    onPress={() =>
-                                                                                        navigateToProductDetails(
-                                                                                            navigation,
-                                                                                            item?.variant_id ??
-                                                                                            item?.variant?.variant_id ??
-                                                                                            item?.variant?.id,
-                                                                                        )
-                                                                                    }
-                                                                                >
-                                                                                    {thumb ? (
-                                                                                        <Image source={{ uri: thumb }} style={styles.uploadThumb} />
-                                                                                    ) : (
-                                                                                        <View style={[styles.uploadThumb, styles.uploadThumbFallback]}>
-                                                                                            <TablerIcon name="package" size={14} color="#CBD5E1" />
-                                                                                        </View>
-                                                                                    )}
-                                                                                    <View style={{ flex: 1 }}>
-                                                                                        <Text style={styles.uploadItemName} numberOfLines={1}>
-                                                                                            {item.name}
-                                                                                        </Text>
-                                                                                        <Text style={styles.uploadItemMeta}>
-                                                                                            {outOfStock
-                                                                                                ? 'Out of stock'
-                                                                                                : `×${item.quantity || 1}`} 
-                                                                                           <Text style={[styles.uploadItemPrice,{fontFamily: Fonts.PoppinsBold}]}>  {subtotal != null && Number.isFinite(subtotal)
-                                                                                                ? formatRupee(subtotal, { decimals: 2 })
-                                                                                                : null}</Text>
-                                                                                        </Text>
-                                                                                    </View>
-                                                                                </TouchableOpacity>
-                                                                            </View>
-                                                                        );
-                                                                    })}
-                                                                </View>
-                                                            ) : (
-                                                                <View style={styles.uploadThumbRow}>
-                                                                    {group.items.slice(0, 5).map((item: any, idx: number) => {
-                                                                        const lineId = String(item.id);
-                                                                        const outOfStock = Boolean(item?._isOutOfStock);
-                                                                        const checked =
-                                                                            !outOfStock &&
-                                                                            selectedItems.includes(lineId);
-                                                                        const thumb =
-                                                                            resolveImageUri(item?.image) ||
-                                                                            resolveCartItemImage(item);
-                                                                        return (
-                                                                            <TouchableOpacity
-                                                                                key={lineId || idx}
-                                                                                disabled={outOfStock}
-                                                                                onPress={() =>
-                                                                                    toggleItemSelection(lineId, outOfStock)
-                                                                                }
-                                                                                style={styles.uploadThumbWrap}
-                                                                            >
-                                                                                {thumb ? (
-                                                                                    <Image source={{ uri: thumb }} style={styles.uploadThumb} />
-                                                                                ) : (
-                                                                                    <View style={[styles.uploadThumb, styles.uploadThumbFallback]}>
-                                                                                        <TablerIcon name="package" size={14} color="#CBD5E1" />
-                                                                                    </View>
-                                                                                )}
-                                                                                <View
-                                                                                    style={[
-                                                                                        styles.thumbCheck,
-                                                                                        checked && styles.checkboxActive,
-                                                                                        outOfStock && styles.lineCheckDisabled,
-                                                                                    ]}
-                                                                                >
-                                                                                    {checked ? (
-                                                                                        <TablerIcon name="check" size={9} color="#FFF" />
-                                                                                    ) : null}
-                                                                                </View>
-                                                                            </TouchableOpacity>
-                                                                        );
-                                                                    })}
-                                                                </View>
-                                                            )}
-                                                            <View style={styles.uploadActions}>
-                                                                <TouchableOpacity
-                                                                    style={styles.uploadCollapse}
-                                                                    onPress={() =>
-                                                                        setExpandedRxIds(prev => ({
-                                                                            ...prev,
-                                                                            [groupKey]: prev[groupKey] === false,
-                                                                        }))
-                                                                    }
-                                                                >
-                                                                    <Text style={styles.uploadCollapseText}>
-                                                                        {open ? 'Hide items' : 'Items'}
-                                                                    </Text>
-                                                                    <TablerIcon
-                                                                        name={open ? 'chevron-up' : 'chevron-down'}
-                                                                        size={14}
-                                                                        color="#64748B"
-                                                                    />
-                                                                </TouchableOpacity>
-                                                                <TouchableOpacity
-                                                                    style={styles.uploadDetails}
-                                                                    onPress={() =>
-                                                                        navigation.navigate('PrescriptionDetail', {
-                                                                            appointment_id: meta.appointment_id,
-                                                                            prescription_id: meta.prescription_id,
-                                                                            PrisData: meta,
-                                                                            doctorData: {
-                                                                                doctor_name: meta.doctor_name,
-                                                                                id: meta.doctor_id,
-                                                                                doctor_id: meta.doctor_id,
-                                                                            },
-                                                                        })
-                                                                    }
-                                                                >
-                                                                    <Text style={styles.uploadDetailsText}>View details</Text>
-                                                                    <TablerIcon name="chevron-right" size={14} color={Colors.primaryColor} />
-                                                                </TouchableOpacity>
-                                                            </View>
-                                                        </View>
-                                                    );
-                                                })
-                                                : null}
-
-                                            {currentSection?.type === 'prescribed'
-                                                ? uploadRxGroups.map(group => {
-                                                    const meta = group.meta || {};
-                                                    const groupKey = String(
-                                                        meta.id || group.items[0]?.rx_group_id,
-                                                    );
-                                                    const open = expandedRxIds[groupKey] !== false;
-                                                    const tone = rxStatusTone(meta);
-                                                    const groupIds = group.items
-                                                        .filter((line: any) => !line?._isOutOfStock)
-                                                        .map((line: any) => String(line.id));
-                                                    const groupSelected =
-                                                        groupIds.length > 0 &&
-                                                        groupIds.every(id =>
-                                                            selectedItems.includes(id),
-                                                        );
-                                                    const itemCount =
-                                                        Number(meta.items_count) || group.items.length;
-                                                    const subtotal =
-                                                        meta.subtotal == null || meta.subtotal === ''
-                                                            ? null
-                                                            : Number(meta.subtotal);
-                                                    return (
-                                                        <View key={groupKey} style={styles.uploadCard}>
-                                                            <View style={styles.uploadTop}>
-                                                                <TouchableOpacity
-                                                                    onPress={() => {
-                                                                        if (groupSelected) {
-                                                                            setSelectedItems(prev =>
-                                                                                prev.filter(id => !groupIds.includes(id)),
-                                                                            );
-                                                                            return;
-                                                                        }
-                                                                        setSelectedItems(prev => [
-                                                                            ...new Set([...prev, ...groupIds]),
-                                                                        ]);
-                                                                    }}
-                                                                    style={[
-                                                                        styles.checkbox,
-                                                                        groupSelected && styles.checkboxActive,
-                                                                    ]}
-                                                                >
-                                                                    {groupSelected ? (
-                                                                        <TablerIcon
-                                                                            name="check"
-                                                                            size={14}
-                                                                            color="#FFF"
-                                                                        />
-                                                                    ) : null}
-                                                                </TouchableOpacity>
-                                                                <View style={{ flex: 1 }}>
-                                                                    <Text style={styles.uploadTitle} numberOfLines={1}>
-                                                                        Uploaded prescription
-                                                                    </Text>
-                                                                    <Text style={styles.uploadMeta} numberOfLines={1}>
-                                                                        {[
-                                                                            itemCount
-                                                                                ? `${itemCount} item${itemCount === 1 ? '' : 's'}`
-                                                                                : null,
-                                                                            subtotal != null && Number.isFinite(subtotal)
-                                                                                ? formatRupee(subtotal, { decimals: 2 })
-                                                                                : null,
-                                                                        ]
-                                                                            .filter(Boolean)
-                                                                            .join(' · ')}
-                                                                    </Text>
-                                                                </View>
-                                                                <View style={[styles.uploadStatus, { backgroundColor: tone.bg }]}>
-                                                                    <Text style={[styles.uploadStatusText, { color: tone.color }]}>
-                                                                        {tone.label}
-                                                                    </Text>
-                                                                </View>
-                                                            </View>
-                                                            {open ? (
-                                                                <View style={styles.uploadItemList}>
-                                                                    {group.items.map((item: any, idx: number) => {
-                                                                        const lineId = String(item.id);
-                                                                        const outOfStock = Boolean(item?._isOutOfStock);
-                                                                        const checked =
-                                                                            !outOfStock &&
-                                                                            selectedItems.includes(lineId);
-                                                                        const thumb =
-                                                                            resolveImageUri(item?.image) ||
-                                                                            resolveCartItemImage(item);
-                                                                        return (
-                                                                            <View
-                                                                                key={lineId || idx}
-                                                                                style={styles.uploadItemRow}
-                                                                            >
-                                                                                <TouchableOpacity
-                                                                                    disabled={outOfStock}
-                                                                                    onPress={() =>
-                                                                                        toggleItemSelection(lineId, outOfStock)
-                                                                                    }
-                                                                                    style={[
-                                                                                        styles.lineCheck,
-                                                                                        checked && styles.checkboxActive,
-                                                                                        outOfStock && styles.lineCheckDisabled,
-                                                                                    ]}
-                                                                                >
-                                                                                    {checked ? (
-                                                                                        <TablerIcon name="check" size={12} color="#FFF" />
-                                                                                    ) : null}
-                                                                                </TouchableOpacity>
-                                                                                <TouchableOpacity
-                                                                                    style={styles.uploadItemTap}
-                                                                                    activeOpacity={0.85}
-                                                                                    onPress={() =>
-                                                                                        navigateToProductDetails(
-                                                                                            navigation,
-                                                                                            item?.variant_id ??
-                                                                                            item?.variant?.variant_id ??
-                                                                                            item?.variant?.id,
-                                                                                        )
-                                                                                    }
-                                                                                >
-                                                                                    {thumb ? (
-                                                                                        <Image
-                                                                                            source={{ uri: thumb }}
-                                                                                            style={styles.uploadThumb}
-                                                                                        />
-                                                                                    ) : (
-                                                                                        <View style={[styles.uploadThumb, styles.uploadThumbFallback]}>
-                                                                                            <TablerIcon name="package" size={14} color="#CBD5E1" />
-                                                                                        </View>
-                                                                                    )}
-                                                                                    <View style={{ flex: 1 }}>
-                                                                                        <Text style={styles.uploadItemName} numberOfLines={1}>
-                                                                                            {item.name}
-                                                                                        </Text>
-                                                                                       <View style={{ flexDirection: 'row', alignItems: 'center',  }}>
-                                                                                         <Text style={styles.uploadItemMeta} numberOfLines={1}>
-                                                                                            {outOfStock
-                                                                                                ? 'Out of stock'
-                                                                                                : `×${item.quantity || 1}`} {" "} 
-                                                                                        </Text>
-                                                                                        <Text style={[styles.uploadItemPrice,{fontFamily: Fonts.PoppinsBold}]}> { subtotal != null && Number.isFinite(subtotal)
-                                                                                ? formatRupee(subtotal, { decimals: 2 })
-                                                                                : null}</Text>
-                                                                                       </View>
-                                                                                    </View>
-                                                                                </TouchableOpacity>
-                                                                                {!outOfStock ? (
-                                                                                    <Text style={styles.uploadItemPrice}>
-                                                                                        {formatRupee(
-                                                                                            (resolveCartItemSellingPrice(item) ||
-                                                                                                Number(item.price) ||
-                                                                                                0) * (Number(item.quantity) || 1),
-                                                                                            { decimals: 2 },
-                                                                                        )}
-                                                                                    </Text>
-                                                                                ) : null}
-                                                                            </View>
-                                                                        );
-                                                                    })}
-                                                                </View>
-                                                            ) : (
-                                                                <View style={styles.uploadThumbRow}>
-                                                                    {group.items.slice(0, 5).map((item: any, idx: number) => {
-                                                                        const lineId = String(item.id);
-                                                                        const outOfStock = Boolean(item?._isOutOfStock);
-                                                                        const checked =
-                                                                            !outOfStock &&
-                                                                            selectedItems.includes(lineId);
-                                                                        const thumb =
-                                                                            resolveImageUri(item?.image) ||
-                                                                            resolveCartItemImage(item);
-                                                                        const extra =
-                                                                            idx === 4 && group.items.length > 5
-                                                                                ? group.items.length - 5
-                                                                                : 0;
-                                                                        return (
-                                                                            <TouchableOpacity
-                                                                                key={lineId || idx}
-                                                                                disabled={outOfStock}
-                                                                                onPress={() =>
-                                                                                    toggleItemSelection(lineId, outOfStock)
-                                                                                }
-                                                                                style={styles.uploadThumbWrap}
-                                                                            >
-                                                                                {thumb ? (
-                                                                                    <Image source={{ uri: thumb }} style={styles.uploadThumb} />
-                                                                                ) : (
-                                                                                    <View style={[styles.uploadThumb, styles.uploadThumbFallback]}>
-                                                                                        <TablerIcon name="package" size={14} color="#CBD5E1" />
-                                                                                    </View>
-                                                                                )}
-                                                                                <View
-                                                                                    style={[
-                                                                                        styles.thumbCheck,
-                                                                                        checked && styles.checkboxActive,
-                                                                                        outOfStock && styles.lineCheckDisabled,
-                                                                                    ]}
-                                                                                >
-                                                                                    {checked ? (
-                                                                                        <TablerIcon name="check" size={9} color="#FFF" />
-                                                                                    ) : null}
-                                                                                </View>
-                                                                                {extra ? (
-                                                                                    <View style={styles.uploadMore}>
-                                                                                        <Text style={styles.uploadMoreText}>+{extra}</Text>
-                                                                                    </View>
-                                                                                ) : null}
-                                                                            </TouchableOpacity>
-                                                                        );
-                                                                    })}
-                                                                </View>
-                                                            )}
-                                                            <View style={styles.uploadActions}>
-                                                                <TouchableOpacity
-                                                                    style={styles.uploadCollapse}
-                                                                    activeOpacity={0.85}
-                                                                    onPress={() =>
-                                                                        setExpandedRxIds(prev => ({
-                                                                            ...prev,
-                                                                            [groupKey]: prev[groupKey] === false,
-                                                                        }))
-                                                                    }
-                                                                >
-                                                                    <Text style={styles.uploadCollapseText}>
-                                                                        {open ? 'Hide items' : 'Items'}
-                                                                    </Text>
-                                                                    <TablerIcon
-                                                                        name={open ? 'chevron-up' : 'chevron-down'}
-                                                                        size={14}
-                                                                        color="#64748B"
-                                                                    />
-                                                                </TouchableOpacity>
-                                                                <TouchableOpacity
-                                                                    style={styles.uploadDetails}
-                                                                    onPress={() =>
-                                                                        navigation.navigate('VerifyPresciption', {
-                                                                            requestId:
-                                                                                meta.prescription_request_id || meta.id,
-                                                                            fileUri: meta.file_url,
-                                                                            fileName: meta.file_name || 'prescription',
-                                                                            fileType: meta.file_type || 'image',
-                                                                            existingRequest: {
-                                                                                ...meta,
-                                                                                items: previewItemsFor(group),
-                                                                            },
-                                                                            previewItems: previewItemsFor(group),
-                                                                        })
-                                                                    }
-                                                                >
-                                                                    <Text style={styles.uploadDetailsText}>View details</Text>
-                                                                    <TablerIcon
-                                                                        name="chevron-right"
-                                                                        size={14}
-                                                                        color={Colors.primaryColor}
-                                                                    />
-                                                                </TouchableOpacity>
-                                                            </View>
-                                                        </View>
-                                                    );
-                                                })
-                                                : null}
 
                                         </View>
                                         <TouchableOpacity
@@ -1870,6 +1435,10 @@ const MyCart = ({ navigation, route }: any) => {
                                         <Text style={styles.orderTitle}>
                                             Order summary
                                         </Text>
+                                        <Text style={styles.orderCount}>
+                                            {totalItems}{' '}
+                                            {totalItems === 1 ? 'item' : 'items'}
+                                        </Text>
                                         <TouchableOpacity
                                             onPress={() => setShowDetails(!showDetails)}
                                             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -1884,25 +1453,23 @@ const MyCart = ({ navigation, route }: any) => {
 
                                     <BillRow
                                         label="Item total"
-                                        value={formatRupee(feeConfig ? feeBreakdown.baseAmount : subtotal, {
-                                            decimals: feeConfig ? 2 : 0,
+                                        value={formatRupee(feeBreakdown.baseAmount || subtotal, {
+                                            decimals: cartMoneyDecimals(
+                                                feeBreakdown.baseAmount || subtotal,
+                                            ),
                                         })}
                                     />
 
                                     <BillRow
-                                        label={
-                                            feeBreakdown.freeDeliveryMinimum > 0
-                                                ? `Delivery · free above ${formatRupee(
-                                                    feeBreakdown.freeDeliveryMinimum,
-                                                )}`
-                                                : 'Delivery'
-                                        }
+                                        label="Delivery"
                                         value={
                                             feeBreakdown.freeDelivery ||
-                                            feeBreakdown.shipping <= 0
-                                                ? 'FREE'
+                                                feeBreakdown.shipping <= 0
+                                                ? 'Free'
                                                 : formatRupee(feeBreakdown.shipping, {
-                                                    decimals: 2,
+                                                    decimals: cartMoneyDecimals(
+                                                        feeBreakdown.shipping,
+                                                    ),
                                                 })
                                         }
                                         success={
@@ -1916,49 +1483,62 @@ const MyCart = ({ navigation, route }: any) => {
                                         </Text>
                                     ) : null}
 
+                                    {feeConfig ? (
+                                        <BillRow
+                                            label={feeRateLabel(
+                                                'Platform fee',
+                                                feeBreakdown.platformRate,
+                                            )}
+                                            value={formatRupee(feeBreakdown.platformFee, {
+                                                decimals: cartMoneyDecimals(
+                                                    feeBreakdown.platformFee,
+                                                ),
+                                            })}
+                                        />
+                                    ) : null}
+
                                     {showDetails && feeConfig ? (
-                                            <>
-                                                {feeBreakdown.platformFee > 0 ? (
-                                                    <BillRow
-                                                        label={feeRateLabel(
-                                                            'Platform fee',
-                                                            feeBreakdown.platformRate,
-                                                        )}
-                                                        value={formatRupee(feeBreakdown.platformFee, {
-                                                            decimals: 2,
-                                                        })}
-                                                    />
-                                                ) : null}
-                                                {feeBreakdown.discount > 0 ? (
-                                                    <BillRow
-                                                        label="Discount"
-                                                        value={`− ${formatRupee(feeBreakdown.discount, {
-                                                            decimals: 2,
-                                                        })}`}
-                                                        success
-                                                    />
-                                                ) : null}
-                                                {feeBreakdown.discount > 0 ||
-                                                    feeBreakdown.itemsAfterDiscount !==
-                                                    feeBreakdown.baseAmount ? (
-                                                    <BillRow
-                                                        label="Subtotal"
-                                                        value={formatRupee(
-                                                            feeBreakdown.itemsAfterDiscount,
-                                                            {
-                                                                decimals: 2,
-                                                            },
-                                                        )}
-                                                    />
-                                                ) : null}
-                                            </>
+                                        <>
+                                            {feeBreakdown.gstPresent &&
+                                                feeBreakdown.gst > 0 ? (
+                                                <BillRow
+                                                    label={feeRateLabel(
+                                                        'GST',
+                                                        feeBreakdown.gstRate,
+                                                    )}
+                                                    value={formatRupee(feeBreakdown.gst, {
+                                                        decimals: cartMoneyDecimals(
+                                                            feeBreakdown.gst,
+                                                        ),
+                                                    })}
+                                                />
+                                            ) : null}
+                                            {feeBreakdown.discount > 0 ? (
+                                                <BillRow
+                                                    label="Discount"
+                                                    value={`− ${formatRupee(feeBreakdown.discount, {
+                                                        decimals: cartMoneyDecimals(
+                                                            feeBreakdown.discount,
+                                                        ),
+                                                    })}`}
+                                                    success
+                                                />
+                                            ) : null}
+                                        </>
                                     ) : null}
 
                                     <BillRow
-                                        label="Total"
-                                        value={formatRupee(total, { decimals: feeConfig ? 2 : 0 })}
+                                        label="To pay"
+                                        value={formatRupee(total, {
+                                            decimals: cartMoneyDecimals(total),
+                                        })}
                                         isTotal
                                     />
+                                    {mrpSavings > 0 ? (
+                                        <Text style={styles.mrpSaveNote}>
+                                            You save {formatRupee(mrpSavings)} on MRP
+                                        </Text>
+                                    ) : null}
                                 </View>
                             </ScrollView>
 
@@ -1971,12 +1551,12 @@ const MyCart = ({ navigation, route }: any) => {
                                 <View style={styles.footerPriceBox}>
                                     <RupeeAmount
                                         value={total}
-                                        decimals={feeConfig ? 2 : 0}
+                                        decimals={cartMoneyDecimals(total)}
                                         style={styles.footerTotal}
                                     />
                                     <Text style={styles.footerHint}>
-                                        {selectedUnits}{' '}
-                                        {selectedUnits === 1 ? 'item' : 'items'}
+                                        {totalItems}{' '}
+                                        {totalItems === 1 ? 'item' : 'items'}
                                         {outOfStockCount > 0
                                             ? ` · ${outOfStockCount} out of stock`
                                             : ''}
@@ -2002,7 +1582,9 @@ const MyCart = ({ navigation, route }: any) => {
                                         end={{ x: 1, y: 1 }}
                                         style={styles.checkoutBtn}
                                     >
-                                        <Text style={styles.checkoutText}>Checkout</Text>
+                                        <Text style={styles.checkoutText}>
+                                            Checkout ({totalItems})
+                                        </Text>
                                         <TablerIcon
                                             name="chevron-right"
                                             size={18}

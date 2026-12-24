@@ -76,7 +76,6 @@ const TopSellingList: React.FC<Props> = ({
       ? [...displayData, { id: 'empty', empty: true }]
       : displayData;
 
-  console.log('formattedData', formattedData);
   const handleScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       hideOnScroll(e);

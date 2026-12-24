@@ -59,6 +59,9 @@ import { useCategoryProducts } from '../../hooks/useCategoryProducts';
 import { getServiceCategoryId } from '../../utils/serviceCategoryUtils';
 import { useBanners } from '../../hooks/useBanners';
 import AyurmuniCloseCard from '../../components/AyurmuniCloseCard';
+import BrandList from '../../components/BrandList';
+import { useBrands } from '../../hooks/useBrands';
+import { mapBrandItem } from '../../utils/orderUtils';
 
 const GRID_GAP = 10;
 
@@ -109,7 +112,27 @@ const ProductsScreen = () => {
     useProductCategories(null, productsCategoryId);
 
   const { recentProducts, loading: ordersLoading, refresh: refreshOrders } =
-    useOrders({ pageSize: 5 });
+    useOrders({ pageSize: 5, buyAgain: true });
+  const { brands, refresh: refreshBrands } = useBrands();
+  const brandListData = useMemo(
+    () =>
+      (Array.isArray(brands) ? brands : []).map((brand: any) => {
+        const mapped = mapBrandItem(brand);
+        return {
+          ...mapped,
+          onPress: () => {
+            if (!mapped.id) return;
+            navigateToCategoryProducts(navigation, {
+              categoryMode: 'both',
+              brandOnly: true,
+              brand_name_id: mapped.id,
+              brandId: mapped.id,
+            });
+          },
+        };
+      }),
+    [brands, navigation],
+  );
 
   const { onScroll } = useScrollHide();
   const dispatch = useAppDispatch();
@@ -269,6 +292,23 @@ const ProductsScreen = () => {
             </>
           )}
 
+          {brandListData.length > 0 ? (
+            <>
+              <SectionHeader
+                title="Trusted Brands"
+                actionText="View All"
+                onPress={() =>
+                  navigateToCategoryProducts(navigation, {
+                    categoryMode: 'both',
+                    categoryName: 'Trusted Brands',
+                  })
+                }
+              />
+              <BrandList data={brandListData} />
+            </>
+          ) : null}
+
+  <View style={styles.homeSection} > 
           <SectionHeader
             title="All Products"
             actionText="View All"
@@ -280,6 +320,7 @@ const ProductsScreen = () => {
               })
             }
           />
+           </View>
         </View>
       </View>
     ),
@@ -293,6 +334,7 @@ const ProductsScreen = () => {
       recentProducts,
       handleViewOrderHistory,
       hPad,
+      brandListData,
     ],
   );
 
@@ -343,6 +385,7 @@ const ProductsScreen = () => {
                 void refreshHomeData();
                 refresh();
                 refreshOrders();
+                refreshBrands();
               }}
               colors={[Colors.primaryColor]}
               tintColor={Colors.primaryColor}
@@ -429,5 +472,9 @@ const styles = StyleSheet.create({
   },
   footerBlock: {
     paddingTop: 8,
+  },
+    homeSection: {
+    // width: '100%',
+    marginTop: 15,
   },
 });

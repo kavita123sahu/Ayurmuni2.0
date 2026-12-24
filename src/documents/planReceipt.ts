@@ -129,7 +129,10 @@ export const buildPlanReceiptDocument = ({ plan = {}, profile, catalog } = {}) =
         value: moneyText(round2(taxable + (platform != null && Math.abs(platform) >= 0.005 ? platform : 0))),
       },
     ],
-    taxBreakdown: [{ type: 'IGST', rate: taxRateLabel(gstPercent), amount: moneyText(tax) }],
+    taxBreakdown:
+      tax > 0
+        ? [{ type: 'IGST', rate: taxRateLabel(gstPercent), amount: moneyText(tax) }]
+        : [],
     grandTotal: moneyText(grand),
     showSignature: false,
     hideDeclaration: true,

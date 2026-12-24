@@ -21,6 +21,7 @@
 		A1F0NT112CA4567400665408 /* Poppins-BoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1F0NT012CA4567400665408 /* Poppins-BoldItalic.ttf */; };
 		A1F1A0022CA45674006654F3 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A1F1A0012CA45674006654F3 /* GoogleService-Info.plist */; };
 		A1F1A0052CA45674006654F3 /* ApplePushModule.m in Sources */ = {isa = PBXBuildFile; fileRef = A1F1A0042CA45674006654F3 /* ApplePushModule.m */; };
+		A1F1A0072CA45674006654F3 /* AppVersionModule.m in Sources */ = {isa = PBXBuildFile; fileRef = A1F1A0062CA45674006654F3 /* AppVersionModule.m */; };
 		A7E1C0022CA45674006654F1 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E1C0012CA45674006654F1 /* SceneDelegate.swift */; };
 		C7C9CDB4FFFD1213BA782326 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
@@ -46,6 +47,7 @@
 		A1F1A0012CA45674006654F3 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		A1F1A0032CA45674006654F3 /* AyurmuniRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AyurmuniRelease.entitlements; sourceTree = "<group>"; };
 		A1F1A0042CA45674006654F3 /* ApplePushModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = ApplePushModule.m; path = AyurmuniApp/ApplePushModule.m; sourceTree = "<group>"; };
+		A1F1A0062CA45674006654F3 /* AppVersionModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = AppVersionModule.m; path = AyurmuniApp/AppVersionModule.m; sourceTree = "<group>"; };
 		A7E1C0012CA45674006654F1 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = AyurmuniApp/SceneDelegate.swift; sourceTree = "<group>"; };
 		B80B5F13D4B5BD3033D2D13B /* Pods-Ayurmuni.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Ayurmuni.debug.xcconfig"; path = "Target Support Files/Pods-Ayurmuni/Pods-Ayurmuni.debug.xcconfig"; sourceTree = "<group>"; };
 		BBF21810127F31A1C70676A4 /* libPods-Ayurmuni.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Ayurmuni.a"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -75,6 +77,7 @@
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
 				A1F1A0042CA45674006654F3 /* ApplePushModule.m */,
+				A1F1A0062CA45674006654F3 /* AppVersionModule.m */,
 			);
 			name = AyurmuniApp;
 			sourceTree = "<group>";
@@ -336,6 +339,7 @@
 			files = (
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
 				A1F1A0052CA45674006654F3 /* ApplePushModule.m in Sources */,
+				A1F1A0072CA45674006654F3 /* AppVersionModule.m in Sources */,
 				A7E1C0022CA45674006654F1 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -88,7 +88,7 @@
 
 import { createSlice, createAsyncThunk, PayloadAction, createAction } from '@reduxjs/toolkit';
 import * as _CART_SERVICES from '../../services/CartService';
-import { fetchWithCache, invalidateCache } from '../../services/apiCache';
+import { getCached, invalidateCache, setCached } from '../../services/apiCache';
 import { isAuthenticated } from '../../services/guestAuth';
 import { enrichCartItemImages } from '../../utils/imageUtils';
 import {
@@ -552,6 +552,32 @@ const parseFetchCartArg = (arg: FetchCartArg) => {
   return { force: arg?.force ?? false, silent: arg?.silent ?? false };
 };
 
+const CART_FETCH_TTL = 30_000;
+
+/** One cart GET at a time. A forced refresh does not join a cache read. */
+let cartFlight: { force: boolean; promise: Promise<CartData> } | null = null;
+
+const cloneCartData = (data: CartData): CartData => {
+  const cloneFn = (globalThis as any).structuredClone as
+    | (<T>(value: T) => T)
+    | undefined;
+  return typeof cloneFn === 'function'
+    ? cloneFn(data)
+    : (JSON.parse(JSON.stringify(data)) as CartData);
+};
+
+const loadCartFromNetwork = async (force: boolean): Promise<CartData> => {
+  if (force) {
+    invalidateCache(CART_CACHE_KEY);
+  }
+  const res = await _CART_SERVICES.getAllCart();
+  const data = (res?.data ?? {}) as CartData;
+  if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+    setCached(CART_CACHE_KEY, data);
+  }
+  return cloneCartData(data);
+};
+
 export const fetchCart = createAsyncThunk<CartData, FetchCartArg>(
   'cart/fetch',
   async (arg, { rejectWithValue }) => {
@@ -561,30 +587,25 @@ export const fetchCart = createAsyncThunk<CartData, FetchCartArg>(
         return {};
       }
 
-      // Force path always hits the network — never serve/read cache.
-      if (force) {
-        invalidateCache(CART_CACHE_KEY);
-        const res = await _CART_SERVICES.getAllCart();
-        console.log('CartServiceResponse', res);
-        const data = (res?.data ?? {}) as CartData;
-        const cloneFn = (globalThis as any).structuredClone as
-          | (<T>(value: T) => T)
-          | undefined;
-        return typeof cloneFn === 'function'
-          ? cloneFn(data)
-          : (JSON.parse(JSON.stringify(data)) as CartData);
+      if (!force) {
+        const cached = getCached<CartData>(CART_CACHE_KEY, CART_FETCH_TTL);
+        if (cached) return cached;
       }
 
-      const response = await fetchWithCache(
-        CART_CACHE_KEY,
-        async () => {
-          const res = await _CART_SERVICES.getAllCart();
-          console.log('CartServiceResponse', res);
-          return res?.data ?? {};
-        },
-        { ttl: 30_000, force: false },
-      );
-      return response as CartData;
+      // Home, cart, and a quantity update often ask together. Share that GET.
+      if (cartFlight && (cartFlight.force || !force)) {
+        return cartFlight.promise;
+      }
+
+      const promise = loadCartFromNetwork(force);
+      cartFlight = { force, promise };
+      try {
+        return await promise;
+      } finally {
+        if (cartFlight?.promise === promise) {
+          cartFlight = null;
+        }
+      }
     } catch (error: any) {
       return rejectWithValue(error?.message ?? 'Failed to fetch cart');
     }
@@ -630,14 +651,16 @@ export const addToCart = createAsyncThunk(
       }
 
       // Prescribed lines: same cart URL as my_cart (no source= query).
-      // Never remove (qty 0). Always send cart_item_id + absolute quantity.
+      // qty 0 removes the line via AddupdateCart (same as My Cart remove).
       if (source === 'prescribed') {
-        if (Boolean(prescriptionRequired)) {
-          return rejectWithValue('Prescription required');
-        }
+        const previousQty = Number(currentQuantity) || 0;
         const nextQty = Math.floor(Number(quantity));
-        if (!Number.isFinite(nextQty) || nextQty <= 0) {
-          return rejectWithValue('Cannot remove prescribed item');
+        if (!Number.isFinite(nextQty)) {
+          return rejectWithValue('Invalid quantity');
+        }
+        // Block only increases when Rx is required — minus/remove must still hit API
+        if (Boolean(prescriptionRequired) && nextQty > previousQty) {
+          return rejectWithValue('Prescription required');
         }
 
         const prescribedCartItemId =
@@ -651,9 +674,10 @@ export const addToCart = createAsyncThunk(
           return rejectWithValue('Missing variant id');
         }
 
+        const safeQty = Math.max(0, nextQty);
         const prescribedResponse = await _CART_SERVICES.AddupdateCart({
           variant_id: safeVariantId,
-          quantity: nextQty,
+          quantity: safeQty,
           cart_item_id: prescribedCartItemId,
         });
 
@@ -674,12 +698,16 @@ export const addToCart = createAsyncThunk(
         invalidateCache(CART_CACHE_KEY);
         return {
           variantId: safeVariantId,
-          quantity: Number(prescribedCartItem?.quantity ?? nextQty),
+          quantity:
+            safeQty <= 0
+              ? 0
+              : Number(prescribedCartItem?.quantity ?? safeQty),
           cartItemId: prescribedCartItemId,
           source: 'prescribed' as const,
           cartItem: prescribedCartItem,
           message:
-            prescribedResponse?.message || 'Cart quantity updated',
+            prescribedResponse?.message ||
+            (safeQty <= 0 ? 'Item removed' : 'Cart quantity updated'),
         };
       }
 

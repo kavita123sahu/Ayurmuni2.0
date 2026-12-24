@@ -2,6 +2,8 @@ import { API_BASE } from './api';
 import { Message, SendMessagePayload, MessagesResponse, ChatAccess, ChatApiError } from '../types/chat';
 import { Utils } from '../../common/Utils';
 import { parseApiError } from '../utils/apiError';
+import { UploadProfilePhoto } from '../../services/ProfileServices';
+import { extractUploadUrl } from '../../utils/reviewUtils';
 
 const MESSAGE_KEYS = ['messages', 'results', 'items', 'message_list', 'history'] as const;
 
@@ -247,34 +249,30 @@ export const chatService = {
     fileUri: string,
     fileName: string,
     dir: string = 'consultation-chat',
+    mimeType?: string,
   ): Promise<string> => {
-    const token = await Utils.getData('_TOKEN');
     const formData = new FormData();
-
-    const file = {
+    formData.append('image', {
       uri: fileUri,
-      type: getMimeType(fileName),
+      type: mimeType || getMimeType(fileName),
       name: fileName,
-    };
-
-    formData.append('image', file as any);
+    } as any);
     formData.append('dir', dir);
 
-    const response = await fetch(`${API_BASE}/user/upload/`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'multipart/form-data',
-      },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      throw new Error(`Upload failed: ${response.status}`);
+    const response = await UploadProfilePhoto(formData);
+    const url =
+      extractUploadUrl(response) ||
+      String(
+        response?.data?.file_url ||
+          response?.data?.file ||
+          response?.file_url ||
+          response?.file ||
+          '',
+      ).trim();
+    if (!url) {
+      throw new Error(response?.message || 'Upload failed');
     }
-
-    const data = await response.json();
-    return data.data.url;
+    return url;
   },
 
   refreshToken: async (refreshToken: string): Promise<{ access: string }> => {
@@ -299,12 +297,20 @@ const getMimeType = (fileName: string): string => {
   const mimeTypes: Record<string, string> = {
     jpg: 'image/jpeg',
     jpeg: 'image/jpeg',
+    jfif: 'image/jpeg',
     png: 'image/png',
     gif: 'image/gif',
     webp: 'image/webp',
+    heic: 'image/heic',
+    heif: 'image/heif',
+    bmp: 'image/bmp',
     pdf: 'application/pdf',
     doc: 'application/msword',
     docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    txt: 'text/plain',
+    zip: 'application/zip',
     mp4: 'video/mp4',
     mov: 'video/quicktime',
     mp3: 'audio/mpeg',

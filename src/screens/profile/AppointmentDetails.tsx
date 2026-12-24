@@ -1567,7 +1567,7 @@
 //     marginBottom: 0,
 //     paddingVertical: 13,
 //     borderRadius: 12,
-    
+
 //     paddingHorizontal: 10,
 //     borderWidth: 1,
 //     borderColor: '#FECACA',
@@ -1637,6 +1637,7 @@ import {
   isAppointmentInPast,
 } from '../../utils/appointmentUtils';
 import { useJoinWindow } from '../../hooks/useJoinWindow';
+import { isDoctorChatButtonVisible } from '../../chatSystem/utils/chatAccessUtils';
 import { getStatusStyle, shadow, Theme } from '../../common/DataInterface';
 import DoctorConsultationSection from '../../components/consult/DoctorConsultationSection';
 import { consultationHasPrescription } from '../../utils/prescriptionDetailUtils';
@@ -1712,16 +1713,6 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
   )
     .trim()
     .toLowerCase();
-  const isTerminalStatus = [
-    'cancelled',
-    'canceled',
-    'missed',
-    'expired',
-    'no_show',
-    'noshow',
-    'rejected',
-    'cancellation_requested',
-  ].includes(appointmentStatusKey);
   const joinAppointment = {
     ...data,
     appointment: data?.appointment,
@@ -1734,89 +1725,101 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
   };
   // Same 5‑min → end_time window as Home banner / appointment list
   const canJoin = useJoinWindow(joinAppointment, 5);
-  // Chat follows the same window; never after cancel
+  // Chat: appointment day through 3 days later, or until a later follow-up date.
+  const followUpDate =
+    getFollowUpInfo(data?.prescription, data?.appointment).date ||
+    data?.appointment?.follow_up?.date ||
+    data?.appointment?.follow_up?.follow_up_date ||
+    data?.appointment?.follow_up_date ||
+    data?.follow_up?.date ||
+    data?.follow_up?.follow_up_date ||
+    null;
   const canOpenChat =
-    !!appointmentData.consultationId && !isTerminalStatus && canJoin;
-  const { width: screenW } = useWindowDimensions();
-  const isIos = Platform.OS === 'ios';
-  // SE through standard iPhone: date and time need a full row so they are not cut.
-  const stackSchedule = isIos && screenW < 400;
+    !!appointmentData.consultationId &&
+    isDoctorChatButtonVisible({
+      appointmentDate: data?.appointment?.appointment_date,
+      followUpDate,
+      status: appointmentStatusKey,
+    });
 
-  const heroInner = (
-    <>
-      <View style={[styles.heroTopRow, isIos && styles.heroTopRowIos]}>
-        <DoctorAvatar
-          uri={data?.doctor?.doctor_image}
-          name={data?.doctor?.doctor_name}
-          doctor={data?.doctor}
-          size={56}
-          shape="circle"
-          emptyMode="icon"
-        />
-        <View style={[styles.heroInfo, isIos && styles.heroInfoIos]}>
-          <View style={[styles.heroNameRow, isIos && styles.heroNameRowIos]}>
-            <Text
-              numberOfLines={2}
-              style={[styles.doctorName, isIos && styles.doctorNameIos]}
-            >
-              {data?.doctor?.doctor_name}
-            </Text>
-            {canJoin && isLive ? (
-              <View style={[styles.liveBadge, isIos && styles.liveBadgeIos]}>
-                <View style={styles.liveBadgeDot} />
-                <Text style={styles.liveBadgeText}>LIVE</Text>
-              </View>
-            ) : null}
-          </View>
-          <DietitianBadge doctor={data} />
-          {!!data?.doctor?.doctor_specialization && (
-            <Text
-              numberOfLines={isIos ? 2 : 1}
-              style={[styles.specialtyText, isIos && styles.specialtyTextIos]}
-            >
-              {Array.isArray(data?.doctor?.doctor_specialization)
-                ? data.doctor.doctor_specialization.join(', ')
-                : data?.doctor?.doctor_specialization}
-            </Text>
-          )}
-        </View>
-      </View>
+  const showJoin = canJoin && appointmentStatusKey === 'confirmed';
+  const showActions = showJoin || canOpenChat;
 
-      <View style={styles.heroBody}>
-        <View style={[styles.dateTimeBox, stackSchedule && styles.dateTimeBoxIos]}>
-          <View style={[styles.dtItem, stackSchedule && styles.dtItemIos]}>
-            <View style={styles.iconCircle}>
-              <TablerIcon name="calendar" size={16} color={Colors.primaryColor} />
-            </View>
-            <View style={styles.textContainer}>
-              <Text style={styles.label}>DATE</Text>
-              <Text style={styles.value} numberOfLines={isIos ? 2 : 1}>
-                {data?.appointment?.appointment_date}
-              </Text>
-            </View>
-          </View>
-
-          <View
-            style={
-              stackSchedule ? styles.dtDividerHorizontal : styles.dtDividerVertical
-            }
+  return (
+    <View style={styles.heroCard}>
+      <LinearGradient
+        colors={['#E8F8F2', '#FFFFFF']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={styles.heroCardGradient}
+      >
+        <View style={styles.heroTopRow}>
+          <DoctorAvatar
+            uri={data?.doctor?.doctor_image}
+            name={data?.doctor?.doctor_name}
+            doctor={data?.doctor}
+            size={56}
+            shape="circle"
+            emptyMode="icon"
           />
-
-          <View style={[styles.dtItem, stackSchedule && styles.dtItemIos]}>
-            <View style={styles.iconCircle}>
-              <TablerIcon name="clock" size={16} color={Colors.primaryColor} />
-            </View>
-            <View style={styles.textContainer}>
-              <Text style={styles.label}>TIME</Text>
-              <Text style={styles.value} numberOfLines={isIos ? 2 : 1}>
-                {formatAppointmentTimeLabel(data?.appointment?.start_time)}
+          <View style={styles.heroInfo}>
+            <View style={styles.heroNameRow}>
+              <Text numberOfLines={2} style={styles.doctorName}>
+                {data?.doctor?.doctor_name}
               </Text>
+              {canJoin && isLive ? (
+                <View style={styles.liveBadge}>
+                  <View style={styles.liveBadgeDot} />
+                  <Text style={styles.liveBadgeText}>LIVE</Text>
+                </View>
+              ) : null}
             </View>
+            <DietitianBadge doctor={data} />
+            {!!data?.doctor?.doctor_specialization && (
+              <Text numberOfLines={1} style={styles.specialtyText}>
+                {Array.isArray(data?.doctor?.doctor_specialization)
+                  ? data.doctor.doctor_specialization.join(', ')
+                  : data?.doctor?.doctor_specialization}
+              </Text>
+            )}
           </View>
         </View>
 
+        <View style={styles.heroBody}>
+          <View style={styles.dateTimeBox}>
+            <View style={styles.dtItem}>
+              <View style={styles.iconCircle}>
+                <TablerIcon name="calendar" size={16} color={Colors.primaryColor} />
+              </View>
+              <View style={styles.textContainer}>
+                <Text style={styles.label}>DATE</Text>
+                <Text style={styles.value} numberOfLines={1}>
+                  {data?.appointment?.appointment_date}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.dtDividerVertical} />
+
+            <View style={styles.dtItem}>
+              <View style={styles.iconCircle}>
+                <TablerIcon name="clock" size={16} color={Colors.primaryColor} />
+              </View>
+              <View style={styles.textContainer}>
+                <Text style={styles.label}>TIME</Text>
+                <Text style={styles.value} numberOfLines={1}>
+                  {formatAppointmentTimeLabel(data?.appointment?.start_time)}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </View>
+      </LinearGradient>
+
+      {/* Actions outside gradient so Chat / Join are never clipped by overflow+radius */}
+      {showActions ? (
         <View style={styles.heroActions}>
-          {canJoin && appointmentStatusKey === 'confirmed' && (
+          {showJoin && (
             <PrimaryButton
               title={isLive ? 'Join Video Call · Live' : 'Join Video Call'}
               page="appoint"
@@ -1839,75 +1842,22 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
           {canOpenChat && (
             <TouchableOpacity
               activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Chat with Doctor"
               style={styles.secondaryBtn}
-              onPress={() => {
-                if (onOpenChat) {
-                  onOpenChat();
-                  return;
-                }
-                navigation.navigate('ChatScreen', {
-                  doctorName: data?.doctor?.doctor_name,
-                  doctorAvatar: data?.doctor?.doctor_image,
-                  patientName: data?.appointment?.patient?.patient_name,
-                  patientAvatar: data?.appointment?.patient?.patient_image,
-                  appointmentId: appointmentData.consultationId,
-                  role: 'patient',
-                  appointmentDate: data?.appointment?.appointment_date,
-                  chatContext: {
-                    call_status: data?.appointment?.call_status,
-                    appointment_status: data?.appointment?.appointment_status,
-                    appointment_date: data?.appointment?.appointment_date,
-                    follow_up:
-                      data?.appointment?.follow_up ||
-                      data?.prescription?.follow_up ||
-                      data?.follow_up,
-                  },
-                });
-              }}
+              onPress={() => onOpenChat?.()}
             >
-              <Ionicons
-                name="chatbubble-ellipses-outline"
-                size={17}
-                color={Theme.emerald}
-              />
-              <Text
-                style={[styles.secondaryText, isIos && styles.secondaryTextIos]}
-                numberOfLines={1}
-              >
-                Chat with Doctor
-              </Text>
+              <View style={styles.secondaryBtnInner}>
+                <TablerIcon name="message" size={18} color={Theme.emerald} />
+                <Text style={styles.secondaryText} numberOfLines={1}>
+                  Chat with Doctor
+                </Text>
+              </View>
             </TouchableOpacity>
           )}
         </View>
-
-      </View>
-    </>
-  );
-
-  if (isIos) {
-    return (
-      <View style={styles.heroCardIos}>
-        <LinearGradient
-          colors={['#E8F8F2', '#FFFFFF']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0, y: 1 }}
-          style={styles.heroFillIos}
-          pointerEvents="none"
-        />
-        {heroInner}
-      </View>
-    );
-  }
-
-  return (
-    <LinearGradient
-      colors={['#E8F8F2', '#FFFFFF']}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 0, y: 1 }}
-      style={styles.heroCard}
-    >
-      {heroInner}
-    </LinearGradient>
+      ) : null}
+    </View>
   );
 };
 
@@ -2239,9 +2189,9 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
       const patientId = getAppointmentPatientId(
         detail?.appointment
           ? {
-              appointment: detail.appointment,
-              patient: detail.appointment?.patient,
-            }
+            appointment: detail.appointment,
+            patient: detail.appointment?.patient,
+          }
           : detail,
       );
 
@@ -2394,9 +2344,9 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
   const appointment = detail?.appointment;
   const consultationIdForInvoice = String(
     appointment?.consultation_id ||
-      normalizedAppointment?.consultation_id ||
-      routeLookupId ||
-      '',
+    normalizedAppointment?.consultation_id ||
+    routeLookupId ||
+    '',
   ).trim();
   const documentAccess = useMemo(
     () =>
@@ -2411,10 +2361,10 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
           kind: 'consultation',
           amount: Number(
             detail?.payment?.amount ??
-              detail?.payment?.total_amount ??
-              appointment?.amount ??
-              appointment?.consultation_fees ??
-              0,
+            detail?.payment?.total_amount ??
+            appointment?.amount ??
+            appointment?.consultation_fees ??
+            0,
           ),
         },
       ),
@@ -2500,18 +2450,18 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
     // Fee / GST / platform breakdown renders in dedicated Payment section
     !paymentBreakdown && paymentAmount != null
       ? {
-          icon: 'cash-outline',
-          label: 'Amount Paid',
-          value: paymentAmount,
-          amountValue: paymentAmount,
-        }
+        icon: 'cash-outline',
+        label: 'Amount Paid',
+        value: paymentAmount,
+        amountValue: paymentAmount,
+      }
       : null,
     !paymentBreakdown && paymentStatusValue
       ? {
-          icon: 'cash-outline',
-          label: 'Payment',
-          value: formatLabel(paymentStatusValue),
-        }
+        icon: 'cash-outline',
+        label: 'Payment',
+        value: formatLabel(paymentStatusValue),
+      }
       : null,
     {
       icon: 'repeat-outline',
@@ -2567,8 +2517,8 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
       label: 'Cancellation Reason',
       value: formatCancellationReasonLabel(
         appointment?.cancellation_reason_detail ||
-          appointment?.patient_cancellation_reason ||
-          appointment?.cancellation_reason,
+        appointment?.patient_cancellation_reason ||
+        appointment?.cancellation_reason,
       ) || undefined,
     },
     { icon: 'refresh-outline', label: 'Reschedule Reason', value: appointment?.reschedule_reason },
@@ -3096,71 +3046,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: '#D8EBE4',
-    padding: 12,
+    backgroundColor: '#FFFFFF',
     overflow: 'hidden',
   },
 
-  heroCardIos: {
-    marginHorizontal: 16,
-    marginTop: 10,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#D8EBE4',
-    padding: 14,
-    overflow: 'hidden',
-  },
-
-  heroFillIos: {
-    ...StyleSheet.absoluteFillObject,
-  },
-
-  heroTopRowIos: {
-    alignItems: 'flex-start',
-  },
-
-  heroInfoIos: {
-    flexShrink: 1,
-    minWidth: 0,
-  },
-
-  heroNameRowIos: {
-    alignItems: 'flex-start',
-  },
-
-  doctorNameIos: {
-    flexShrink: 1,
-    minWidth: 0,
-    lineHeight: 20,
-  },
-
-  specialtyTextIos: {
-    marginTop: 2,
-    lineHeight: 17,
-  },
-
-  liveBadgeIos: {
-    flexShrink: 0,
-    marginTop: 2,
-  },
-
-  dateTimeBoxIos: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
-  },
-
-  dtItemIos: {
-    flex: 0,
-    width: '100%',
-  },
-
-  dtDividerHorizontal: {
-    height: 1,
-    alignSelf: 'stretch',
-    backgroundColor: Theme.divider,
-  },
-
-  secondaryTextIos: {
-    flexShrink: 1,
+  heroCardGradient: {
+    paddingTop: 12,
+    paddingHorizontal: 12,
+    paddingBottom: 12,
   },
 
   heroTopRow: {
@@ -3192,7 +3085,11 @@ const styles = StyleSheet.create({
   },
 
   heroActions: {
-    marginTop: 10,
+    paddingHorizontal: 12,
+    paddingTop: 2,
+    paddingBottom: 12,
+    gap: 8,
+    backgroundColor: '#FFFFFF',
   },
 
   row: {
@@ -3299,11 +3196,20 @@ const styles = StyleSheet.create({
 
   primaryBtn: {
     borderRadius: 12,
-    paddingVertical: 12,
+    minHeight: 44,
+    paddingVertical: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 4,
-    ...shadow('md'),
+    // Soft shadow — heavy shadow gets clipped by heroCard overflow on iOS
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0D614E',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.12,
+        shadowRadius: 4,
+      },
+      android: { elevation: 2 },
+    }),
   },
 
   content: {
@@ -3321,11 +3227,20 @@ const styles = StyleSheet.create({
   },
 
   secondaryBtn: {
-    flexDirection: 'row',
     backgroundColor: Theme.emeraldSoft,
-    marginTop: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(13, 97, 78, 0.22)',
+    minHeight: 44,
     paddingVertical: 11,
+    paddingHorizontal: 16,
     borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'stretch',
+  },
+
+  secondaryBtnInner: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -3333,8 +3248,10 @@ const styles = StyleSheet.create({
   secondaryText: {
     color: Theme.emerald,
     marginLeft: 8,
-    fontSize: 13,
+    fontSize: 14,
+    lineHeight: 20,
     fontFamily: Fonts.PoppinsSemiBold,
+    letterSpacing: 0.2,
   },
 
   infoRow: {
@@ -3588,7 +3505,7 @@ const styles = StyleSheet.create({
     marginBottom: 0,
     paddingVertical: 13,
     borderRadius: 12,
-    
+
     paddingHorizontal: 10,
     borderWidth: 1,
     borderColor: '#FECACA',

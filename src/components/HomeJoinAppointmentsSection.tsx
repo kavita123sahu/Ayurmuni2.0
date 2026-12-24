@@ -13,6 +13,7 @@ import {
 } from '../utils/appointmentUtils';
 import { requireAuth } from '../services/guestAuth';
 import { HOME_SECTION_GAP } from '../constants/layout';
+import { apiGetCallStatus } from '../services/videoCallApi';
 
 type Props = {
   appointments: any[];
@@ -32,6 +33,7 @@ const HomeJoinAppointmentsSection = ({
   onResume,
 }: Props) => {
   const [tick, setTick] = useState(0);
+  const [doctorJoinById, setDoctorJoinById] = useState<Record<string, unknown>>({});
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', state => {
@@ -83,7 +85,11 @@ const HomeJoinAppointmentsSection = ({
   }, [bannerCandidates, tick]);
 
   const joinableAppointment = useMemo(() => {
-    const bannerSource = bannerCandidates;
+    const bannerSource = bannerCandidates.map(item => {
+      const id = String(item?.appointment_id || item?.consultation_id || '');
+      if (!id || !(id in doctorJoinById)) return item;
+      return { ...item, doctor_join: doctorJoinById[id] };
+    });
     const joinable = getJoinableAppointment(bannerSource, 5);
     // console.log(
     //   'HOME_JOIN_BANNER =>',
@@ -102,7 +108,42 @@ const HomeJoinAppointmentsSection = ({
     return joinable;
     // tick re-checks the ≤5 min join window without refreshing the whole home feed
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bannerCandidates, tick]);
+  }, [bannerCandidates, tick, doctorJoinById]);
+
+  const liveAppointmentId = String(
+    joinableAppointment?.item?.appointment_id ||
+      joinableAppointment?.item?.consultation_id ||
+      '',
+  );
+
+  useEffect(() => {
+    if (!liveAppointmentId) return;
+    let cancelled = false;
+    const refreshDoctorPresence = async () => {
+      try {
+        const status = await apiGetCallStatus(liveAppointmentId);
+        if (cancelled || !status || !('doctor_join' in status)) return;
+        setDoctorJoinById(prev => {
+          if (prev[liveAppointmentId] === status.doctor_join) return prev;
+          return { ...prev, [liveAppointmentId]: status.doctor_join };
+        });
+        const callStatus = String(status?.call_status || '').toLowerCase();
+        if (callStatus && callStatus !== 'in_progress') {
+          onResume?.();
+        }
+      } catch {
+        // Keep the card. Live labels stay off until presence is known.
+      }
+    };
+    void refreshDoctorPresence();
+    const timer = setInterval(() => {
+      void refreshDoctorPresence();
+    }, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [liveAppointmentId, onResume]);
 
   const list = sortedUpcoming;
 

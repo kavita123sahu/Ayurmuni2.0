@@ -10,6 +10,20 @@ export type QuestProgress = {
   remaining: number;
   percent: number;
   label: string;
+  /** Shrinks as the person moves through the questions. 16 questions start at about 4 min. */
+  timeLeft: string;
+};
+
+const SECONDS_PER_QUESTION = 15;
+
+export const formatQuestTimeLeft = (current: number, total: number) => {
+  const safeTotal = Math.max(total, 1);
+  const safeCurrent = Math.min(Math.max(current, 1), safeTotal);
+  const questionsLeft = Math.max(safeTotal - safeCurrent + 1, 0);
+  const seconds = questionsLeft * SECONDS_PER_QUESTION;
+  if (seconds < 60) return 'Less than a minute left';
+  const minutes = Math.ceil(seconds / 60);
+  return `About ${minutes} min left`;
 };
 
 /** Question counter for the Prakriti quest. The opening gate is not question 1 of 1. */
@@ -39,5 +53,6 @@ export const prakritiQuestProgress = ({
     remaining,
     percent,
     label: `Question ${current} of ${total}`,
+    timeLeft: formatQuestTimeLeft(current, total),
   };
 };

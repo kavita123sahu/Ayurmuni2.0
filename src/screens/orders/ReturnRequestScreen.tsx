@@ -23,6 +23,7 @@ import { Fonts } from '../../common/Fonts';
 import { SCREEN_THEME } from '../../constants/screenTheme';
 import { showSuccessToast } from '../../config/Key';
 import { formatRupee } from '../../utils/currencyUtils';
+import { navigateToProductDetails } from '../../navigation/productNavigation';
 import { formatOrderId } from '../../utils/formatDisplayId';
 import {
   ACCOUNT_RE,
@@ -175,7 +176,7 @@ const ReturnRequestScreen = ({ route, navigation }: any) => {
           setLoadError(res?.message || 'Could not check return eligibility.');
           setEligibility(null);
           return;
-        }
+        } 
         const next = normalizeReturnEligibility(res, order);
         setEligibility(next);
         if (!code && next.allowedReasons.length) {
@@ -385,16 +386,25 @@ const ReturnRequestScreen = ({ route, navigation }: any) => {
     const qty = selected[item.orderItemId] ?? 0;
     const checked = qty > 0;
     return (
-      <TouchableOpacity
+      <View
         key={item.orderItemId}
-        activeOpacity={item.eligible ? 0.85 : 1}
-        disabled={!item.eligible}
-        onPress={() => toggleItem(item)}
         style={[styles.itemRow, checked && styles.itemRowChecked, !item.eligible && styles.itemRowDisabled]}
       >
-        <View style={[styles.checkbox, checked && styles.checkboxOn, !item.eligible && styles.checkboxDisabled]}>
-          {checked ? <TablerIcon name="check" size={13} color="#FFFFFF" /> : null}
-        </View>
+        <TouchableOpacity
+          activeOpacity={item.eligible ? 0.85 : 1}
+          disabled={!item.eligible}
+          onPress={() => toggleItem(item)}
+          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+        >
+          <View style={[styles.checkbox, checked && styles.checkboxOn, !item.eligible && styles.checkboxDisabled]}>
+            {checked ? <TablerIcon name="check" size={13} color="#FFFFFF" /> : null}
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.itemOpen}
+          activeOpacity={0.85}
+          onPress={() => navigateToProductDetails(navigation, item.variantId)}
+        >
         <View style={styles.itemThumb}>
           {item.image ? (
             <Image source={{ uri: item.image }} style={styles.itemImg} />
@@ -434,6 +444,7 @@ const ReturnRequestScreen = ({ route, navigation }: any) => {
             </View>
           ) : null}
         </View>
+        </TouchableOpacity>
         {checked && item.returnableQuantity > 1 ? (
           <View style={styles.stepper}>
             <TouchableOpacity
@@ -459,7 +470,7 @@ const ReturnRequestScreen = ({ route, navigation }: any) => {
             </TouchableOpacity>
           </View>
         ) : null}
-      </TouchableOpacity>
+      </View>
     );
   };
 
@@ -879,6 +890,13 @@ const styles = StyleSheet.create({
   radioOn: { borderColor: Colors.primaryColor },
   radioDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.primaryColor },
 
+  itemOpen: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minWidth: 0,
+  },
   itemRow: {
     flexDirection: 'row',
     alignItems: 'center',

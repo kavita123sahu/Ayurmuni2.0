@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo } from 'react';
+import React, { memo, useMemo } from 'react';
 import {
   View,
   Text,
@@ -58,7 +58,7 @@ const ScheduleRow = ({ item }: any) => (
       </View>
       <View style={styles.scheduleTextWrap}>
         <Text style={styles.scheduleLabel}>Time</Text>
-        <Text style={styles.scheduleValue} numberOfLines={1}>
+        <Text style={styles.scheduleValue} numberOfLines={2}>
           {item.timeRangeLabel ||
             item.timeLabel ||
             formatAppointmentTimeLabel(item.time)}
@@ -130,17 +130,6 @@ const RenderAppoint = ({
   );
   const canJoin = useJoinWindow(item);
   const showJoinCall = canJoin;
-  useEffect(() => {
-    if (canJoin) {
-      console.log('APPOINTMENT_JOIN_VISIBLE =>', {
-        id: item?.appointment_id,
-        date: item?.date,
-        time: item?.time,
-        status: item?.status,
-        call: item?.call_status,
-      });
-    }
-  }, [canJoin, item]);
   const showActionRow =
     withinModifyWindow || showViewPrescription || showJoinCall;
 

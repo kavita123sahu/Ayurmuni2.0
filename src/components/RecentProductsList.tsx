@@ -63,7 +63,9 @@ const RecentProductsList: React.FC<Props> = ({ data = [], navigation }) => {
           <Text style={styles.sub} numberOfLines={1}>
             {item.lastOrdered ? `Ordered ${item.lastOrdered}` : 'Recent order'}
           </Text>
-          <RupeeAmount value={item.price} style={styles.price} decimals={0} />
+          <View style={styles.priceRow}>
+            <RupeeAmount value={item.price} style={styles.price} decimals={0} />
+          </View>
         </TouchableOpacity>
       )}
     />
@@ -114,10 +116,19 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     fontFamily: Fonts.PoppinsMedium,
   },
-  price: {
+  priceRow: {
     marginTop: 4,
+    minHeight: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  price: {
     fontSize: 13,
+    lineHeight: 18,
+    height: 18,
     fontFamily: Fonts.PoppinsSemiBold,
     color: Colors.primaryColor,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

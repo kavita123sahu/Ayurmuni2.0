@@ -431,18 +431,6 @@ export const useUpcomingAppointmentsPreview = (
                         String(item?.call_status || '').toLowerCase() === 'in_progress'
                     );
                 });
-            console.log(
-                'UPCOMING_PREVIEW =>',
-                active.map((item: any) => ({
-                    id: item?.appointment_id,
-                    date: item?.date,
-                    time: item?.time,
-                    end: item?.endTime,
-                    status: item?.status,
-                    call: item?.call_status,
-                })),
-            );
-
             setAppointments(sortAppointmentsByDateTime(active));
         } catch (e) {
             console.log('UPCOMING_PREVIEW_ERROR', e);

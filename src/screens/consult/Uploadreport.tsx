@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Pressable,
   Image,
+  Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../common/Colors';
@@ -78,6 +79,9 @@ const PrescriptionUpload: React.FC<Props> = ({
             <Text style={styles.uploadTitle}>Upload Documents</Text>
             <Text style={styles.uploadSubTitle}>
               Photo or PDF — helps your doctor prepare
+            </Text>
+            <Text style={styles.uploadLimitNote}>
+              Max file size 5 MB. Larger files cannot be uploaded.
             </Text>
           </View>
         </View>
@@ -243,7 +247,8 @@ const PrescriptionUpload: React.FC<Props> = ({
               style={styles.optionItem}
               onPress={() => {
                 setShowUploadOptions(false);
-                onUpload();
+                // iOS cannot present the file picker while this sheet is still up.
+                setTimeout(() => onUpload(), Platform.OS === 'ios' ? 600 : 0);
               }}
             >
               <View style={styles.optionIcon}>
@@ -329,6 +334,13 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontFamily: Fonts.PoppinsRegular,
     marginTop: 2,
+  },
+  uploadLimitNote: {
+    marginTop: 4,
+    fontSize: 11,
+    lineHeight: 15,
+    color: '#B45309',
+    fontFamily: Fonts.PoppinsMedium,
   },
   uploadButton: {
     marginTop: 14,

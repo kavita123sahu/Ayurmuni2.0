@@ -70,7 +70,7 @@ export const usePackagePurchase = (navigation: any) => {
         const apiGateway = toApiPaymentGateway(gateway);
         const res: any = await purchasePackage({
           package_id: plan.id,
-          patient_id: payer.patient?.id ?? null,
+          // patient_id: payer.patient?.id ?? null,
           payment_gateway: apiGateway,
         });
         if (!res?.success || !res?.data?.purchase) {
@@ -91,9 +91,9 @@ export const usePackagePurchase = (navigation: any) => {
         };
         const gatewayUsed = toApiPaymentGateway(
           checkoutData.payment_gateway ||
-            purchase.payment_gateway ||
-            res.data.payment_gateway ||
-            gateway,
+          purchase.payment_gateway ||
+          res.data.payment_gateway ||
+          gateway,
         );
 
         console.log('PACKAGE_PURCHASE_ID =>', purchase.id, '| gateway =>', gatewayUsed);
@@ -194,19 +194,19 @@ export const usePackagePurchase = (navigation: any) => {
             const result =
               checkout?.type === 'subscription'
                 ? await openRazorpaySubscription({
-                    ...checkoutBase,
-                    subscription_id: String(
-                      checkout.razorpay_subscription_id || '',
-                    ),
-                  })
+                  ...checkoutBase,
+                  subscription_id: String(
+                    checkout.razorpay_subscription_id || '',
+                  ),
+                })
                 : await openRazorpayPayment({
-                    ...checkoutBase,
-                    order_id: String(checkout?.razorpay_order_id || ''),
-                    amount: toRazorpayPaise(
-                      purchase.paid_price,
-                      Number(purchase.paid_price),
-                    ),
-                  });
+                  ...checkoutBase,
+                  order_id: String(checkout?.razorpay_order_id || ''),
+                  amount: toRazorpayPaise(
+                    purchase.paid_price,
+                    Number(purchase.paid_price),
+                  ),
+                });
             verifyPayload = {
               ...verifyPayload,
               razorpay_order_id: String(

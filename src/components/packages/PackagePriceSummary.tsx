@@ -22,6 +22,13 @@ const percentText = (value: unknown) => {
   return Number.isInteger(rounded) ? String(rounded) : String(rounded);
 };
 
+/** A fee row is shown only when the amount is greater than zero. */
+const positiveAmount = (value: unknown) => {
+  if (!present(value)) return false;
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0;
+};
+
 export const readPackageFees = (source: FeeSource | null | undefined) => {
   if (!source) return null;
   const fees = source.fees && typeof source.fees === 'object' ? source.fees : null;
@@ -61,8 +68,10 @@ const PackagePriceSummary = ({ source, totalLabel = 'Amount payable' }: Props) =
   const fees = readPackageFees(source);
   if (!fees) return null;
 
-  const gstRate = percentText(fees.gstPercent);
-  const platformRate = percentText(fees.platformFeePercent);
+  const showGst = positiveAmount(fees.gstAmount);
+  const showPlatform = positiveAmount(fees.platformFee);
+  const gstRate = showGst ? percentText(fees.gstPercent) : '';
+  const platformRate = showPlatform ? percentText(fees.platformFeePercent) : '';
 
   return (
     <View style={styles.box}>
@@ -72,22 +81,18 @@ const PackagePriceSummary = ({ source, totalLabel = 'Amount payable' }: Props) =
           <RupeeAmount value={fees.sellingPrice} style={styles.value} decimals={2} />
         </View>
       ) : null}
-      {fees.gstAmount != null || gstRate ? (
+      {showGst ? (
         <View style={styles.row}>
           <Text style={styles.label}>GST{gstRate ? ` (${gstRate}%)` : ''}</Text>
-          {fees.gstAmount != null ? (
-            <RupeeAmount value={fees.gstAmount} style={styles.value} decimals={2} />
-          ) : null}
+          <RupeeAmount value={fees.gstAmount} style={styles.value} decimals={2} />
         </View>
       ) : null}
-      {fees.platformFee != null || platformRate ? (
+      {showPlatform ? (
         <View style={styles.row}>
           <Text style={styles.label}>
             Platform fee{platformRate ? ` (${platformRate}%)` : ''}
           </Text>
-          {fees.platformFee != null ? (
-            <RupeeAmount value={fees.platformFee} style={styles.value} decimals={2} />
-          ) : null}
+          <RupeeAmount value={fees.platformFee} style={styles.value} decimals={2} />
         </View>
       ) : null}
       {fees.totalPayable != null ? (

@@ -176,25 +176,67 @@ export const collectReviewImageUrls = (reviews: any[] | null | undefined): strin
 };
 
 /** Ensure ReviewPage / gallery receive a flat `image_urls` array (doctor + product). */
+const GENERIC_REVIEWER = /^(ayurmuni user|user|customer|patient|anonymous|guest)$/i;
+
+const personName = (value: any) => {
+  if (!value || typeof value !== 'object') return '';
+  const joined = [value.first_name, value.last_name]
+    .map(part => String(part || '').trim())
+    .filter(Boolean)
+    .join(' ');
+  return String(value.full_name || value.name || joined || '').trim();
+};
+
+const reviewBody = (review: any) =>
+  String(
+    review?.review ??
+      review?.review_text ??
+      review?.comment ??
+      review?.feedback ??
+      review?.message ??
+      '',
+  ).trim();
+
+const reviewerName = (review: any) => {
+  const candidates = [
+    personName(review?.patient),
+    personName(review?.customer),
+    review?.patient_name,
+    review?.customer_name,
+    personName(review?.user),
+    review?.reviewer_name,
+    review?.name,
+  ];
+  for (const candidate of candidates) {
+    const text = String(candidate || '').trim();
+    if (text && !GENERIC_REVIEWER.test(text)) return text;
+  }
+  return 'Patient';
+};
+
 export const normalizeReviewsForDisplay = (reviews: any[] | null | undefined): any[] => {
   if (!Array.isArray(reviews)) {
     return [];
   }
 
-  return reviews.map(review => ({
-    ...review,
-    image_urls: normalizeReviewMediaUrls(review),
-    patient_name:
-      review?.patient_name ||
-      review?.reviewer_name ||
-      review?.name ||
-      'Patient',
-    reviewer_name:
-      review?.reviewer_name ||
-      review?.patient_name ||
-      review?.name ||
-      'Patient',
-  }));
+  return reviews
+    .map(review => {
+      const text = reviewBody(review);
+      const image_urls = normalizeReviewMediaUrls(review);
+      const name = reviewerName(review);
+      return {
+        ...review,
+        review: text,
+        image_urls,
+        patient_name: name,
+        reviewer_name: name,
+      };
+    })
+    .filter(review => {
+      const hasText = String(review.review || '').trim().length > 0;
+      const hasMedia = Array.isArray(review.image_urls) && review.image_urls.length > 0;
+      return hasText || hasMedia;
+    });
 };
 
 export const isReviewVideoUrl = (url?: string | null): boolean => {

@@ -239,31 +239,24 @@ const WelcomeScreen = ({ navigation }: any) => {
   const renderSlide = ({ item }: { item: StorySlide }) => (
     <View style={[styles.slide, { width: SW, height: SH, backgroundColor: '#04201A' }]}>
       {item.kind === 'video' && !videoFailed ? (
-        <>
-          <Image
-            source={Images.journeyConsult}
-            style={[styles.slideMedia, { width: SW, height: SH }]}
-            resizeMode="cover"
-          />
-          <Video
-            source={Videos.welcome}
-            style={[styles.slideMedia, { width: SW, height: SH, opacity: videoReady ? 1 : 0 }]}
-            resizeMode="cover"
-            repeat={false}
-            muted
-            paused={index !== videoIndex}
-            playInBackground={false}
-            playWhenInactive={false}
-            ignoreSilentSwitch="ignore"
-            controls={false}
-            disableFocus
-            shutterColor="transparent"
-            onLoad={() => setVideoReady(true)}
-            onReadyForDisplay={() => setVideoReady(true)}
-            onEnd={onVideoEnd}
-            onError={() => setVideoFailed(true)}
-          />
-        </>
+        <Video
+          source={Videos.welcome}
+          style={[styles.slideMedia, { width: SW, height: SH }]}
+          resizeMode="cover"
+          repeat={false}
+          muted
+          paused={index !== videoIndex}
+          playInBackground={false}
+          playWhenInactive={false}
+          ignoreSilentSwitch="ignore"
+          controls={false}
+          disableFocus
+          shutterColor="#04201A"
+          onLoad={() => setVideoReady(true)}
+          onReadyForDisplay={() => setVideoReady(true)}
+          onEnd={onVideoEnd}
+          onError={() => setVideoFailed(true)}
+        />
       ) : (
         <Image
           source={item.kind === 'image' ? item.source : Images.BackgroundImage}
@@ -275,9 +268,9 @@ const WelcomeScreen = ({ navigation }: any) => {
         colors={
           item.kind === 'video'
             ? [
+              'rgba(3, 22, 18, 0)',
               'rgba(3, 22, 18, 0.02)',
-              'rgba(3, 22, 18, 0.12)',
-              'rgba(3, 22, 18, 0.82)',
+              'rgba(3, 22, 18, 0.78)',
             ]
             : [
               'rgba(3, 22, 18, 0.05)',

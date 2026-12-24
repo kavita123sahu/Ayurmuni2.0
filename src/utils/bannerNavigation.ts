@@ -16,8 +16,9 @@ const ROUTE_ALIASES: Record<string, string> = {
   doctorprofilescreen: 'DoctorProfile',
   alldoctors: 'AllDoctors',
   doctors: 'AllDoctors',
-  consult: 'AllDoctors',
-  consulthome: 'AllDoctors',
+  consult: 'Consult',
+  consulthome: 'Consult',
+  consultscreen: 'ConsultScreen',
   productdetails: 'ProductDetails',
   product: 'ProductDetails',
   productdetail: 'ProductDetails',
@@ -93,10 +94,10 @@ export const buildBothCategoryProductsParams = (bannerItem?: any) => {
   );
   const categoryName = String(
     bannerItem?.category_name ||
-      bannerItem?.title ||
-      bannerItem?.name ||
-      bannerItem?.banner_title ||
-      'Shop all',
+    bannerItem?.title ||
+    bannerItem?.name ||
+    bannerItem?.banner_title ||
+    'Shop all',
   ).trim();
 
   /** Brand banner with no category/subcategory → filter by brand id only. */
@@ -114,10 +115,10 @@ export const buildBothCategoryProductsParams = (bannerItem?: any) => {
     ...(!brandOnly && categoryName ? { categoryName } : {}),
     ...(!brandOnly && (bannerItem?.description || bannerItem?.category_desc)
       ? {
-          categoryDesc: String(
-            bannerItem?.description || bannerItem?.category_desc || '',
-          ),
-        }
+        categoryDesc: String(
+          bannerItem?.description || bannerItem?.category_desc || '',
+        ),
+      }
       : {}),
   };
 };
@@ -172,8 +173,6 @@ export const resolveBannerNavigation = (
     const shopScreens = new Set([
       '',
       'CategoryProducts',
-      'ProductsScreen',
-      'MedicineScreen',
       'Home',
     ]);
     let screenFromUrl = '';
@@ -270,26 +269,28 @@ export const resolveBannerNavigation = (
         params: { varientID: entityId },
       };
     }
-    case 'CategoryProducts':
+    case 'MedicineScreen':
+      return { screen: 'MedicineScreen' };
     case 'ProductsScreen':
-    case 'MedicineScreen': {
+      return { screen: 'ProductsScreen' };
+    case 'CategoryProducts': {
       const base = buildBothCategoryProductsParams(bannerItem);
       const hasCategoryTarget = Boolean(
         base.categoryId ||
-          base.productSubcategoryId ||
-          pickId(
-            bannerItem?.product_category_id,
-            bannerItem?.category_id,
-            bannerItem?.categoryId,
-            bannerItem?.product_subcategory_id,
-            bannerItem?.subcategory_id,
-            bannerItem?.sub_category_id,
-          ),
+        base.productSubcategoryId ||
+        pickId(
+          bannerItem?.product_category_id,
+          bannerItem?.category_id,
+          bannerItem?.categoryId,
+          bannerItem?.product_subcategory_id,
+          bannerItem?.subcategory_id,
+          bannerItem?.sub_category_id,
+        ),
       );
       const pathBrandId =
         entityId &&
-        !base.brand_name_id &&
-        (!hasCategoryTarget || Boolean(base.brandOnly))
+          !base.brand_name_id &&
+          (!hasCategoryTarget || Boolean(base.brandOnly))
           ? entityId
           : '';
 
@@ -299,10 +300,10 @@ export const resolveBannerNavigation = (
           ...base,
           ...(pathBrandId
             ? {
-                brand_name_id: pathBrandId,
-                brandId: pathBrandId,
-                brandOnly: true,
-              }
+              brand_name_id: pathBrandId,
+              brandId: pathBrandId,
+              brandOnly: true,
+            }
             : entityId && !base.categoryId && !base.brand_name_id
               ? { categoryId: entityId }
               : {}),
@@ -358,8 +359,8 @@ export const resolveBannerNavigation = (
       if (!entityId) return { screen: 'AllDoctors' };
       const symptoms = Array.isArray(bannerItem?.symptoms)
         ? bannerItem.symptoms
-            .map((s: any) => String(s || '').trim())
-            .filter(Boolean)
+          .map((s: any) => String(s || '').trim())
+          .filter(Boolean)
         : [];
       return {
         screen: 'CategoryDoctor',
@@ -367,9 +368,9 @@ export const resolveBannerNavigation = (
           categoryId: entityId,
           categoryName: String(
             bannerItem?.name ||
-              bannerItem?.title ||
-              bannerItem?.category_name ||
-              'Concern',
+            bannerItem?.title ||
+            bannerItem?.category_name ||
+            'Concern',
           ),
           categoryDesc: String(bannerItem?.description || '').trim() || undefined,
           categorySubscription:
@@ -382,6 +383,37 @@ export const resolveBannerNavigation = (
             bannerItem?.banner_image ||
             undefined,
           categoryTag: bannerItem?.service_category_name || undefined,
+        },
+      };
+    }
+    case 'Consult': {
+      if (!entityId) return { screen: 'Consult' };
+      return {
+        screen: 'DoctorProfile',
+        params: {
+          doctorData: {
+            id: entityId,
+            doctor_id: entityId,
+          },
+        },
+      };
+    }
+    case 'ConsultScreen': {
+      // Home hero banners use redirect_link "ConsultScreen" and a synthetic
+      // media id like "<eventId>-1". That id is not a doctor UUID.
+      const doctorId = firstParam([
+        id,
+        bannerItem?.doctor_id,
+        bannerItem?.doctorId,
+      ]);
+      if (!doctorId) return { screen: 'ConsultScreen' };
+      return {
+        screen: 'DoctorProfile',
+        params: {
+          doctorData: {
+            id: doctorId,
+            doctor_id: doctorId,
+          },
         },
       };
     }

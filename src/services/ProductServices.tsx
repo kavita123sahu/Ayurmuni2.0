@@ -658,3 +658,17 @@ export const TogglewishlistProduct = async (
     throw error;
   }
 };
+
+/** POST favorites/notify-me/?variant_id=  (authenticated) */
+export const notifyMeProduct = async (variantId: string | number) => {
+  try {
+    const response = await apiClient(
+      `favorites/notify-me/?variant_id=${encodeURIComponent(String(variantId))}`,
+      { method: 'POST' },
+      true,
+    );
+    return response;
+  } catch (error) {
+    throw error;
+  }
+};

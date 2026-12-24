@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dimensions, ScrollView, View, StyleSheet } from 'react-native';
+import { Dimensions, Platform, ScrollView, View, StyleSheet } from 'react-native';
 import SkeletonPlaceholder from 'react-native-skeleton-placeholder';
 import { Colors } from '../common/Colors';
 import ProductCard, {
@@ -538,25 +538,26 @@ export const TopDoctorsCardSkeleton = ({ count = 4 }: { count?: number }) => {
                 paddingTop={DOCTOR_GRID.bodyPaddingTop}
               >
                 <SkeletonPlaceholder.Item
-                  flexDirection="row"
-                  justifyContent="space-between"
-                  alignItems="flex-start"
-                  height={DOCTOR_GRID.nameHeight}
-                >
-                  <SkeletonPlaceholder.Item
-                    width="58%"
-                    height={DOCTOR_GRID.nameLineHeight}
-                    borderRadius={4}
-                  />
-                  <SkeletonPlaceholder.Item
-                    width={42}
-                    height={DOCTOR_GRID.nameLineHeight}
-                    borderRadius={4}
-                  />
-                </SkeletonPlaceholder.Item>
+                  width="86%"
+                  height={DOCTOR_GRID.nameLineHeight}
+                  borderRadius={4}
+                />
                 <SkeletonPlaceholder.Item
-                  width="70%"
-                  height={DOCTOR_GRID.specialtyHeight}
+                  marginTop={2}
+                  width="58%"
+                  height={DOCTOR_GRID.nameLineHeight}
+                  borderRadius={4}
+                />
+                <SkeletonPlaceholder.Item
+                  marginTop={DOCTOR_GRID.nameToSpecialty}
+                  width="88%"
+                  height={DOCTOR_GRID.specialtyLineHeight}
+                  borderRadius={4}
+                />
+                <SkeletonPlaceholder.Item
+                  marginTop={2}
+                  width="62%"
+                  height={DOCTOR_GRID.specialtyLineHeight}
                   borderRadius={4}
                 />
                 <SkeletonPlaceholder.Item
@@ -682,6 +683,8 @@ const compactSkeletonStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: COMPACT_ITEM_GAP,
+    paddingBottom: 8,
+    minHeight: 74,
   },
   item: {
     flex: 1,
@@ -1832,5 +1835,77 @@ export const OrderHistorySkeleton = ({ count = 6 }: { count?: number }) => (
         </SkeletonPlaceholder>
       </View>
     ))}
+  </View>
+);
+
+/** Home hero while banners are still loading. Matches the full-bleed banner. */
+export const HomeBannerSkeleton = () => {
+  const bannerWidth = width;
+  const bannerHeight = Math.round(bannerWidth / 2.05);
+  return (
+    <SkeletonPlaceholder borderRadius={0} speed={1200}>
+      <SkeletonPlaceholder.Item
+        width={bannerWidth}
+        height={bannerHeight}
+      />
+    </SkeletonPlaceholder>
+  );
+};
+
+/** Home health-concern row while categories are still loading. */
+export const HealthConcernSkeleton = () => {
+  const tile = Math.min(96, Math.round(width / 5));
+  const circle = Math.round(tile * 0.78);
+  return (
+    <View>
+      <SkeletonPlaceholder borderRadius={8} speed={1200}>
+        <SkeletonPlaceholder.Item
+          width={148}
+          height={16}
+          borderRadius={6}
+          marginBottom={14}
+        />
+      </SkeletonPlaceholder>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {Array.from({ length: 5 }).map((_, index) => (
+          <SkeletonPlaceholder key={`concern-skeleton-${index}`} borderRadius={circle / 2} speed={1200}>
+            <SkeletonPlaceholder.Item alignItems="center" width={tile}>
+              <SkeletonPlaceholder.Item
+                width={circle}
+                height={circle}
+                borderRadius={circle / 2}
+              />
+              <SkeletonPlaceholder.Item
+                width={tile - 10}
+                height={10}
+                borderRadius={4}
+                marginTop={8}
+              />
+            </SkeletonPlaceholder.Item>
+          </SkeletonPlaceholder>
+        ))}
+      </View>
+    </View>
+  );
+};
+
+/** Home trusted-brand row while brand logos are still loading. */
+export const TrustedBrandSkeleton = () => (
+  <View>
+    <SkeletonPlaceholder borderRadius={8} speed={1200}>
+      <SkeletonPlaceholder.Item
+        width={140}
+        height={16}
+        borderRadius={6}
+        marginBottom={14}
+      />
+    </SkeletonPlaceholder>
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      {Array.from({ length: 4 }).map((_, index) => (
+        <SkeletonPlaceholder key={`brand-skeleton-${index}`} borderRadius={16} speed={1200}>
+          <SkeletonPlaceholder.Item width={90} height={90} borderRadius={16} />
+        </SkeletonPlaceholder>
+      ))}
+    </View>
   </View>
 );

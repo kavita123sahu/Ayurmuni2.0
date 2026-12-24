@@ -35,6 +35,7 @@ export type ReturnEligibilityItem = {
   orderItemId: string;
   name: string;
   image?: string;
+  variantId: string;
   /** Quantity ordered. */
   quantity: number;
   /** Max quantity that can still be returned. */
@@ -148,7 +149,12 @@ export const isCodOrder = (order: any) => {
 
 const mapEligibilityItem = (item: any, orderItems: any[]): ReturnEligibilityItem => {
   const orderItemId = str(item?.order_item_id, item?.id, item?.item_id);
-  const variantId = str(item?.variant_id);
+  const variantId = str(
+    item?.variant_id,
+    item?.variant?.variant_id,
+    item?.variant?.id,
+    item?.product_variant_id,
+  );
   const orderLine =
     orderItems.find(line => str(line?.id, line?.order_item_id) === orderItemId) ??
     (variantId
@@ -191,6 +197,13 @@ const mapEligibilityItem = (item: any, orderItems: any[]): ReturnEligibilityItem
       orderLine?.image_url,
       orderLine?.variant?.image_url,
     ) || undefined,
+    variantId: str(
+      variantId,
+      orderLine?.variant_id,
+      orderLine?.variant?.variant_id,
+      orderLine?.variant?.id,
+      orderLine?.product_variant_id,
+    ),
     quantity,
     returnableQuantity: eligible ? Math.max(1, Math.min(returnableQuantity, quantity)) : 0,
     price: num(item?.selling_price, item?.price, orderLine?.selling_price, orderLine?.price),

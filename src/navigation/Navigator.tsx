@@ -1,5 +1,6 @@
 
 import React, { useState } from "react";
+import { View } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { enableScreens } from "react-native-screens";
@@ -305,6 +306,15 @@ const MainNavigator = () => {
 // 🔥 ROOT NAVIGATOR
 const Navigator = () => {
   const isConnected = useNetworkStatus();
+  const [forceOnline, setForceOnline] = useState(false);
+  const showOffline = isConnected === false && !forceOnline;
+
+  // When NetInfo recovers, clear the manual override
+  React.useEffect(() => {
+    if (isConnected !== false) {
+      setForceOnline(false);
+    }
+  }, [isConnected]);
 
   return (
     <NavigationContainer
@@ -313,7 +323,13 @@ const Navigator = () => {
         flushPendingNotificationNavigation();
       }}
     >
-      {isConnected === false ? <NetworkError /> : <MainNavigator />}
+      {/* Keep MainNavigator mounted so Wi‑Fi/cellular flaps never wipe app state */}
+      <MainNavigator />
+      {showOffline ? (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999 }}>
+          <NetworkError onRetry={() => setForceOnline(true)} />
+        </View>
+      ) : null}
     </NavigationContainer>
   );
 };

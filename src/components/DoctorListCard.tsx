@@ -116,13 +116,13 @@ const DoctorListCard = ({
   const renderSpecialityRow = (compact: boolean) => {
     const label = String(speciality || '').trim();
     if (!label) {
-      return compact ? <View style={styles.gridSpecialityRow} /> : null;
+      return null;
     }
     return (
       <View style={[styles.specialityRow, compact && styles.gridSpecialityRow]}>
         <Text
           style={compact ? styles.gridSpeciality : styles.listSpeciality}
-          numberOfLines={1}
+          numberOfLines={2}
         >
           {label}
         </Text>
@@ -212,7 +212,7 @@ const DoctorListCard = ({
         </View>
 
         <View style={styles.gridBody}>
-          <Text style={styles.gridName} numberOfLines={1}>
+          <Text style={styles.gridName} numberOfLines={2}>
             {name}
           </Text>
 
@@ -220,6 +220,7 @@ const DoctorListCard = ({
 
           {renderStatsFeeRow(true)}
 
+          <View style={styles.gridCtaSpacer} />
           <Pressable style={styles.gridCta} onPress={handleConsult}>
             <Text style={styles.gridCtaText}>Consult Now</Text>
           </Pressable>
@@ -262,11 +263,13 @@ const DoctorListCard = ({
       <View style={styles.listBody}>
         {renderAvailabilityStrip()}
 
-        <Text style={styles.name} numberOfLines={2}>
+        <Text style={styles.name} numberOfLines={1}>
           {name}
         </Text>
 
-        {renderSpecialityRow(false)}
+        <View style={styles.listSpecialitySlot}>
+          {renderSpecialityRow(false)}
+        </View>
 
         {renderStatsFeeRow(false)}
 
@@ -289,8 +292,7 @@ const styles = StyleSheet.create({
   },
   gridSpecialityRow: {
     marginTop: DOCTOR_GRID.nameToSpecialty,
-    height: DOCTOR_GRID.specialtyHeight,
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
   },
   dietitianOverlay: {
     position: 'absolute',
@@ -402,6 +404,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: DOCTOR_PHOTO_BG,
     position: 'relative',
+    borderTopLeftRadius: DOCTOR_GRID.cardRadius,
+    borderTopRightRadius: DOCTOR_GRID.cardRadius,
   },
   photoAvatar: {
     backgroundColor: DOCTOR_PHOTO_BG,
@@ -416,7 +420,7 @@ const styles = StyleSheet.create({
     paddingBottom: DOCTOR_GRID.cardPaddingBottom,
   },
   gridName: {
-    height: DOCTOR_GRID.nameHeight,
+    width: '100%',
     fontSize: 13,
     lineHeight: DOCTOR_GRID.nameLineHeight,
     color: '#0F172A',
@@ -440,7 +444,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     width: '100%',
     fontSize: 11,
-    lineHeight: 14,
+    lineHeight: DOCTOR_GRID.specialtyLineHeight,
     color: '#64748B',
     fontFamily: Fonts.PoppinsRegular,
     includeFontPadding: false,
@@ -471,9 +475,12 @@ const styles = StyleSheet.create({
   feePlaceholder: {
     width: 28,
   },
+  gridCtaSpacer: {
+    flex: 1,
+    minHeight: DOCTOR_GRID.statsToCta,
+  },
   gridCta: {
     height: DOCTOR_GRID.ctaHeight,
-    marginTop: DOCTOR_GRID.statsToCta,
     borderRadius: DOCTOR_GRID.ctaRadius,
     backgroundColor: Colors.primaryColor,
     alignItems: 'center',
@@ -527,7 +534,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
   },
+  listSpecialitySlot: {
+    minHeight: 30,
+    justifyContent: 'flex-start',
+  },
   name: {
+    width: '100%',
     fontSize: 15,
     lineHeight: 19,
     color: '#1E293B',
@@ -543,6 +555,7 @@ const styles = StyleSheet.create({
   },
   listSpeciality: {
     marginTop: 2,
+    minHeight: 28,
     fontSize: 11,
     lineHeight: 14,
     color: '#64748B',

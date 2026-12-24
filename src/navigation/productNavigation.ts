@@ -70,6 +70,8 @@ export const navigateToCheckout = (
     gift_wrap?: boolean;
     source?: 'cart' | 'prescribed';
     pay_on_delivery?: boolean;
+    _isOutOfStock?: boolean;
+    available_quantity?: number | null;
   }>,
   totalSubtotal?: number,
 ) => {
@@ -94,6 +96,11 @@ export const navigateToCheckout = (
       gift_wrap: Boolean(item.gift_wrap),
       source: item.source,
       pay_on_delivery: resolvePayOnDelivery(item),
+      _isOutOfStock: Boolean(item._isOutOfStock),
+      available_quantity:
+        item.available_quantity == null
+          ? null
+          : Number(item.available_quantity),
     };
   });
 

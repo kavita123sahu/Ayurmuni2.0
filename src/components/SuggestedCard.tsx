@@ -6,6 +6,7 @@ import {
   Image,
   StyleSheet,
   Dimensions,
+  ScrollView,
 } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import Video from 'react-native-video';
@@ -136,6 +137,82 @@ const YogaPreviewVideo = ({
         />
       </View>
     </>
+  );
+};
+
+const YogaCardBody = ({
+  title,
+  subtitle,
+  difficulty,
+  durationLabel,
+  onPress,
+}: {
+  title: string;
+  subtitle: string;
+  difficulty: string;
+  durationLabel: string;
+  onPress: () => void;
+}) => {
+  const [viewportH, setViewportH] = useState(0);
+  const [contentH, setContentH] = useState(0);
+  const overflow = viewportH > 0 && contentH > viewportH + 1;
+  const hasMeta = Boolean(difficulty || durationLabel);
+
+  return (
+    <View style={styles.yogaBody}>
+      {/* <ScrollView
+        style={styles.yogaBodyScroll}
+        contentContainerStyle={styles.yogaBodyContent}
+        scrollEnabled={overflow}
+        nestedScrollEnabled
+        directionalLockEnabled
+        showsVerticalScrollIndicator={overflow}
+        bounces={overflow}
+        onLayout={event => {
+          const next = Math.round(event.nativeEvent.layout.height);
+          if (next > 0 && next !== viewportH) setViewportH(next);
+        }}
+        onContentSizeChange={(_w, h) => {
+          const next = Math.round(h);
+          if (next > 0 && next !== contentH) setContentH(next);
+        }}
+      > */}
+        <TouchableOpacity activeOpacity={0.85} onPress={onPress}>
+          <Text style={styles.yogaTitle} numberOfLines={2}>
+            {title}
+          </Text>
+
+          {!!subtitle && (
+            <Text style={styles.yogaSubtitle} numberOfLines={3}>
+              {subtitle}
+            </Text>
+          )}
+        </TouchableOpacity>
+      {/* </ScrollView> */}
+
+      {hasMeta ? (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={onPress}
+          style={styles.yogaMeta}
+        >
+          {!!difficulty && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText} numberOfLines={1}>
+                {difficulty}
+              </Text>
+            </View>
+          )}
+          {!!durationLabel && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText} numberOfLines={1}>
+                {durationLabel}
+              </Text>
+            </View>
+          )}
+        </TouchableOpacity>
+      ) : null}
+    </View>
   );
 };
 
@@ -431,63 +508,47 @@ const SuggestedCard: React.FC<Props> = ({
       resolveYogaVideoUri(item);
 
     return (
-      <TouchableOpacity
-        activeOpacity={0.85}
-        onPress={() => handleYogaPress(item)}
+      <View
         style={[
           styles.card,
           styles.yogaCard,
           isGrid && styles.gridCard,
         ]}
       >
-        <View style={styles.imageContainer}>
-          {videoUri ? (
-            <YogaPreviewVideo
-              uri={videoUri}
-              fallbackUri={
-                imageUri || undefined
-              }
-            />
-          ) : (
-            <Image
-              source={
-                imageUri
-                  ? { uri: imageUri }
-                  : require('../assets/images/login/7.jpg')
-              }
-              style={styles.image}
-              resizeMode="cover"
-            />
-          )}
-        </View>
-
-        <View style={styles.yogaBody}>
-          <Text style={styles.yogaTitle} numberOfLines={3}>
-            {title}
-          </Text>
-
-          <Text style={styles.yogaSubtitle} numberOfLines={2}>
-            {short_description}
-          </Text>
-
-          <View style={styles.yogaMeta}>
-            {!!difficulty && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText} >
-                  {difficulty}
-                </Text>
-              </View>
-            )}
-            {!!durationLabel && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText} >
-                  {durationLabel}
-                </Text>
-              </View>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => handleYogaPress(item)}
+        >
+          <View style={styles.imageContainer}>
+            {videoUri ? (
+              <YogaPreviewVideo
+                uri={videoUri}
+                fallbackUri={
+                  imageUri || undefined
+                }
+              />
+            ) : (
+              <Image
+                source={
+                  imageUri
+                    ? { uri: imageUri }
+                    : require('../assets/images/login/7.jpg')
+                }
+                style={styles.image}
+                resizeMode="cover"
+              />
             )}
           </View>
-        </View>
-      </TouchableOpacity>
+        </TouchableOpacity>
+
+        <YogaCardBody
+          title={title}
+          subtitle={short_description}
+          difficulty={difficulty}
+          durationLabel={durationLabel}
+          onPress={() => handleYogaPress(item)}
+        />
+      </View>
     );
   };
 
@@ -676,7 +737,7 @@ const styles = StyleSheet.create({
   imageContainer: {
     backgroundColor: '#F1F5F9',
     width: '100%',
-    aspectRatio: 4 / 3,
+    aspectRatio: 4 / 3.3,
     overflow: 'hidden',
   },
 
@@ -701,19 +762,19 @@ const styles = StyleSheet.create({
 
   dietImageWrap: {
     width: '100%',
-    height: 108,
+    height: 125,
     backgroundColor: '#E8F3EE',
     overflow: 'hidden',
   },
 
   dietBody: {
+    height: 136,
     paddingHorizontal: 12,
     paddingTop: 10,
     paddingBottom: 12,
   },
 
   dietTitle: {
-    height: 40,
     fontSize: 13,
     lineHeight: 20,
     includeFontPadding: false,
@@ -807,13 +868,22 @@ const styles = StyleSheet.create({
   },
 
   yogaBody: {
+    height: 150,
     paddingHorizontal: 12,
     paddingTop: 10,
     paddingBottom: 12,
   },
 
+  yogaBodyScroll: {
+    flex: 1,
+    minHeight: 0,
+  },
+
+  yogaBodyContent: {
+    paddingBottom: 4,
+  },
+
   yogaTitle: {
-    height: 60,
     fontSize: 14,
     lineHeight: 20,
     includeFontPadding: false,
@@ -822,7 +892,6 @@ const styles = StyleSheet.create({
   },
 
   yogaSubtitle: {
-    height: 36,
     marginTop: 4,
     fontSize: 12,
     lineHeight: 18,
@@ -833,9 +902,12 @@ const styles = StyleSheet.create({
 
   yogaMeta: {
     marginTop: 6,
-    height: 24,
+    minHeight: 52,
     flexDirection: 'row',
+    flexShrink: 0,
+    flexWrap: 'wrap',
     alignItems: 'center',
+    alignContent: 'flex-start',
     gap: 6,
   },
 
@@ -894,8 +966,7 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    // maxWidth: '100%',
-    flexShrink: 1,
+    flexShrink: 0,
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -906,7 +977,7 @@ const styles = StyleSheet.create({
 
   badgeText: {
     flexShrink: 1,
-    fontSize: 10,
+    fontSize:8 ,
     lineHeight: 14,
     color: '#475569',
     fontFamily: Fonts.PoppinsMedium,

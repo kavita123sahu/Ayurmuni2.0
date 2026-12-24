@@ -116,7 +116,7 @@ const PromoCard: React.FC<Props> = ({
                 </Text>
               ) : null}
               {descText ? (
-                <Text style={styles.bannerDesc} numberOfLines={3}>
+                <Text style={styles.bannerDesc} >
                   {descText}
                 </Text>
               ) : null}

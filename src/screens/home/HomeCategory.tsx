@@ -17,7 +17,13 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Fonts } from '../../common/Fonts';
 import { Colors } from '../../common/Colors';
 import TablerIcon, { TablerIconName } from '../../components/TablerIcon';
-import { SCREEN, SCREEN_PADDING_H } from '../../constants/layout';
+import {
+  HOME_CATEGORY_LABEL_BOTTOM_GAP,
+  HOME_CATEGORY_LABEL_LINE_HEIGHT,
+  HOME_CATEGORY_ROW_HEIGHT,
+  SCREEN,
+  SCREEN_PADDING_H,
+} from '../../constants/layout';
 import { resolveServiceCategoryKey } from '../../utils/serviceCategoryUtils';
 
 const ITEM_GAP = Platform.OS === 'ios' ? 8 : 6;
@@ -61,6 +67,9 @@ const CATEGORY_ICONS: Record<string, TablerIconName> = {
   diet: 'salad-filled',
   'diet plan': 'salad-filled',
 };
+
+/** Care plans are not a shop shortcut. They crowded this row and wrapped. */
+const HIDDEN_HOME_CATEGORY = /\bcare\s*plans?\b|\bpackages?\b/;
 
 const SERVICE_ROUTES: Record<string, string> = {
   consult: 'ConsultScreen',
@@ -141,8 +150,7 @@ const CategoryTile = ({
       </Animated.View>
 
       <Text
-        numberOfLines={1}
-        ellipsizeMode="tail"
+        numberOfLines={2}
         allowFontScaling={false}
         style={styles.label}
       >
@@ -171,7 +179,11 @@ const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
   );
 
   const services = useMemo(
-    () => (Array.isArray(data) ? data.filter(Boolean) : []),
+    () =>
+      (Array.isArray(data) ? data.filter(Boolean) : []).filter(item => {
+        const name = String(item?.name || '').trim().toLowerCase();
+        return !HIDDEN_HOME_CATEGORY.test(name);
+      }),
     [data],
   );
 
@@ -243,6 +255,7 @@ const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
           contentInsetAdjustmentBehavior="never"
           style={styles.list}
           contentContainerStyle={styles.container}
+          nestedScrollEnabled
           ItemSeparatorComponent={CategoryGap}
           initialNumToRender={8}
           maxToRenderPerBatch={8}
@@ -272,9 +285,11 @@ const styles = StyleSheet.create({
   wrapper: {
     width: '100%',
     alignSelf: 'stretch',
-    // Hug icon + label — fixed height was leaving a white band under labels
     marginTop: 0,
     marginBottom: 0,
+    paddingBottom: HOME_CATEGORY_LABEL_BOTTOM_GAP,
+    overflow: 'visible',
+    minHeight: HOME_CATEGORY_ROW_HEIGHT,
   },
   wrapperSticky: {
     marginTop: 0,
@@ -282,12 +297,15 @@ const styles = StyleSheet.create({
   },
   list: {
     width: '100%',
+    minHeight: HOME_CATEGORY_ROW_HEIGHT - HOME_CATEGORY_LABEL_BOTTOM_GAP,
+    overflow: 'visible',
   },
   row: {
     width: '100%',
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: ITEM_GAP,
+    overflow: 'visible',
   },
   container: {
     paddingLeft: 0,
@@ -298,6 +316,7 @@ const styles = StyleSheet.create({
   },
   item: {
     alignItems: 'center',
+    overflow: 'visible',
   },
   itemFill: {
     flex: 1,
@@ -318,8 +337,9 @@ const styles = StyleSheet.create({
   },
   label: {
     marginTop: 2,
+    minHeight: HOME_CATEGORY_LABEL_LINE_HEIGHT,
     fontSize: 11,
-    lineHeight: 14,
+    lineHeight: HOME_CATEGORY_LABEL_LINE_HEIGHT,
     textAlign: 'center',
     color: Colors.primaryColor,
     fontFamily: Fonts.PoppinsMedium,

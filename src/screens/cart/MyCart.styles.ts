@@ -210,11 +210,53 @@ export const styles = StyleSheet.create({
         paddingBottom: 14,
         marginBottom: 12,
     },
+    deliveryTitleRow: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 6,
+        width: '100%',
+    },
     deliveryTitle: {
-        fontSize: 15,
-        lineHeight: 22,
-        color: '#0F172A',
+        flexShrink: 1,
+        minWidth: 0,
+        fontSize: 14,
+        lineHeight: 20,
+        color: '#334155',
+        fontFamily: Fonts.PoppinsMedium,
+        includeFontPadding: false,
+    },
+    deliveryBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        minHeight: 28,
+        borderRadius: 999,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        overflow: 'hidden',
+        backgroundColor: '#0D614E',
+        shadowColor: '#0D614E',
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 0.22,
+        shadowRadius: 5,
+        elevation: 3,
+    },
+    deliveryBadgeFill: {
+        ...StyleSheet.absoluteFillObject,
+        borderRadius: 999,
+    },
+    deliveryBadgeIcon: {
+        zIndex: 1,
+    },
+    deliveryBadgeText: {
+        zIndex: 1,
+        fontSize: 12,
+        lineHeight: 16,
+        color: '#FFFFFF',
         fontFamily: Fonts.PoppinsSemiBold,
+        letterSpacing: 0.2,
+        includeFontPadding: false,
     },
     deliveryTrack: {
         marginTop: 12,
@@ -226,7 +268,7 @@ export const styles = StyleSheet.create({
     deliveryFill: {
         height: '100%',
         borderRadius: 999,
-        backgroundColor: '#0D614E',
+        backgroundColor: Colors.primaryColor,
     },
 
     selectAllRow: {
@@ -239,6 +281,16 @@ export const styles = StyleSheet.create({
     selectAllText: {
         fontSize: 12,
         color: '#64748B',
+        fontFamily: Fonts.PoppinsMedium,
+    },
+    selectAllAction: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    selectAllLabel: {
+        fontSize: 12,
+        color: '#0F172A',
         fontFamily: Fonts.PoppinsMedium,
     },
 
@@ -302,6 +354,9 @@ export const styles = StyleSheet.create({
         color: Colors.primaryColor,
         fontFamily: Fonts.PoppinsSemiBold,
     },
+    doctorGroupWrap: {
+        marginBottom: 4,
+    },
     doctorCard: {
         backgroundColor: '#F7FBFA',
         borderRadius: 12,
@@ -358,6 +413,7 @@ export const styles = StyleSheet.create({
     },
     uploadThumbRow: {
         flexDirection: 'row',
+        flexWrap: 'wrap',
         alignItems: 'center',
         gap: 6,
         marginTop: 8,
@@ -439,6 +495,17 @@ export const styles = StyleSheet.create({
         color: '#475569',
         fontFamily: Fonts.PoppinsSemiBold,
     },
+    uploadRemove: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        marginRight: 'auto',
+    },
+    uploadRemoveText: {
+        fontSize: 12,
+        color: '#B91C1C',
+        fontFamily: Fonts.PoppinsSemiBold,
+    },
     uploadDetails: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -505,6 +572,19 @@ export const styles = StyleSheet.create({
         fontSize: 13,
         color: '#0F172A',
         fontFamily: Fonts.PoppinsSemiBold,
+        flex: 1,
+    },
+    orderCount: {
+        fontSize: 12,
+        color: '#64748B',
+        fontFamily: Fonts.PoppinsMedium,
+        marginRight: 10,
+    },
+    mrpSaveNote: {
+        marginTop: 8,
+        fontSize: 12,
+        color: '#047857',
+        fontFamily: Fonts.PoppinsMedium,
     },
     viewDetails: {
         fontSize: 12,

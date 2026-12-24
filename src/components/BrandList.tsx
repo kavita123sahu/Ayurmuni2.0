@@ -65,7 +65,7 @@ const BrandList: React.FC<Props> = ({ data = [] }) => {
           )}
 
           {/* Bottom Overlay */}
-          <View style={styles.bottomOverlay}>
+          {/* <View style={styles.bottomOverlay}>
             <Text
               style={styles.name}
               numberOfLines={1}
@@ -73,7 +73,7 @@ const BrandList: React.FC<Props> = ({ data = [] }) => {
             >
               {item.name}
             </Text>
-          </View>
+          </View> */}
         </TouchableOpacity>
       )}
     />

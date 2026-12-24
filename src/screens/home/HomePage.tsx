@@ -78,10 +78,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated from 'react-native-reanimated';
 import { useScrollHide } from '../../context/ScrollHideContext';
 import {
+  getHomeHeaderCollapsedHeight,
   getHomeHeaderTotalHeight,
   getScreenBottomPadding,
   HOME_CATEGORY_GAP,
-  HOME_HEADER_BOTTOM_GAP,
+  HOME_CATEGORY_ROW_HEIGHT,
   HOME_HEADER_SEARCH_GAP,
   HOME_SECTION_GAP,
   SCREEN,
@@ -90,7 +91,7 @@ import {
 } from '../../constants/layout';
 import { useHomeData } from '../../hooks/UseHomeData';
 import { sortDoctorsByAvailability } from '../../utils/doctorUtils';
-import { HomeCategorySkeleton, HorizontalAppointmentSkeleton, TopDoctorsCardSkeleton, TopSellingListSkeleton } from '../../simmerScreen/ShimmerHook';
+import { HealthConcernSkeleton, HomeBannerSkeleton, HomeCategorySkeleton, HorizontalAppointmentSkeleton, TopDoctorsCardSkeleton, TopSellingListSkeleton, TrustedBrandSkeleton } from '../../simmerScreen/ShimmerHook';
 import HomeJoinAppointmentsSection from '../../components/HomeJoinAppointmentsSection';
 import CategoryList from '../../components/CategoryList';
 import { useUpcomingAppointmentsPreview } from '../../hooks/useConsultData';
@@ -203,11 +204,12 @@ const HomePage: React.FC = (props: any) => {
 
   const {
     categories: healthConcerns,
+    loading: healthConcernsLoading,
     refresh: refreshHealthConcerns,
   } = useHealthConcernCategories(medicineCategoryId);
   const safeHealthConcerns = Array.isArray(healthConcerns) ? healthConcerns : [];
 
-  const { brands, refresh: refreshBrands } = useBrands();
+  const { brands, loading: brandsLoading, refresh: refreshBrands } = useBrands();
   const brandListData = useMemo(
     () =>
       (Array.isArray(brands) ? brands : []).map((brand: any) => {
@@ -263,16 +265,20 @@ const HomePage: React.FC = (props: any) => {
   const hasHomeCategories =
     loadingCategories || (Array.isArray(categories) && categories.length > 0);
   const headerTotalHeight = getHomeHeaderTotalHeight(insets, hasHomeCategories);
+  const collapsedHeaderHeight = getHomeHeaderCollapsedHeight(insets);
   const [iosHeaderHeight, setIosHeaderHeight] = useState(0);
-  // Prefer measured header height so list content sits flush under categories
-  // (no reserved empty band between service row and banner).
-  const listTopInset =
-    iosHeaderHeight > 0 ? iosHeaderHeight : headerTotalHeight;
+  // Never use a short header measure, or the banner rides up and clips
+  // HomeCategory labels while scrolling. Collapsed chrome is the floor.
+  const listTopInset = Math.max(
+    iosHeaderHeight > 0 ? iosHeaderHeight : headerTotalHeight,
+    hasHomeCategories ? collapsedHeaderHeight : 0,
+  );
   const suggestedDoctors = useMemo(
     () => sortDoctorsByAvailability(Array.isArray(SuggestDoctor) ? SuggestDoctor : []),
     [SuggestDoctor],
   );
-  const bottomPadding = getScreenBottomPadding(insets);
+  // Extra room so the last home section can scroll fully above the tab bar.
+  const bottomPadding = getScreenBottomPadding(insets) + 16;
 
   useEffect(() => {
     setHasHomeCategories?.(hasHomeCategories);
@@ -530,6 +536,7 @@ const HomePage: React.FC = (props: any) => {
           },
           headerShellAnimatedStyle,
         ]}
+        collapsable={false}
         onLayout={event => {
           const next = Math.round(event.nativeEvent.layout.height);
           if (next > 0 && next !== iosHeaderHeight) setIosHeaderHeight(next);
@@ -562,7 +569,14 @@ const HomePage: React.FC = (props: any) => {
           />
         </Animated.View>
 
-        <Animated.View style={[styles.categoryDock, categoryAnimatedStyle]}>
+        <Animated.View
+          collapsable={false}
+          style={[
+            styles.categoryDock,
+            categoryAnimatedStyle,
+            hasHomeCategories ? styles.categoryDockReady : null,
+          ]}
+        >
           {loadingCategories ? (
             <HomeCategorySkeleton compact />
           ) : categories?.length > 0 ? (
@@ -610,18 +624,29 @@ const HomePage: React.FC = (props: any) => {
         removeClippedSubviews={false}
         renderItem={() => (
           <View style={styles.sections}>
-            {homeBannerImages.length > 0 && (
+            {homeBannerImages.length > 0 ? (
               <View style={styles.bannerSection}>
                 <Detailimages
                   images={homeBannerImages}
-                  DynamicResize="cover"
+                  DynamicResize="contain"
+                  aspectRatio={2.05}
                   autoSlide
                   embedded
                   mode="banner"
                   enablePreview={false}
                 />
               </View>
-            )}
+            ) : bannersLoading ? (
+              <View style={styles.bannerSection}>
+                <HomeBannerSkeleton />
+              </View>
+            ) : null}
+
+            {healthConcernsLoading && safeHealthConcerns.length === 0 ? (
+              <View style={styles.homeSection}>
+                <HealthConcernSkeleton />
+              </View>
+            ) : null}
 
             {safeHealthConcerns.length > 0 && (
               <View style={styles.homeSection}>
@@ -647,6 +672,12 @@ const HomePage: React.FC = (props: any) => {
                 />
               </View>
             )}
+
+            {brandsLoading && brandListData.length === 0 ? (
+              <View style={styles.homeSection}>
+                <TrustedBrandSkeleton />
+              </View>
+            ) : null}
 
             {brandListData.length > 0 ? (
               <View style={styles.homeSection}>
@@ -924,7 +955,7 @@ const HomePage: React.FC = (props: any) => {
             <View style={styles.homeSection}>
               {/* <SectionHeader home title="Panchakarma" actionText="View All" />
               <PanchakarmaSection /> */}
-              <AyurmuniCloseCard />
+              <AyurmuniCloseCard variant="tiles" />
               <AyurmuniBrandShade showcase />
             </View>
           </View>
@@ -1025,14 +1056,14 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   bannerSection: {
-    // Full-bleed past list padding on iOS + Android
     width: SCREEN.width,
     marginLeft: -SCREEN_PADDING_H,
     alignSelf: 'flex-start',
     overflow: 'hidden',
     borderRadius: 0,
     marginTop: 0,
-    marginBottom: 0,
+    // Sit Health Concerns directly under the banner. Banner size stays the same.
+    marginBottom: -HOME_SECTION_GAP,
   },
   homeSection: {
     width: '100%',
@@ -1121,15 +1152,20 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.headerBackground,
     // No bottom hairline — it showed as a dark strip above the banner
     borderBottomWidth: 0,
-    overflow: Platform.OS === 'ios' ? 'hidden' : 'visible',
+    overflow: 'visible',
     justifyContent: 'flex-start',
   },
   categoryDock: {
     width: '100%',
     alignSelf: 'stretch',
     marginTop: Platform.OS === 'ios' ? 0 : HOME_HEADER_SEARCH_GAP,
-    paddingBottom: HOME_HEADER_BOTTOM_GAP,
+    paddingBottom: 0,
     marginBottom: 0,
+    overflow: 'visible',
+  },
+  categoryDockReady: {
+    minHeight: HOME_CATEGORY_ROW_HEIGHT,
+    overflow: 'visible',
   },
   searchDock: {
     width: '100%',

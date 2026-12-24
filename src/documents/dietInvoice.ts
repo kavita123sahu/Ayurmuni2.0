@@ -196,7 +196,15 @@ const addressText = (address) => {
 
 const buyerFrom = (profile, patients) => {
   const list = Array.isArray(patients) ? patients : [];
-  const patient = list.find((item) => item?.is_active_profile) || list[0] || null;
+  const customerId = String(profile?.customer_id ?? profile?.id ?? '').trim();
+  const patient =
+    list.find((item) =>
+      [item?.id, item?.patient_id, item?.customer_id, item?.user_id].some(
+        (value) => String(value ?? '').trim() === customerId,
+      ),
+    ) ||
+    list.find((item) => String(item?.relation || '').trim().toLowerCase() === 'self') ||
+    null;
   const addresses = Array.isArray(profile?.addresses) ? profile.addresses : [];
   const address =
     addresses.find((item) => item?.is_default || item?.is_primary) ||

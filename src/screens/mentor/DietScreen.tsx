@@ -1105,12 +1105,14 @@ const DietScreen = (props: any) => {
   const onConfirmDietAction = useCallback(async () => {
     if (!confirmModal || updatingStatus) return;
     const action = confirmModal.action;
-    setConfirmModal(null);
 
     if (action === 'pause') {
-      await pausePlan();
+      const ok = await pausePlan();
+      if (ok) setConfirmModal(null);
       return;
     }
+
+    setConfirmModal(null);
     if (action === 'stop') {
       await stopPlan('Stopped by user');
       return;

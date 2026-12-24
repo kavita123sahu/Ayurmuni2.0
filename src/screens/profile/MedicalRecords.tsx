@@ -22,6 +22,12 @@ import { useMedicalRecord, useMedicalUpload } from '../../hooks/usePatientData';
 import { deleteMedicalRecord } from '../../services/PatientServices';
 import { useDebounce } from '../../hooks/useDebaunce';
 import { matchesSearch } from '../../utils/searchUtils';
+import { showSuccessToast } from '../../config/Key';
+
+const readRecordId = (item: any) =>
+  String(
+    item?.id ?? item?.record_id ?? item?.medical_record_id ?? '',
+  ).trim();
 
 const TABS = [
   { key: 'All Records', type: null as string | null },
@@ -104,11 +110,30 @@ const MedicalRecords = (props: any) => {
   }, [patientsRecord, activeTab, debouncedSearch]);
 
   const deleteRecord = async (id: string) => {
+    if (!id) {
+      showSuccessToast('This record could not be deleted', 'error');
+      throw new Error('missing record id');
+    }
     try {
-      await deleteMedicalRecord(id);
+      const response = await deleteMedicalRecord(id);
+      if (response?.success === false) {
+        showSuccessToast(
+          response?.message || 'Could not delete this record',
+          'error',
+        );
+        throw new Error(response?.message || 'delete failed');
+      }
+      showSuccessToast(response?.message || 'Record deleted', 'success');
       await fetchPatientsRecord();
-    } catch (error) {
-      console.log('DELETE ERROR =>', error);
+    } catch (error: any) {
+      if (error?.message === 'delete failed' || error?.message === 'missing record id') {
+        throw error;
+      }
+      showSuccessToast(
+        error?.message || 'Could not delete this record',
+        'error',
+      );
+      throw error;
     }
   };
 
@@ -130,7 +155,7 @@ const MedicalRecords = (props: any) => {
     <MedicalRecordCard
       item={item}
       onPreview={() => openPreview(item)}
-      onDelete={() => deleteRecord(item?.id)}
+      onDelete={() => deleteRecord(readRecordId(item))}
     />
   );
 
@@ -231,7 +256,7 @@ const MedicalRecords = (props: any) => {
       <FlatList
         data={filteredRecords}
         renderItem={renderItem}
-        keyExtractor={(item, index) => String(item?.id ?? index)}
+        keyExtractor={(item, index) => readRecordId(item) || String(index)}
         ListHeaderComponent={ListHeader}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}

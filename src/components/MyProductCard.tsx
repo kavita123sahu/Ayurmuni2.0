@@ -16,10 +16,11 @@ import { resolveImageUri } from '../utils/imageUtils';
 import { resolveCartItemImage } from '../common/DataInterface';
 import { isPrescriptionRequired } from '../utils/prescriptionUtils';
 import {
+    resolveCartItemDiscountPercent,
     resolveCartItemMrp,
     resolveCartItemSellingPrice,
 } from '../utils/cartPriceUtils';
-import { RupeeAmount } from '../utils/currencyUtils';
+import { formatDiscountOff, RupeeAmount } from '../utils/currencyUtils';
 import {
     getCartInventoryQty,
     LOW_STOCK_THRESHOLD,
@@ -48,9 +49,12 @@ const MyProductCard = ({
     const unitSelling = resolveCartItemSellingPrice(item) || Number(item.price) || 0;
     const unitMrp = resolveCartItemMrp(item);
     const sellingLineTotal = Math.round(unitSelling * displayQty);
-    const mrpLineTotal = Math.round(unitMrp * displayQty);
     const showMrp =
         unitMrp > 0 && unitSelling > 0 && unitMrp > unitSelling;
+    const discountLabel = formatDiscountOff(
+        resolveCartItemDiscountPercent(item),
+        'off',
+    );
 
     const imageUri =
         resolveImageUri(item?.image) || resolveCartItemImage(item);
@@ -62,6 +66,13 @@ const MyProductCard = ({
         Boolean(item?._isOutOfStock) || (stockQty != null && stockQty <= 0);
     const increaseBlocked =
         !isOutOfStock && stockQty != null && qty >= stockQty;
+    const overStockNote =
+        !isOutOfStock &&
+            stockQty != null &&
+            stockQty > 0 &&
+            qty > stockQty
+            ? `Only ${Math.floor(stockQty)} in stock. Decrease quantity.`
+            : '';
     const lowStockNote =
         !isOutOfStock &&
             stockQty != null &&
@@ -69,16 +80,16 @@ const MyProductCard = ({
             stockQty <= LOW_STOCK_THRESHOLD
             ? stockQty === 1
                 ? 'Hurry! Only 1 item left in stock.'
-                : `Selling fast! Only ${stockQty} items left.`
+                : `Only ${stockQty} items left.`
             : '';
 
-    // prescription_required true → locked qty (no increase / remove)
-    // prescription_required false on prescribed → increase OK, min qty 1, no remove
-    // regular cart → normal controls (increase still blocked in handler if Rx)
-    const showLockedQty = isPrescribed && rxRequired && !isOutOfStock;
-    const showPrescribedAdjust = isPrescribed && !rxRequired && !isOutOfStock;
+    // Prescribed: qty −/remove hit cart API; + blocked in handler when Rx required
+    const showPrescribedControls = isPrescribed && !isOutOfStock;
     const showNormalControls = !isPrescribed;
     const showOutOfStockControls = isOutOfStock;
+    const rxLabel = String(item?.rx_label || '').trim();
+    const rxStatusLabel = String(item?.rx_status_label || '').trim();
+    const doctorLabel = String(item?.doctorName || '').trim();
 
     return (
         <View style={styles.card}>
@@ -134,20 +145,37 @@ const MyProductCard = ({
                         {item.name}
                     </Text>
 
-                    <View style={styles.metaRow}>
-                        {lowStockNote ? (
-                            <Text numberOfLines={1} style={styles.stockNote}>
-                                {lowStockNote}
+                    <View style={styles.metaCol}>
+                        {overStockNote ? (
+                            <Text numberOfLines={2} style={styles.overStockHint}>
+                                {overStockNote}
                             </Text>
                         ) : (
                             <>
-                                {!!item.brand_name && (
-                                    <Text numberOfLines={1} style={styles.brand}>
-                                        {item.brand_name}
-                                    </Text>
+                                {(!!item.brand_name || !!item.size) && (
+                                    <View style={styles.metaRow}>
+                                        {!!item.brand_name && (
+                                            <Text
+                                                numberOfLines={1}
+                                                style={styles.brand}
+                                            >
+                                                {item.brand_name}
+                                            </Text>
+                                        )}
+                                        {!!item.size && (
+                                            <Text style={styles.size}>
+                                                ({item.size})
+                                            </Text>
+                                        )}
+                                    </View>
                                 )}
-                                {!!item.size && (
-                                    <Text style={styles.size}>({item.size})</Text>
+                                {!!lowStockNote && (
+                                    <Text
+                                        numberOfLines={1}
+                                        style={styles.stockNote}
+                                    >
+                                        {lowStockNote}
+                                    </Text>
                                 )}
                             </>
                         )}
@@ -155,32 +183,73 @@ const MyProductCard = ({
 
                     <View style={styles.priceRow}>
                         <RupeeAmount
-                            value={Math.round(sellingLineTotal)}
+                            value={Math.round(unitSelling)}
                             style={styles.sellingPrice}
                         />
                         {showMrp ? (
                             <RupeeAmount
-                                value={mrpLineTotal}
+                                value={Math.round(unitMrp)}
                                 style={styles.mrpStrike}
-                                prefix="MRP "
                             />
                         ) : null}
+                        {discountLabel ? (
+                            <Text style={styles.discountBadge}>{discountLabel}</Text>
+                        ) : null}
                     </View>
+                    {displayQty > 1 ? (
+                        <RupeeAmount
+                            value={sellingLineTotal}
+                            style={styles.lineTotal}
+                            prefix=""
+                        />
+                    ) : null}
 
-                    {isPrescribed && !!item.doctorName && (
-                        <View style={styles.prescribedPill}>
-                            <TablerIcon name="stethoscope" size={12} color="#047857" />
-                            <Text numberOfLines={1} style={styles.prescribedText}>
-                                {/^dr\.?\s/i.test(String(item.doctorName).trim())
-                                    ? item.doctorName
-                                    : `${item.doctorName}`}
-                            </Text>
+                    {isPrescribed ? (
+                        <View style={styles.rxMetaBlock}>
+                            <View
+                                style={[
+                                    styles.prescribedPill,
+                                    item?.rx_status_bg
+                                        ? { backgroundColor: item.rx_status_bg }
+                                        : null,
+                                ]}
+                            >
+                                <TablerIcon
+                                    name={
+                                        item?.prescription_source === 'upload'
+                                            ? 'upload'
+                                            : 'stethoscope'
+                                    }
+                                    size={12}
+                                    color={item?.rx_status_color || '#047857'}
+                                />
+                                <Text
+                                    // numberOfLines={1}
+                                    style={[
+                                        styles.prescribedText,
+                                        item?.rx_status_color
+                                            ? { color: item.rx_status_color }
+                                            : null,
+                                    ]}
+                                >
+                                    {[
+                                        rxLabel ||
+                                            (item?.prescription_source === 'upload'
+                                                ? 'Uploaded prescription'
+                                                : 'Doctor prescribed'),
+                                        doctorLabel || null,
+                                        rxStatusLabel || null,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </Text>
+                            </View>
+                            {/* {!rxRequired ? (
+                                <Text style={styles.prescribedHint} numberOfLines={2}>
+                                    Doctor qty {Number(item?.doctor_qty) || qty}
+                                </Text>
+                            ) : null} */}
                         </View>
-                    )}
-                    {showPrescribedAdjust ? (
-                        <Text style={styles.prescribedHint} numberOfLines={1}>
-                            Doctor qty {Number(item?.doctor_qty) || qty} · tap + to add more
-                        </Text>
                     ) : null}
                 </View>
             </Pressable>
@@ -195,24 +264,11 @@ const MyProductCard = ({
                     </View>
                 ) : null}
 
-                {showLockedQty ? (
-                    <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={() =>
-                            updateQuantity(String(item.id), 'plus')
-                        }
-                        style={styles.prescribedQtyBox}
-                    >
-                        <Text style={styles.prescribedQtyValue}>{qty}</Text>
-                        <Text style={styles.prescribedQtyLabel}>Rx locked</Text>
-                    </TouchableOpacity>
-                ) : null}
-
-                {showPrescribedAdjust ? (
+                {showPrescribedControls ? (
                     <BlinkitAddButton
                         quantity={displayQty}
                         compact
-                        minQuantity={1}
+                        minQuantity={0}
                         maxQuantity={stockQty}
                         onAdd={() => updateQuantity(String(item.id), 'plus')}
                         onIncrement={() =>
@@ -225,33 +281,22 @@ const MyProductCard = ({
                 ) : null}
 
                 {showNormalControls && !isOutOfStock ? (
-                    <>
-                        <BlinkitAddButton
-                            quantity={qty}
-                            compact
-                            maxQuantity={stockQty}
-                            onAdd={() => updateQuantity(String(item.id), 'plus')}
-                            onIncrement={() =>
-                                updateQuantity(String(item.id), 'plus')
-                            }
-                            onDecrement={() =>
-                                updateQuantity(String(item.id), 'minus')
-                            }
-                        />
-                        <TouchableOpacity
-                            activeOpacity={0.85}
-                            onPress={() =>
-                                updateQuantity(String(item.id), 'remove')
-                            }
-                            style={styles.removeBtn}
-                        >
-                            <TablerIcon name="trash" size={14} color="#B91C1C" />
-                            <Text style={styles.removeBtnText}>Remove</Text>
-                        </TouchableOpacity>
-                    </>
+                    <BlinkitAddButton
+                        quantity={qty}
+                        compact
+                        maxQuantity={stockQty}
+                        onAdd={() => updateQuantity(String(item.id), 'plus')}
+                        onIncrement={() =>
+                            updateQuantity(String(item.id), 'plus')
+                        }
+                        onDecrement={() =>
+                            updateQuantity(String(item.id), 'minus')
+                        }
+                    />
                 ) : null}
 
-                {showNormalControls && isOutOfStock ? (
+                {/* Remove → cart update API (qty 0) for prescribed + My Cart */}
+                {/* {(showNormalControls || isPrescribed) ? (
                     <TouchableOpacity
                         activeOpacity={0.85}
                         onPress={() =>
@@ -262,7 +307,7 @@ const MyProductCard = ({
                         <TablerIcon name="trash" size={14} color="#B91C1C" />
                         <Text style={styles.removeBtnText}>Remove</Text>
                     </TouchableOpacity>
-                ) : null}
+                ) : null} */}
             </View>
         </View>
     );
@@ -336,14 +381,21 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.PoppinsSemiBold,
         lineHeight: 17,
     },
+    metaCol: {
+        gap: 2,
+    },
     metaRow: {
         minHeight: 16,
         flexDirection: 'row',
         justifyContent: 'flex-start',
         alignItems: 'center',
         gap: 5,
+        flexWrap: 'nowrap',
+        minWidth: 0,
     },
     brand: {
+        flexShrink: 1,
+        minWidth: 0,
         fontSize: 12,
         color: '#64748B',
         fontFamily: Fonts.PoppinsMedium,
@@ -355,20 +407,40 @@ const styles = StyleSheet.create({
     },
     priceRow: {
         flexDirection: 'row',
-        alignItems: 'baseline',
+        alignItems: 'center',
         flexWrap: 'wrap',
         gap: 6,
+        minHeight: 20,
     },
     sellingPrice: {
         fontSize: 15,
+        lineHeight: 20,
+        height: 20,
         color: '#0D614E',
         fontFamily: Fonts.PoppinsSemiBold,
+        includeFontPadding: false,
+        textAlignVertical: 'center',
     },
     mrpStrike: {
         fontSize: 12,
+        lineHeight: 16,
+        height: 16,
         color: '#94A3B8',
         textDecorationLine: 'line-through',
         fontFamily: Fonts.PoppinsMedium,
+        includeFontPadding: false,
+        textAlignVertical: 'center',
+    },
+    discountBadge: {
+        fontSize: 10,
+        lineHeight: 14,
+        color: '#C2410C',
+        fontFamily: Fonts.PoppinsSemiBold,
+        backgroundColor: '#FFF7ED',
+        overflow: 'hidden',
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 6,
     },
     lineTotal: {
         fontSize: 12,
@@ -380,12 +452,16 @@ const styles = StyleSheet.create({
         color: '#94A3B8',
         fontFamily: Fonts.PoppinsRegular,
     },
+    rxMetaBlock: {
+        marginTop: 4,
+        gap: 2,
+        maxWidth: '100%',
+    },
     prescribedPill: {
         flexDirection: 'row',
         alignItems: 'center',
         alignSelf: 'flex-start',
         gap: 4,
-        marginTop: 4,
         paddingHorizontal: 8,
         paddingVertical: 3,
         borderRadius: 999,
@@ -398,11 +474,17 @@ const styles = StyleSheet.create({
         color: '#047857',
         fontFamily: Fonts.PoppinsMedium,
     },
+    overStockHint: {
+        marginTop: 4,
+        fontSize: 11,
+        lineHeight: 15,
+        color: '#B45309',
+        fontFamily: Fonts.PoppinsMedium,
+    },
     prescribedHint: {
         marginTop: 4,
-        fontSize: 10,
+        fontFamily: Fonts.PoppinsMedium,
         color: '#64748B',
-        fontFamily: Fonts.PoppinsRegular,
     },
     qtyWrap: {
         alignItems: 'center',
@@ -446,7 +528,6 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.PoppinsSemiBold,
     },
     stockNote: {
-        flex: 1,
         fontSize: 11,
         lineHeight: 14,
         color: '#B91C1C',

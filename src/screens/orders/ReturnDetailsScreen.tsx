@@ -22,6 +22,7 @@ import { formatRupee } from '../../utils/currencyUtils';
 import { formatOrderId } from '../../utils/formatDisplayId';
 import { formatOrderDateTime } from '../../utils/orderDetailUtils';
 import { resolveProductImageUri } from '../../utils/imageUtils';
+import { navigateToProductDetails } from '../../navigation/productNavigation';
 import { getDetailBottomPadding, getScreenPaddingH } from '../../constants/layout';
 import {
   RETURN_STEPS,
@@ -453,7 +454,12 @@ const ReturnDetailsScreen = ({ route, navigation }: any) => {
                 item.skuCode ||
                 'Item';
               return (
-                <View key={item.id} style={[styles.itemRow, idx > 0 && styles.itemRowBorder]}>
+                <TouchableOpacity
+                  key={item.id}
+                  activeOpacity={0.85}
+                  onPress={() => navigateToProductDetails(navigation, item.variantId)}
+                  style={[styles.itemRow, idx > 0 && styles.itemRowBorder]}
+                >
                   <View style={styles.thumb}>
                     {img ? (
                       <Image source={{ uri: img }} style={styles.thumbImg} />
@@ -472,7 +478,7 @@ const ReturnDetailsScreen = ({ route, navigation }: any) => {
                   <Text style={styles.itemPrice}>
                     {formatRupee(item.sellingPrice * item.quantity, { decimals: 2 })}
                   </Text>
-                </View>
+                </TouchableOpacity>
               );
             })}
           </View>

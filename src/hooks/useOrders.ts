@@ -17,10 +17,13 @@ export function useOrders(options?: {
   enabled?: boolean;
   /** Debounced search string — hits GET order/?search= */
   search?: string;
+  /** Recent orders only. Adds buy_again=true. Order history leaves this off. */
+  buyAgain?: boolean;
 }) {
   const pageSize = options?.pageSize ?? ORDER_PAGE_SIZE;
   const enabled = options?.enabled !== false;
   const search = String(options?.search || '').trim();
+  const buyAgain = options?.buyAgain === true;
 
   const [orders, setOrders] = useState<any[]>([]);
   const [page, setPage] = useState(1);
@@ -71,6 +74,7 @@ export function useOrders(options?: {
           page: pageToLoad,
           page_size: pageSize,
           ...(search ? { search } : {}),
+          ...(buyAgain ? { buy_again: true } : {}),
         });
 
         // Ignore stale responses (e.g. focus refresh finished after a newer tap)
@@ -120,7 +124,7 @@ export function useOrders(options?: {
         }
       }
     },
-    [enabled, pageSize, search],
+    [enabled, pageSize, search, buyAgain],
   );
 
   useEffect(() => {

@@ -21,6 +21,32 @@ import TablerIcon from './TablerIcon';
 import { useNavigation } from '@react-navigation/native';
 import ProductImagePreviewModal from './ProductImagePreviewModal';
 import { resolveBannerNavigation } from '../utils/bannerNavigation';
+import { getHomeStackNavigation } from '../navigation/navigationUtils';
+import { navigationRef } from '../navigation/navigationRef';
+
+const TAB_SCREEN_BY_BANNER: Record<string, string> = {
+  Home: 'Home',
+  Products: 'Products',
+  Medicines: 'Medicines',
+  Consult: 'Consult',
+  Profile: 'Profile',
+  MyCart: 'MyCart',
+};
+
+/** Home banners sit inside the tab. Product, doctor, and diet screens live on the stack above it. */
+const navigationForBanner = (navigation: any, screen: string) => {
+  const tabScreen = TAB_SCREEN_BY_BANNER[screen];
+  const wanted = tabScreen ? 'Home' : screen;
+  let current = navigation;
+  for (let depth = 0; depth < 8 && current; depth += 1) {
+    const names: string[] = current.getState?.()?.routeNames || [];
+    if (names.includes(wanted) || names.includes(screen)) {
+      return current;
+    }
+    current = current.getParent?.();
+  }
+  return navigation?.getParent?.()?.getParent?.() || navigation;
+};
 
 const SPACING = 10;
 const AUTO_SLIDE_MS = 4500;
@@ -74,7 +100,7 @@ const Detailimages: React.FC<Props> = ({
   const isBanner = mode === 'banner';
   const isProductFullBleed = fullBleed && !isBanner;
   const resizeMode = isBanner
-    ? 'cover'
+    ? (DynamicResize ?? 'cover')
     : (DynamicResize ?? (isProductFullBleed ? 'contain' : 'cover'));
   const allowPreview = enablePreview ?? !isBanner;
 
@@ -149,9 +175,9 @@ const Detailimages: React.FC<Props> = ({
 
       return uri
         ? {
-            uri: String(uri),
-            ...(Platform.OS === 'ios' ? { cache: 'force-cache' as const } : null),
-          }
+          uri: String(uri),
+          ...(Platform.OS === 'ios' ? { cache: 'force-cache' as const } : null),
+        }
         : null;
     },
     [],
@@ -216,13 +242,31 @@ const Detailimages: React.FC<Props> = ({
         return;
       }
 
-      const stackNav =
-        (navigation as any)?.getParent?.() || navigation;
+      const tabScreen = TAB_SCREEN_BY_BANNER[target.screen];
+      if (tabScreen) {
+        const tabNav = navigationForBanner(navigation, tabScreen);
+        tabNav.navigate(tabScreen, target.params);
+        return;
+      }
 
-      if (target.params) {
-        stackNav.navigate(target.screen, target.params);
-      } else {
-        stackNav.navigate(target.screen);
+      const stackNav =
+        getHomeStackNavigation(navigation) ||
+        navigation?.getParent?.() ||
+        navigation;
+      const openScreen = (nav: any) => {
+        if (!nav?.navigate) return false;
+        if (target.params) nav.navigate(target.screen, target.params);
+        else nav.navigate(target.screen);
+        return true;
+      };
+
+      if (openScreen(stackNav)) return;
+      if (navigationRef.isReady()) {
+        if (target.params) {
+          navigationRef.navigate(target.screen as any, target.params);
+        } else {
+          navigationRef.navigate(target.screen as any);
+        }
       }
     },
     [isBanner, navigation],
@@ -337,9 +381,9 @@ const Detailimages: React.FC<Props> = ({
         style={
           isBanner || isProductFullBleed
             ? {
-                width: '100%',
-                ...(isProductFullBleed ? { height: finalHeight } : {}),
-              }
+              width: '100%',
+              ...(isProductFullBleed ? { height: finalHeight } : {}),
+            }
             : undefined
         }
         showsHorizontalScrollIndicator={false}
@@ -391,7 +435,7 @@ const Detailimages: React.FC<Props> = ({
             styles.indicatorContainer,
             // (isBanner || embedded) && styles.indicatorOverlay,
             isBanner && styles.indicatorBanner,
-            embedded && styles.indicatorEmbedded,
+            embedded && !isBanner && styles.indicatorEmbedded,
           ]}
         >
           {resolvedImages.map((_, index) => {
@@ -544,7 +588,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 8,
+    bottom: '2%',
     marginTop: 0,
   },
   indicatorEmbedded: {

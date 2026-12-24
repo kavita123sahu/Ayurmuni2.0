@@ -14,6 +14,18 @@ export const ThirdParty = {
     appId: '5c79696d-81e8-46a7-922d-b0b08eef4e57',
   },
 
+  /**
+   * Meta (Facebook) App Events.
+   * Replace both values with the real app id and client token from
+   * developers.facebook.com, then set the same values in:
+   * - android/app/src/main/res/values/strings.xml
+   * - ios/AyurmuniApp/Info.plist
+   */
+  meta: {
+    appId: '000000000000000',
+    clientToken: 'PLACEHOLDER_META_CLIENT_TOKEN',
+  },
+
   /** One Google key for the map, geocoding, and place names. */
   google: {
     mapsApiKey: 'AIzaSyC6Z-IW1Fr-o4eqzCxgAbjHRa7tmU31RKA',
@@ -47,6 +59,10 @@ export const ThirdParty = {
 export const getAgoraAppId = () => ThirdParty.agora.appId;
 
 export const getOneSignalAppId = () => ThirdParty.oneSignal.appId;
+
+export const getMetaAppId = () => ThirdParty.meta.appId;
+
+export const getMetaClientToken = () => ThirdParty.meta.clientToken;
 
 export const getGoogleMapsApiKey = () => ThirdParty.google.mapsApiKey;
 

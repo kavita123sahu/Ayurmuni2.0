@@ -33,6 +33,9 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <!-- Bluetooth audio routing during Agora calls (API 31+ needs CONNECT) -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
@@ -93,6 +96,19 @@
       <meta-data
         android:name="com.google.android.geo.API_KEY"
         android:value="AIzaSyC6Z-IW1Fr-o4eqzCxgAbjHRa7tmU31RKA" />
+      <!-- Meta App Events. Placeholder id — replace facebook_app_id before release. -->
+      <meta-data
+        android:name="com.facebook.sdk.ApplicationId"
+        android:value="@string/facebook_app_id" />
+      <meta-data
+        android:name="com.facebook.sdk.ClientToken"
+        android:value="@string/facebook_client_token" />
+      <meta-data
+        android:name="com.facebook.sdk.AutoLogAppEventsEnabled"
+        android:value="true" />
+      <meta-data
+        android:name="com.facebook.sdk.AdvertiserIDCollectionEnabled"
+        android:value="true" />
       <!-- Prefer high-importance channel so OneSignal pushes can heads-up -->
       <meta-data
         android:name="com.onesignal.suppressLaunchURLs"
@@ -112,6 +128,10 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
       </activity>
+      <service
+        android:name=".CallAudioService"
+        android:exported="false"
+        android:foregroundServiceType="microphone|mediaPlayback" />
       <provider
         android:name="androidx.core.content.FileProvider"
         android:authorities="${applicationId}.fileprovider"

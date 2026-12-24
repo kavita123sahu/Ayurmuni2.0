@@ -93,6 +93,7 @@ type FlowProps = {
   questionCount?: number;
   mode?: QuestionnaireMode;
   basicInfoStep?: boolean;
+  basicInfoPrompted?: boolean;
   rawQuestions?: any[];
   handleBasicInfoChange?: (key: string, value: any) => void;
   handleTextChange?: (text: string) => void;
@@ -210,11 +211,11 @@ const QuestOption = memo(
           </View>
 
           <View style={styles.optionTextWrap}>
-            <Text numberOfLines={2} style={[styles.optionTitle, active && { color: accent }]}>
+            <Text style={[styles.optionTitle, active && { color: accent }]}>
               {title}
             </Text>
             {!!subtitle && (
-              <Text numberOfLines={2} style={styles.optionSubtitle}>
+              <Text style={styles.optionSubtitle}>
                 {subtitle}
               </Text>
             )}
@@ -246,6 +247,7 @@ const JourneyTrack = memo(
     trackColor,
     label,
     detail,
+    aside,
   }: {
     level: number;
     total: number;
@@ -254,6 +256,7 @@ const JourneyTrack = memo(
     trackColor: string;
     label?: string;
     detail?: string;
+    aside?: string;
   }) => {
     const nodeCount = Math.min(Math.max(total, 1), MAX_NODES);
     const mapped =
@@ -270,9 +273,15 @@ const JourneyTrack = memo(
               {label || `LEVEL ${level} OF ${total}`}
             </Text>
           </View>
-          <View style={[styles.pctBubble, { backgroundColor: accent }]}>
-            <Text style={styles.pctText}>{Math.round(percent)}%</Text>
-          </View>
+          {aside ? (
+            <Text style={[styles.trackAside, { color: accent }]} numberOfLines={1}>
+              {aside}
+            </Text>
+          ) : (
+            <View style={[styles.pctBubble, { backgroundColor: accent }]}>
+              <Text style={styles.pctText}>{Math.round(percent)}%</Text>
+            </View>
+          )}
         </View>
         {detail ? (
           <Text style={[styles.trackDetail, { color: accent }]}>{detail}</Text>
@@ -347,6 +356,7 @@ const QuestLayoutInner = ({
   allowExit = true,
   mode = 'prakriti',
   basicInfoStep,
+  basicInfoPrompted,
   rawQuestions,
   handleBasicInfoChange,
   handleTextChange,
@@ -390,6 +400,10 @@ const QuestLayoutInner = ({
   }, [answers, currentStep?.key, questionCount, steps]);
   const questLast =
     isLastStep && currentStep?.key !== 'knowPrakriti';
+  const onTimedQuestion =
+    !!currentStep &&
+    currentStep.key !== 'knowPrakriti' &&
+    currentStep.key !== 'prakritiType';
 
   const resolveImage = (item: any) => {
     if (currentStep?.key === 'knowPrakriti' && item?.value === 'Yes') {
@@ -557,11 +571,20 @@ const QuestLayoutInner = ({
           percent={isMedical ? progress : quest.percent}
           accent={accent}
           trackColor={theme.track}
-          label={isMedical ? undefined : quest.label}
+          label={
+            onTimedQuestion
+              ? quest.label
+              : isMedical
+                ? undefined
+                : quest.label
+          }
+          aside={onTimedQuestion ? quest.timeLeft : undefined}
           detail={
-            isMedical
+            onTimedQuestion
               ? undefined
-              : `${quest.answered} answered · ${quest.remaining} left`
+              : isMedical
+                ? undefined
+                : `${quest.answered} answered · ${quest.remaining} left`
           }
         />
 
@@ -607,15 +630,16 @@ const QuestLayoutInner = ({
                   questions={rawQuestions}
                   selectedAnswers={answers}
                   onChange={handleBasicInfoChange}
+                  showErrors={basicInfoPrompted}
                 />
               </ScrollView>
               <Pressable
                 style={[
                   styles.continueBtn,
                   { backgroundColor: accent },
-                  (isDisabled || submitting) && styles.continueDisabled,
+                  (submitting || (!basicInfoStep && isDisabled)) && styles.continueDisabled,
                 ]}
-                disabled={isDisabled || submitting}
+                disabled={submitting || (!basicInfoStep && isDisabled)}
                 onPress={() => { play('select'); handleNext(); }}
               >
                 {submitting ? <ActivityIndicator color="#FFF" /> : (
@@ -879,6 +903,13 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 0.3,
   },
+  trackAside: {
+    flexShrink: 1,
+    marginLeft: 8,
+    fontFamily: Fonts.PoppinsMedium,
+    fontSize: 11,
+    textAlign: 'right',
+  },
   trackDetail: {
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 11,
@@ -977,6 +1008,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     color: QUEST.ink,
     marginBottom: 12,
+    flexShrink: 1,
   },
   multiHint: {
     fontFamily: Fonts.PoppinsMedium,
@@ -988,6 +1020,7 @@ const styles = StyleSheet.create({
   option: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: 10,
     paddingHorizontal: 10,
     borderRadius: 14,
@@ -1002,6 +1035,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F0EBE3',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   optionIndexText: {
     fontFamily: Fonts.PoppinsSemiBold,
@@ -1014,21 +1048,30 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     overflow: 'hidden',
     backgroundColor: '#F5F0E8',
+    flexShrink: 0,
   },
   optionThumb: { width: '100%', height: '100%', resizeMode: 'cover' },
   optionThumbFallback: { alignItems: 'center', justifyContent: 'center' },
-  optionTextWrap: { flex: 1, minWidth: 0 },
+  optionTextWrap: {
+    flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
+    justifyContent: 'center',
+  },
   optionTitle: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 13,
     color: QUEST.ink,
     lineHeight: 18,
+    flexShrink: 1,
   },
   optionSubtitle: {
     fontFamily: Fonts.PoppinsMedium,
     fontSize: 10,
+    lineHeight: 14,
     color: QUEST.muted,
     marginTop: 1,
+    flexShrink: 1,
   },
   optionCheck: {
     width: 20,
@@ -1037,6 +1080,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   input: {
     minHeight: 100,

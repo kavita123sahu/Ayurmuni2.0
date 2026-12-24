@@ -200,7 +200,7 @@ export function useChat(
     ) => {
       const hasAttachments = !!attachments && attachments.length > 0;
       const payload: SendMessagePayload = {};
-      if (trimmedText) payload.text = trimmedText;
+      if (trimmedText || hasAttachments) payload.text = trimmedText;
       if (hasAttachments) payload.attachments = attachments;
 
       const result = await chatService.sendMessage(appointmentId, payload);

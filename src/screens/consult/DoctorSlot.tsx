@@ -9,6 +9,7 @@ import {
     StatusBar,
     Dimensions,
     Platform,
+    Keyboard,
     KeyboardAvoidingView,
     RefreshControl,
     ActivityIndicator,
@@ -150,12 +151,23 @@ const DoctorSlot = (props: any) => {
     }, [doctor]);
 
     const [monthOffset, setMonthOffset] = useState(0);
+    const todayKey = useMemo(() => {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    }, []);
+
     const DAYS = useMemo(
         () =>
-            generateFutureDates(monthOffset).filter(
-                (item: any) => !item.isDisabled,
-            ),
-        [monthOffset],
+            generateFutureDates(monthOffset)
+                .filter((item: any) => !item.isDisabled)
+                .map((item: any) => ({
+                    ...item,
+                    isToday: item.fullDate === todayKey,
+                })),
+        [monthOffset, todayKey],
     );
 
     const getTodayDate = () => {
@@ -183,6 +195,7 @@ const DoctorSlot = (props: any) => {
     const pendingConcernScrollRef = useRef(false);
     const concernFocusedRef = useRef(false);
     const isFirstRender = useRef(true);
+    const [keyboardOverlap, setKeyboardOverlap] = useState(0);
     const doctorIdParam = doctorDetails?.id;
 
     const monthLabel = useMemo(
@@ -193,6 +206,44 @@ const DoctorSlot = (props: any) => {
             ).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
         [monthOffset],
     );
+
+    const selectedDay = useMemo(
+        () => DAYS.find((item: any) => item.fullDate === selectedDate),
+        [DAYS, selectedDate],
+    );
+    const slotsHeading = selectedDay?.isToday
+        ? "Available for today's slots"
+        : selectedDay
+          ? `Available for ${selectedDay.date} ${selectedDay.month}`
+          : 'Available slots';
+
+    useEffect(() => {
+        const showEvent =
+            Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+        const hideEvent =
+            Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+        const showSub = Keyboard.addListener(showEvent, event => {
+            const windowHeight = Dimensions.get('window').height;
+            const overlap = Math.max(
+                0,
+                Math.round(windowHeight - event.endCoordinates.screenY),
+            );
+            setKeyboardOverlap(overlap);
+            requestAnimationFrame(() => {
+                mainScrollRef.current?.scrollTo({
+                    y: Math.max(0, concernSectionY.current - 8),
+                    animated: true,
+                });
+            });
+        });
+        const hideSub = Keyboard.addListener(hideEvent, () => {
+            setKeyboardOverlap(0);
+        });
+        return () => {
+            showSub.remove();
+            hideSub.remove();
+        };
+    }, []);
 
     const scrollToConcernSection = useCallback(() => {
         const scroll = () => {
@@ -438,8 +489,7 @@ const DoctorSlot = (props: any) => {
 
             <KeyboardAvoidingView
                 style={styles.flex}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
+                behavior={undefined}
             >
                 <ScrollView
                     ref={mainScrollRef}
@@ -672,15 +722,16 @@ const DoctorSlot = (props: any) => {
                                                 isActive && styles.dayTextActive,
                                             ]}
                                         >
-                                            {item.day}
+                                            {item.isToday ? 'TODAY' : item.day}
                                         </Text>
                                         <Text
                                             style={[
                                                 styles.dateText,
+                                                item.isToday && styles.todayText,
                                                 isActive && styles.dateTextActive,
                                             ]}
                                         >
-                                            {item.date}
+                                            {item.isToday ? 'Slots' : item.date}
                                         </Text>
                                     </TouchableOpacity>
                                 );
@@ -699,6 +750,8 @@ const DoctorSlot = (props: any) => {
                                 </Text>
                             </View>
                         ) : null}
+
+                        <Text style={styles.slotsHeading}>{slotsHeading}</Text>
 
                         {loadingSlots ? (
                             <View style={styles.loadingBox}>
@@ -869,7 +922,9 @@ const DoctorSlot = (props: any) => {
                                     No slots available
                                 </Text>
                                 <Text style={styles.emptySub}>
-                                    Try another date
+                                    {selectedDay?.isToday
+                                        ? 'No slots left for today'
+                                        : 'Try another date'}
                                 </Text>
                             </View>
                         )}
@@ -953,13 +1008,14 @@ const DoctorSlot = (props: any) => {
                         onClose={closeUploadModal}
                         onSubmit={submitRecord}
                     />
-
-                    <View style={{ height: 108 }} />
                 </ScrollView>
 
                 {/* Sticky CTA */}
                 <View
-                    style={[styles.stickyBar, { paddingBottom: footerBottomPad }]}
+                    style={[
+                        styles.stickyBar,
+                        { paddingBottom: footerBottomPad, marginBottom: keyboardOverlap },
+                    ]}
                 >
                     <View style={styles.stickyRow}>
                         <View style={styles.stickyPriceBox}>
@@ -1327,6 +1383,18 @@ const styles = StyleSheet.create({
         color: '#0F172A',
         includeFontPadding: false,
     },
+    todayText: {
+        fontSize: 13,
+    },
+    slotsHeading: {
+        marginTop: 12,
+        marginBottom: 2,
+        fontSize: 13,
+        lineHeight: 18,
+        fontFamily: Fonts.PoppinsSemiBold,
+        color: '#0F172A',
+        includeFontPadding: false,
+    },
     dateTextActive: {
         color: '#FFFFFF',
     },
@@ -1486,10 +1554,6 @@ const styles = StyleSheet.create({
     },
 
     stickyBar: {
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: 0,
         backgroundColor: '#FFFFFF',
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: '#E8F2EE',

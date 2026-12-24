@@ -53,16 +53,24 @@ const PatientDetails: React.FC<NavigationProps> = ({ navigation }) => {
   // ─── Custom Hooks ──────────────────────────────────────────
   const {
     patients,
+    selectedPatient,
     loading: patientsLoading,
     fetchPatients,
     switchPatient,
   } = usePatientData();
 
   // ─── Memoized Values ───────────────────────────────────────
-  const fullName = useMemo(
-    () => `${user?.first_name ?? ''} ${user?.last_name ?? ''}`.trim(),
-    [user?.first_name, user?.last_name]
-  );
+  const fullName = useMemo(() => {
+    const fromPatient = `${selectedPatient?.first_name ?? ''} ${selectedPatient?.last_name ?? ''}`.trim()
+      || selectedPatient?.full_name
+      || selectedPatient?.name
+      || selectedPatient?.patient_name
+      || '';
+    return (
+      String(fromPatient).trim() ||
+      `${user?.first_name ?? ''} ${user?.last_name ?? ''}`.trim()
+    );
+  }, [selectedPatient, user?.first_name, user?.last_name]);
 
   const hasPatients = useMemo(() => patients.length > 0, [patients]);
 
@@ -230,7 +238,7 @@ const PatientDetails: React.FC<NavigationProps> = ({ navigation }) => {
 
           <SelectedPatientCard
             name={fullName || "Not set"}
-            phone={user?.phone_number || ""}
+            phone={selectedPatient?.phone_number || selectedPatient?.phone || user?.phone_number || ""}
             relation="Self"
             navigation={navigation}
             image={user?.profile_picture || ""}

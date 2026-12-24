@@ -25,14 +25,13 @@ import { showSuccessToast } from '../../config/Key';
 import { resolveImageUri, resolveProductImageUri } from '../../utils/imageUtils';
 import { resolveCartItemImage } from '../../common/DataInterface';
 import { isOrderVerifySuccessful } from '../../utils/orderPayload';
-import { formatOrderStockError } from '../../utils/productStockUtils';
+import { cartItemsLeftOutForStock, formatOrderStockError } from '../../utils/productStockUtils';
 import {
     isCodAvailableForItems,
     resolvePayOnDelivery,
 } from '../../utils/payOnDeliveryUtils';
 import { formatRupee, RupeeAmount } from '../../utils/currencyUtils';
 import CouponApplyCard from '../../components/CouponApplyCard';
-import AyurmuniCloseCard from '../../components/AyurmuniCloseCard';
 import {
     feeRateLabel,
     calculateOrderFees,
@@ -183,30 +182,70 @@ const Checkout: React.FC = (props: any) => {
         }
     }, [defaultFromProfile, selectedAddress?.id]);
 
+    const [excludedIds, setExcludedIds] = useState<string[]>([]);
+
     const cartItems = useMemo(
         () =>
-            selectedProducts.map((item: any) => {
-                const lineId = String(
-                    item.cart_item_id || item.id || '',
-                ).trim();
-                return {
-                    id: lineId,
-                    cart_item_id: lineId,
-                    variant_id: item.variant_id,
-                    quantity: item.quantity,
-                    price: item.price,
-                    name: item.name,
-                    image:
-                        resolveImageUri(item.image) ||
-                        resolveCartItemImage(item) ||
-                        resolveProductImageUri(item),
-                    discount: item.discount ?? 0,
-                    source: item.source,
-                    gift_wrap: Boolean(item.gift_wrap),
-                    pay_on_delivery: resolvePayOnDelivery(item),
-                };
-            }),
-        [selectedProducts],
+            selectedProducts
+                .filter((item: any) => {
+                    const lineId = String(item.cart_item_id || item.id || '').trim();
+                    if (lineId && excludedIds.includes(lineId)) return false;
+                    // Doctor-prescribed lines stay in checkout when they are in stock.
+                    if (String(item?.source || '') === 'prescribed') return true;
+                    if (item?._isOutOfStock) return false;
+                    const stock = item?.available_quantity;
+                    const lineQty = Math.max(0, Number(item?.quantity) || 0);
+                    if (
+                        stock != null &&
+                        stock !== '' &&
+                        Number(stock) <= 0 &&
+                        !(lineQty > 0 && Number(stock) >= lineQty)
+                    ) {
+                        return false;
+                    }
+                    return true;
+                })
+                .map((item: any) => {
+                    const lineId = String(
+                        item.cart_item_id || item.id || '',
+                    ).trim();
+                    return {
+                        id: lineId,
+                        cart_item_id: lineId,
+                        variant_id: item.variant_id,
+                        quantity: item.quantity,
+                        price: item.price,
+                        name: item.name,
+                        product_name:
+                            item.product_name ||
+                            item.variant?.product_name ||
+                            item.variant?.product?.name,
+                        title: item.variant?.title || item.title,
+                        variant_title: item.variant?.variant_title,
+                        image:
+                            resolveImageUri(item.image) ||
+                            resolveCartItemImage(item) ||
+                            resolveProductImageUri(item),
+                        discount: item.discount ?? 0,
+                        source: item.source,
+                        gift_wrap: Boolean(item.gift_wrap),
+                        pay_on_delivery: resolvePayOnDelivery(item),
+                    };
+                }),
+        [selectedProducts, excludedIds],
+    );
+
+    const dropUnavailableItems = useCallback(
+        (response: any, ids: any[], quiet = false) => {
+            const rejected = cartItemsLeftOutForStock(response, ids);
+            if (!rejected.length) return false;
+            setExcludedIds(prev => [...new Set([...prev, ...rejected])]);
+            if (!quiet) {
+                showSuccessToast('Out of stock', 'error');
+            }
+            return true;
+        },
+        [],
     );
 
     const [feeConfig, setFeeConfig] = useState<FeeQuoteConfig | null>(null);
@@ -291,6 +330,11 @@ const Checkout: React.FC = (props: any) => {
             });
             if (reqId !== feeQuoteReqId.current) return;
 
+            if (dropUnavailableItems(response, cartItems)) {
+                setFeeQuoteLoading(false);
+                return;
+            }
+
             let parsed =
                 response?.success === false
                     ? null
@@ -302,6 +346,9 @@ const Checkout: React.FC = (props: any) => {
                     cart_item_ids: cartItemIds,
                 });
                 if (reqId !== feeQuoteReqId.current) return;
+                if (dropUnavailableItems(baseResponse, cartItems)) {
+                    return;
+                }
                 if (baseResponse?.success !== false) {
                     parsed = parseQuoteResponse(baseResponse, null);
                     response = baseResponse;
@@ -330,7 +377,7 @@ const Checkout: React.FC = (props: any) => {
                 setFeeQuoteLoading(false);
             }
         }
-    }, [cartItemIdsKey, cartItemIds, appliedCoupon?.code, parseQuoteResponse]);
+    }, [cartItemIdsKey, cartItemIds, cartItems, appliedCoupon?.code, parseQuoteResponse, dropUnavailableItems]);
 
     // Debounce coupon-driven fee refetches; fetch immediately on first cart load
     useEffect(() => {
@@ -349,16 +396,31 @@ const Checkout: React.FC = (props: any) => {
         };
     }, [fetchOrderFees]);
 
+    const checkoutFeeQuote = useMemo((): FeeQuoteConfig | null => {
+        if (!feeConfig) return null;
+        const summaryGst = feeConfig.summaryProductGst;
+        return {
+            ...feeConfig,
+            // Match cart/website: charge GST only when the fee-quote summary
+            // sends a product GST amount. Do not invent it from a config %.
+            gstPresent: summaryGst != null ? summaryGst > 0 : false,
+            gst:
+                summaryGst != null && summaryGst > 0
+                    ? { flat: summaryGst, percent: 0 }
+                    : { flat: 0, percent: 0 },
+        };
+    }, [feeConfig]);
+
     const feeBreakdown = useMemo(
         () =>
             calculateOrderFees({
-                quote: feeConfig,
+                quote: checkoutFeeQuote,
                 fallbackSubtotal: subtotal,
                 localDiscount: couponDiscount,
                 includeCod: selectedMethod === 'cod',
                 couponCode: appliedCoupon?.code,
             }),
-        [feeConfig, subtotal, couponDiscount, selectedMethod, appliedCoupon?.code],
+        [checkoutFeeQuote, subtotal, couponDiscount, selectedMethod, appliedCoupon?.code],
     );
 
     const shippingFee = feeBreakdown.shipping;
@@ -374,14 +436,7 @@ const Checkout: React.FC = (props: any) => {
     const payDisabled =
         isLoading || (feeQuoteLoading && !feeConfig);
 
-    const itemUnits = useMemo(
-        () =>
-            cartItems.reduce(
-                (sum: number, item: any) => sum + (Number(item.quantity) || 0),
-                0,
-            ),
-        [cartItems],
-    );
+    const itemCount = cartItems.length;
 
     const addressLine = useMemo(() => {
         if (!defaultAddress) return '';
@@ -421,6 +476,14 @@ const Checkout: React.FC = (props: any) => {
             return;
         }
 
+        if (!cartItems.length) {
+            showSuccessToast(
+                'These items are out of stock. Remove them to continue.',
+                'error',
+            );
+            return;
+        }
+
         const result = await placeOrder(cartItems, {
             delivery_address_id: defaultAddress.id,
             shipping_charges: shippingFee,
@@ -449,6 +512,54 @@ const Checkout: React.FC = (props: any) => {
             return;
         }
 
+        const rejectedIds = cartItemsLeftOutForStock(result, cartItems);
+        if (rejectedIds.length) {
+            const kept = cartItems.filter(
+                (item: any) =>
+                    !rejectedIds.includes(String(item.cart_item_id || item.id || '')),
+            );
+            dropUnavailableItems(result, cartItems, true);
+            // showSuccessToast('Out of stock', 'error');
+            if (!kept.length) {
+                return;
+            }
+            const removedValue = cartItems
+                .filter((item: any) =>
+                    rejectedIds.includes(String(item.cart_item_id || item.id || '')),
+                )
+                .reduce(
+                    (sum: number, item: any) =>
+                        sum + Number(item.price || 0) * Number(item.quantity || 0),
+                    0,
+                );
+            const retry = await placeOrder(kept, {
+                delivery_address_id: defaultAddress.id,
+                shipping_charges: shippingFee,
+                cod_charges: codFee,
+                payment_type: 'cod',
+                payment_method: 'cash',
+                shipping_method: deliveryMethod === 'express' ? 'EXPRESS' : 'STD',
+                prepaid_amount: Math.max(0, Math.round(Number(total) - removedValue)),
+                coupon_code: appliedCoupon?.code,
+            });
+            if (isOrderVerifySuccessful(retry)) {
+                props.navigation.replace('OrderConfirmation', {
+                    orderResult: retry?.data?.order ?? retry?.data,
+                    orderedCartItems: kept.map((item: any) => ({
+                        id: item.cart_item_id || item.id,
+                        cart_item_id: item.cart_item_id || item.id,
+                        variant_id: String(item.variant_id),
+                        quantity: Number(item.quantity),
+                        name: item.name,
+                        image: item.image,
+                        price: item.price,
+                        source: item.source,
+                    })),
+                });
+            }
+            return;
+        }
+
         const failMsg =
             formatOrderStockError(result?.message) ||
             formatOrderStockError(result?.data?.message) ||
@@ -469,6 +580,14 @@ const Checkout: React.FC = (props: any) => {
     };
 
     const handleOnline = async () => {
+        if (!cartItems.length) {
+            showSuccessToast(
+                'These items are out of stock. Remove them to continue.',
+                'error',
+            );
+            return;
+        }
+
         await payOnline({
             cartItems,
             address: defaultAddress,
@@ -481,6 +600,9 @@ const Checkout: React.FC = (props: any) => {
             gateway,
             onCouponRejected: () => {
                 removeCoupon();
+            },
+            onUnavailableItems: response => {
+                dropUnavailableItems(response, cartItems, true);
             },
             onSuccess: (orderResult, orderedCartItems) => {
                 props.navigation.replace('OrderConfirmation', {
@@ -508,6 +630,13 @@ const Checkout: React.FC = (props: any) => {
     const handlePlaceOrder = () => {
         // Only block first fee load — background revalidation must not stall COD/Online
         if (feeQuoteLoading && !feeConfig) {
+            return;
+        }
+        if (!cartItems.length) {
+            showSuccessToast(
+                'These items are out of stock. Remove them to continue.',
+                'error',
+            );
             return;
         }
         if (!defaultAddress?.id) {
@@ -636,8 +765,8 @@ const Checkout: React.FC = (props: any) => {
                 <View style={styles.card}>
                     <View style={[styles.cardHeader, styles.cardHeaderTight]}>
                         <Text style={styles.cardTitle}>
-                            {itemUnits}{' '}
-                            {itemUnits === 1 ? 'item' : 'items'} in order
+                            {itemCount}{' '}
+                            {itemCount === 1 ? 'item' : 'items'} in order
                         </Text>
                     </View>
 
@@ -677,7 +806,7 @@ const Checkout: React.FC = (props: any) => {
                                 <RupeeAmount
                                     value={Math.round(
                                         Number(item.price) *
-                                            Number(item.quantity),
+                                        Number(item.quantity),
                                     )}
                                     style={styles.itemPrice}
                                     iconSize={12}
@@ -698,7 +827,7 @@ const Checkout: React.FC = (props: any) => {
                             style={[
                                 styles.payChip,
                                 selectedMethod === 'online' &&
-                                    styles.payChipActive,
+                                styles.payChipActive,
                             ]}
                             onPress={() => setSelectedMethod('online')}
                             activeOpacity={0.85}
@@ -716,7 +845,7 @@ const Checkout: React.FC = (props: any) => {
                                 style={[
                                     styles.payChipTitle,
                                     selectedMethod === 'online' &&
-                                        styles.payChipTitleActive,
+                                    styles.payChipTitleActive,
                                 ]}
                             >
                                 Online
@@ -752,15 +881,15 @@ const Checkout: React.FC = (props: any) => {
                                     !codAvailable
                                         ? '#94A3B8'
                                         : selectedMethod === 'cod'
-                                          ? Colors.primaryColor
-                                          : '#64748B'
+                                            ? Colors.primaryColor
+                                            : '#64748B'
                                 }
                             />
                             <Text
                                 style={[
                                     styles.payChipTitle,
                                     selectedMethod === 'cod' &&
-                                        styles.payChipTitleActive,
+                                    styles.payChipTitleActive,
                                     !codAvailable && styles.payChipMuted,
                                 ]}
                             >
@@ -788,8 +917,8 @@ const Checkout: React.FC = (props: any) => {
                     ) : null}
 
                     {selectedMethod === 'online' &&
-                    !onlineOrderIsFree &&
-                    gatewayOptions.length > 0 ? (
+                        !onlineOrderIsFree &&
+                        gatewayOptions.length > 0 ? (
                         <View style={styles.gatewayWrap}>
                             <Text style={styles.sectionLabel}>Pay using</Text>
                             <PaymentGatewaySelector
@@ -885,16 +1014,16 @@ const Checkout: React.FC = (props: any) => {
                             label={
                                 feeBreakdown.freeDelivery
                                     ? `Delivery · free above ${formatRupee(
-                                          feeBreakdown.freeDeliveryMinimum,
-                                      )}`
+                                        feeBreakdown.freeDeliveryMinimum,
+                                    )}`
                                     : 'Delivery'
                             }
                             value={
                                 isFreeShip
                                     ? 'FREE'
                                     : formatRupee(shippingFee, {
-                                          decimals: 2,
-                                      })
+                                        decimals: 2,
+                                    })
                             }
                             success={isFreeShip}
                         />
@@ -909,7 +1038,7 @@ const Checkout: React.FC = (props: any) => {
                                 })}
                             />
                             {feeBreakdown.discount > 0 ||
-                            feeBreakdown.itemsAfterDiscount !==
+                                feeBreakdown.itemsAfterDiscount !==
                                 feeBreakdown.baseAmount ? (
                                 <SummaryRow
                                     label="Subtotal"
@@ -1009,8 +1138,6 @@ const Checkout: React.FC = (props: any) => {
                     </Text>
                 </View>
 
-                <AyurmuniCloseCard style={styles.closeCard} />
-
                 {!!orderError ? (
                     <View style={styles.errorBox}>
                         <TablerIcon
@@ -1057,7 +1184,7 @@ const Checkout: React.FC = (props: any) => {
                                         ? 'Place order'
                                         : 'Pay now'}
                             {' · '}
-                            {itemUnits} {itemUnits === 1 ? 'item' : 'items'}
+                            {itemCount} {itemCount === 1 ? 'item' : 'items'}
                         </Text>
                     </View>
 
@@ -1521,10 +1648,6 @@ const styles = StyleSheet.create({
         includeFontPadding: false,
     },
 
-    closeCard: {
-        marginTop: 16,
-        marginBottom: 4,
-    },
     trustLine: {
         flexDirection: 'row',
         alignItems: 'center',

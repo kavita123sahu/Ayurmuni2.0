@@ -9,7 +9,12 @@ export type GetOrdersParams = {
   page_size?: number;
   /** Server-side search (order code, product name, status, etc.) */
   search?: string;
+  /** Recent-order strips only. Order history must omit this. */
+  buy_again?: boolean;
 };
+
+/** Identical fee quotes started together share one POST. */
+const feeQuoteFlights = new Map<string, Promise<any>>();
 
 /**
  * POST /order/fee-quote/
@@ -29,25 +34,24 @@ export const getOrderFeeQuote = async (payload: {
     body.cod_charges = Number(payload.cod_charges);
   }
 
-  return apiClient('order/fee-quote/', {
+  const key = JSON.stringify(body);
+  const pending = feeQuoteFlights.get(key);
+  if (pending) return pending;
+
+  const run = apiClient('order/fee-quote/', {
     method: 'POST',
     body: JSON.stringify(body),
+  }).finally(() => {
+    if (feeQuoteFlights.get(key) === run) {
+      feeQuoteFlights.delete(key);
+    }
   });
+  feeQuoteFlights.set(key, run);
+  return run;
 };
 
 export const place_order_API = async (data: Object) => {
   try {
-    console.log(
-      'PLACE_ORDER_API =>',
-      JSON.stringify(
-        {
-          payment_gateway: (data as any)?.payment_gateway,
-          payment_type: (data as any)?.payment_type,
-        },
-        null,
-        2,
-      ),
-    );
     const response = await apiClient('order/', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -139,6 +143,7 @@ export const getOrders = async (params?: GetOrdersParams) => {
     if (params?.page_size) query.set('page_size', String(params.page_size));
     const search = String(params?.search || '').trim();
     if (search) query.set('search', search);
+    if (params?.buy_again) query.set('buy_again', 'true');
 
     const path = query.toString() ? `order/?${query.toString()}` : 'order/';
 

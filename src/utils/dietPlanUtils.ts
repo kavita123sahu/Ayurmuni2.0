@@ -1064,6 +1064,13 @@ export const extractDietPlanDetail = (response: any): any | null => {
   if (Array.isArray(data)) return data[0] ?? null;
   if (data?.diet_plan) return data.diet_plan;
   if (data?.plan) return data.plan;
+  const nested =
+    data?.results ||
+    data?.diet_plans ||
+    data?.plans ||
+    data?.items ||
+    null;
+  if (Array.isArray(nested) && nested.length) return nested[0];
   if (data?.id || data?.name || data?.plan_json) return data;
   return null;
 };

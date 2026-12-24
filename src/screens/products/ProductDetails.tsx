@@ -19,10 +19,15 @@ import { useCartActions } from '../../hooks/Cart';
 import { useAppSelector } from '../../store/hooks';
 import { selectIsAddingVariant } from '../../store/slices/cartSlice';
 import { requireAuth } from '../../services/guestAuth';
+import { notifyMeProduct } from '../../services/ProductServices';
 import { showSuccessToast } from '../../config/Key';
+import {
+    clearStockNotifyRequest,
+    hasStockNotifyRequest,
+    saveStockNotifyRequest,
+} from '../../utils/stockNotify';
 import { Colors } from '../../common/Colors';
 import { handleShareAction } from '../../hooks/DownloadFuction';
-import { navigateToMyCart } from '../../navigation/productNavigation';
 import { getProductShareMessage } from '../../utils/shareMessage';
 import { ProductDetailShimmer } from '../../simmerScreen/ShimmerHook';
 import TablerIcon from '../../components/TablerIcon';
@@ -58,43 +63,91 @@ import {
     LOW_STOCK_THRESHOLD,
 } from '../../utils/productStockUtils';
 import { formatDiscountOff, formatRupee, RupeeAmount, roundDiscountPercent } from '../../utils/currencyUtils';
+import { SCREEN } from '../../constants/responsive';
 import LinearGradient from 'react-native-linear-gradient';
+
+const GALLERY_H = Math.round(Math.min(SCREEN.width * 0.7, 248));
 
 const SectionHeader = ({ title }: { title: string }) => (
     <Text style={styles.sectionHeader}>{title}</Text>
 );
 
-/** Build pack subtitle without repeating size / unit (e.g. "200 ml ml"). */
-const formatPackLine = (variant: any): string => {
-    const title = String(variant?.title || '').trim();
-    const size = String(variant?.size || '').trim();
-    const weightage = String(variant?.weightage || '').trim();
-    const state = String(variant?.physical_state || '').trim();
-    const titleLower = title.toLowerCase();
+const ProductDetailAccordionRow = ({
+    icon,
+    title,
+    preview,
+    body,
+    open,
+    isLast,
+    onToggle,
+}: {
+    icon: string;
+    title: string;
+    preview?: string;
+    body: string;
+    open: boolean;
+    isLast: boolean;
+    onToggle: () => void;
+}) => {
+    const previewText = String(preview || body || '').trim();
+    const [overflows, setOverflows] = useState(false);
+    const canToggle = overflows;
 
-    const extras: string[] = [];
-    if (size && !titleLower.includes(size.toLowerCase())) {
-        extras.push(size);
-    }
-    if (weightage) {
-        const wLower = weightage.toLowerCase();
-        const alreadyInSize = size.toLowerCase().includes(wLower);
-        const alreadyInTitle = titleLower.includes(wLower);
-        const redundantUnit =
-            !!size &&
-            /^(ml|g|gm|kg|l|ltr|litre|liter|mg|mcg|iu)$/i.test(weightage) &&
-            size.toLowerCase().includes(wLower);
-        if (!alreadyInSize && !alreadyInTitle && !redundantUnit) {
-            extras.push(weightage);
-        }
-    }
-    if (state && !titleLower.includes(state.toLowerCase())) {
-        extras.push(state);
-    }
-
-    if (title && extras.length) return `${title} · ${extras.join(' · ')}`;
-    if (title) return title;
-    return extras.join(' · ');
+    return (
+        <View
+            style={[
+                styles.accordionItem,
+                isLast && styles.accordionItemLast,
+            ]}
+        >
+            <TouchableOpacity
+                activeOpacity={canToggle ? 0.8 : 1}
+                style={styles.accordionHeader}
+                disabled={!canToggle}
+                onPress={canToggle ? onToggle : undefined}
+            >
+                <View style={styles.detailIconWrap}>
+                    <TablerIcon
+                        name={icon as any}
+                        size={15}
+                        color={Colors.primaryColor}
+                    />
+                </View>
+                <View style={styles.accordionCopy}>
+                    <Text style={styles.detailLinkTitle}>{title}</Text>
+                    {(!open || !canToggle) && !!previewText ? (
+                        <View style={styles.accordionPreviewWrap}>
+                            <Text
+                                style={[styles.detailLinkPreview, styles.accordionMeasure]}
+                                onTextLayout={event => {
+                                    const next = (event.nativeEvent.lines?.length || 0) > 1;
+                                    setOverflows(prev => (prev === next ? prev : next));
+                                }}
+                            >
+                                {previewText}
+                            </Text>
+                            <Text
+                                style={styles.detailLinkPreview}
+                                numberOfLines={canToggle && !open ? 1 : undefined}
+                            >
+                                {previewText}
+                            </Text>
+                        </View>
+                    ) : null}
+                </View>
+                {canToggle ? (
+                    <TablerIcon
+                        name={open ? 'chevron-up' : 'chevron-down'}
+                        size={16}
+                        color="#94A3B8"
+                    />
+                ) : null}
+            </TouchableOpacity>
+            {open && canToggle ? (
+                <Text style={styles.accordionBody}>{body}</Text>
+            ) : null}
+        </View>
+    );
 };
 
 /** Cart quantity stepper. With `minQuantity` 0, minus at qty 1 becomes "remove". */
@@ -189,7 +242,7 @@ const DETAIL_SHEET_META: Record<
     info: { title: 'Product Information', icon: 'clipboard-list' },
     benefits: { title: 'Benefits', icon: 'circle-check' },
     composition: { title: 'Composition', icon: 'ingredient' },
-    howToUse: { title: 'How to Use', icon: 'list' },
+    howToUse: { title: 'How To Use', icon: 'list' },
     safety: { title: 'Safety Information', icon: 'shield' },
 };
 
@@ -199,6 +252,7 @@ const formatExpireAt = (value?: string | null) => {
     const date = new Date(raw.includes('T') ? raw : `${raw.slice(0, 10)}T00:00:00`);
     if (Number.isNaN(date.getTime())) return raw;
     return date.toLocaleDateString('en-IN', {
+        day: 'numeric',
         month: 'short',
         year: 'numeric',
     });
@@ -273,6 +327,8 @@ const ProductDetails = (props: any) => {
     const insets = useSafeAreaInsets();
     const [descExpanded, setDescExpanded] = useState(false);
     const [expandedDetail, setExpandedDetail] = useState<DetailSheetKey>(null);
+    const [notifyRequested, setNotifyRequested] = useState(false);
+    const [notifyBusy, setNotifyBusy] = useState(false);
     const [isWishlisted, setIsWishlisted] = useState(false);
     const [wishlistBusy, setWishlistBusy] = useState(false);
 
@@ -303,9 +359,9 @@ const ProductDetails = (props: any) => {
     useEffect(() => {
         const variantId = String(
             activeVariant?.variant_id ??
-                activeVariant?.id ??
-                varientID ??
-                '',
+            activeVariant?.id ??
+            varientID ??
+            '',
         ).trim();
         setIsWishlisted(
             isItemWishlisted({
@@ -326,9 +382,9 @@ const ProductDetails = (props: any) => {
     useEffect(() => {
         const variantId = String(
             activeVariant?.variant_id ??
-                activeVariant?.id ??
-                varientID ??
-                '',
+            activeVariant?.id ??
+            varientID ??
+            '',
         ).trim();
         if (!variantId) return;
         const sub = WishlistEvents.addListener(
@@ -424,10 +480,10 @@ const ProductDetails = (props: any) => {
     const handleAddToCart = useCallback(
         async (goToCart = false) => {
             if (inCart) {
-                if (goToCart) navigateToMyCart(props.navigation);
+                if (goToCart) props.navigation.navigate('MyCart');
                 return;
             }
-            if (!(await requireAuth('Please log in to add items to cart'))) return;
+            if (!(await requireAuth('Please login to add items to cart'))) return;
             if (!canAddProductWithoutPrescription(productForRx)) return;
 
             if (activeVariant?.id && coverImageUri) {
@@ -439,7 +495,7 @@ const ProductDetails = (props: any) => {
             setPendingCta(null);
 
             if (success && goToCart) {
-                navigateToMyCart(props.navigation);
+                props.navigation.navigate('MyCart');
             }
         },
         [
@@ -454,7 +510,7 @@ const ProductDetails = (props: any) => {
 
     const handleToggleWishlist = async () => {
         if (wishlistBusy) return;
-        if (!(await requireAuth('Please log in to save wishlist items'))) return;
+        if (!(await requireAuth('Please login to save wishlist items'))) return;
 
         const variantId = String(
             selectedVariant?.id ??
@@ -494,6 +550,86 @@ const ProductDetails = (props: any) => {
     const stockDisplay = getProductStockDisplay(activeVariant);
     const isOutOfStock = isProductOutOfStock(activeVariant);
     const isLowStock = isProductLowStock(activeVariant);
+    const notifyVariantId = String(
+        activeVariant?.id ?? activeVariant?.variant_id ?? varientID ?? '',
+    ).trim();
+
+    useEffect(() => {
+        let active = true;
+        if (!notifyVariantId) {
+            setNotifyRequested(false);
+            return;
+        }
+        const apiFlag =
+            activeVariant?.is_notified ??
+            ProductData?.is_notified;
+        if (apiFlag === true || apiFlag === false || apiFlag === 1 || apiFlag === 0 || apiFlag === 'true' || apiFlag === 'false') {
+            setNotifyRequested(apiFlag === true || apiFlag === 1 || apiFlag === 'true');
+            return;
+        }
+        hasStockNotifyRequest(notifyVariantId).then(requested => {
+            if (active) setNotifyRequested(requested);
+        });
+        return () => {
+            active = false;
+        };
+    }, [
+        notifyVariantId,
+        activeVariant?.is_notified,
+        ProductData?.is_notified,
+    ]);
+
+    const handleNotifyMe = useCallback(async () => {
+        if (notifyBusy) return;
+        if (!(await requireAuth('Please login to get a restock notification'))) return;
+        if (!notifyVariantId) {
+            showSuccessToast('Product unavailable', 'error');
+            return;
+        }
+        const nextRequested = !notifyRequested;
+        setNotifyBusy(true);
+        try {
+            const res: any = await notifyMeProduct(notifyVariantId);
+            if (res?.success === false) {
+                showSuccessToast(
+                    res?.message || 'Unable to update notify request',
+                    'error',
+                );
+                return;
+            }
+            const responseFlag =
+                res?.data?.is_notified ??
+                res?.is_notified ??
+                res?.data?.variants?.find?.(
+                    (variant: any) =>
+                        String(variant?.id) === String(notifyVariantId),
+                )?.is_notified;
+            const requested =
+                responseFlag === true ||
+                responseFlag === false ||
+                responseFlag === 'true' ||
+                responseFlag === 'false'
+                    ? responseFlag === true || responseFlag === 'true'
+                    : nextRequested;
+            if (requested) {
+                await saveStockNotifyRequest(notifyVariantId);
+            } else {
+                await clearStockNotifyRequest(notifyVariantId);
+            }
+            setNotifyRequested(requested);
+            showSuccessToast(
+                res?.message ||
+                    (requested
+                        ? 'We will notify you when this product is back in stock'
+                        : 'Notify request removed'),
+                'success',
+            );
+        } catch {
+            showSuccessToast('Unable to update notify request', 'error');
+        } finally {
+            setNotifyBusy(false);
+        }
+    }, [notifyBusy, notifyRequested, notifyVariantId]);
     const rxRequired = isPrescriptionRequired({
         ...ProductData,
         ...activeVariant,
@@ -526,6 +662,10 @@ const ProductDetails = (props: any) => {
         return bestDisc > 0 ? bestId : null;
     }, [variants]);
 
+    const pack = selectedVariant || activeVariant;
+    const expireLabel = formatExpireAt(
+        pack?.expire_at || pack?.expiry_date || pack?.expires_at || pack?.expiry,
+    );
     const deliveryMessage = ProductData?.delivery_expection;
 
     const fullDescription = String(
@@ -621,7 +761,7 @@ const ProductDetails = (props: any) => {
                 },
                 {
                     key: 'howToUse',
-                    label: 'How to Use',
+                    label: 'How To Use',
                     preview: ProductData?.how_to_use,
                     show: Boolean(ProductData?.how_to_use),
                 },
@@ -637,7 +777,7 @@ const ProductDetails = (props: any) => {
 
     if (loading || !ProductData || !activeVariant) {
         return (
-            <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+            <SafeAreaView style={styles.safeArea}>
                 <AppHeader
                     title="Product Details"
                     showCart
@@ -660,11 +800,9 @@ const ProductDetails = (props: any) => {
     const ctaBusy = isAdding || pendingCta != null;
     const addBusy = pendingCta === 'add' || (isAdding && pendingCta !== 'buy');
     const buyBusy = pendingCta === 'buy';
-    const footerBottomPad = Math.max(insets.bottom, 8);
-    const packLine = formatPackLine(selectedVariant);
 
     return (
-        <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        <SafeAreaView style={styles.safeArea}>
             <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
             <AppHeader
@@ -694,17 +832,13 @@ const ProductDetails = (props: any) => {
                 key={variantKey}
                 ref={scrollRef}
                 showsVerticalScrollIndicator={false}
-                contentInsetAdjustmentBehavior="never"
-                contentContainerStyle={[
-                    styles.scrollContent,
-                    { paddingBottom: 72 + footerBottomPad },
-                ]}
+                contentContainerStyle={styles.scrollContent}
             >
                 <View style={styles.galleryWrap}>
                     <Detailimages
-                        fullBleed
-                        aspectRatio={1}
+                        itemHeight={GALLERY_H}
                         DynamicResize="contain"
+                        fullBleed
                         showPreviewChip={false}
                         images={galleryImages}
                     />
@@ -720,20 +854,19 @@ const ProductDetails = (props: any) => {
                             color={isWishlisted ? '#0D614E' : '#0F172A'}
                         />
                     </TouchableOpacity>
-                    {roundDiscountPercent(selectedVariant?.discount) > 0 ? (
-                        <View style={[styles.discountOverlay, { backgroundColor: '#15803D' }]}>
+                    {roundDiscountPercent(selectedVariant?.discount) > 0 && (
+                        <View style={styles.discountOverlay} pointerEvents="none">
                             <LinearGradient
                                 colors={['#15803D', '#22C55E']}
                                 start={{ x: 0, y: 0 }}
                                 end={{ x: 1, y: 1 }}
-                                style={StyleSheet.absoluteFillObject}
-                                pointerEvents="none"
+                                style={styles.discountOverlayFill}
                             />
                             <Text style={styles.discountOverlayText}>
                                 {formatDiscountOff(selectedVariant.discount)}
                             </Text>
                         </View>
-                    ) : null}
+                    )}
                 </View>
 
                 <View style={styles.heroCard}>
@@ -766,11 +899,42 @@ const ProductDetails = (props: any) => {
 
                     <Text style={styles.productName}>{ProductData?.name}</Text>
 
-                    {!!packLine ? (
-                        <Text style={styles.packLine} numberOfLines={2}>
-                            {packLine}
+                    {!!(selectedVariant?.size || selectedVariant?.title) && (
+                        // <Text style={styles.packLine} numberOfLines={1}>
+                        //     {[selectedVariant?.title, selectedVariant?.size]
+                        //         .filter(Boolean)
+                        //         .join(' · ')}
+                        //     {" "}
+                        //     {selectedVariant?.weightage + " " + selectedVariant?.physical_state}
+                        // </Text>
+
+                        <Text style={styles.packLine} >
+                            <Text style={styles.variantName}>
+                                {[selectedVariant?.title,]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                                }
+                            </Text>
+                            {" "}
+                            <Text style={styles.variantName}>
+                                {[
+                                    [selectedVariant?.size, selectedVariant?.weightage]
+                                        .filter(Boolean)
+                                        .join(''),
+                                    selectedVariant?.physical_state?.toString()?.replace(/^./, (char: string) => char.toUpperCase()) || ''
+                                    // selectedVariant?.physical_state,
+                                ]
+                                    .filter(Boolean)
+                                    .map((item, index) => index === 0 ? `(${item})` : item)
+                                    .join(' ')}
+                            </Text>
+                            {/* <Text style={styles.variantName}>
+                                {[ selectedVariant?.size + "" + selectedVariant?.weightage, ".", selectedVariant?.physical_state]
+                                    .filter(Boolean)
+                                    .join(' ')}
+                            </Text> */}
                         </Text>
-                    ) : null}
+                    )}
 
                     {!!shortDescription && (
                         <Text style={styles.shortDescription} numberOfLines={3}>
@@ -885,26 +1049,26 @@ const ProductDetails = (props: any) => {
                                 cartQty >= maxQty ? (
                                 <Text style={styles.qtyLimitNote}>
                                     {maxQty === 1
-                                        ? 'Hurry! Only 1 item left in stock.'
-                                        : `Selling fast! Only ${maxQty} items left.`}
+                                        ? 'Only 1 item available.'
+                                        : `Only ${maxQty} items available.`}
                                 </Text>
                             ) : null}
                         </View> */}
                     </View>
 
                     {saveAmount > 0 ? (
-                        <View style={[styles.offerStrip, { backgroundColor: '#ECFDF5' }]}>
+                        <View style={styles.offerStrip}>
                             <LinearGradient
+                                pointerEvents="none"
                                 colors={['#ECFDF5', '#D1FAE5']}
                                 start={{ x: 0, y: 0 }}
                                 end={{ x: 1, y: 0 }}
-                                style={StyleSheet.absoluteFillObject}
-                                pointerEvents="none"
+                                style={styles.offerStripFill}
                             />
-                            <View style={[styles.offerIcon, { zIndex: 1 }]}>
+                            <View style={styles.offerIcon}>
                                 <TablerIcon name="bolt" size={13} color="#15803D" />
                             </View>
-                            <Text style={[styles.offerText, { zIndex: 1 }]}>
+                            <Text style={styles.offerText}>
                                 You save {formatRupee(saveAmount)} on this pack
                             </Text>
                         </View>
@@ -938,7 +1102,7 @@ const ProductDetails = (props: any) => {
                                 const selected = selectedVariant?.id === item?.id;
                                 const isBest = bestDealVariantId === item?.id;
                                 const imageUri = resolveProductImageUri(item) || coverImageUri;
-                                const weightLabel = [item?.weightage, item?.physical_state]
+                                const weightLabel = [item?.weightage, (item?.physical_state?.toString()?.replace(/^./, (char: string) => char.toUpperCase()) || '')]
                                     .filter(Boolean)
                                     .join(' ');
                                 const sizeLabel = String(item?.size || item?.title || 'Pack').trim();
@@ -956,7 +1120,7 @@ const ProductDetails = (props: any) => {
                                             <View style={styles.bestPill}>
                                                 <Text style={styles.bestPillText}>BEST</Text>
                                             </View>
-                                        ) : null} 
+                                        ) : null}
                                         {selected ? (
                                             <View style={styles.variantCheck}>
                                                 <TablerIcon name="check" size={10} color="#FFFFFF" />
@@ -984,7 +1148,7 @@ const ProductDetails = (props: any) => {
                                                     selected && styles.variantDetailsSelected,
                                                 ]}
                                             >
-                                                {sizeLabel} {weightLabel}
+                                                {sizeLabel}{weightLabel}
                                             </Text>
                                         )}
                                         <RupeeAmount
@@ -1001,53 +1165,68 @@ const ProductDetails = (props: any) => {
                     </View>
                 )}
                 <View style={styles.trustStrip}>
-                    <View style={styles.trustItem}>
+
+                    {/* <View style={styles.trustItem}>
                         <View style={[styles.trustIcon, { backgroundColor: '#E0F2FE' }]}>
                             <TablerIcon name="truck" size={15} color="#0369A1" />
                         </View>
                         <Text style={styles.trustText}>
-                            {selectedVariant?.is_free_shipping ? 'Free delivery' : 'Fast delivery'}
+                            {pack?.is_free_shipping ? 'Free delivery' : 'Fast delivery'}
                         </Text>
-                    </View>
+                    </View> */}
                     <View style={styles.trustDivider} />
+
                     <View style={styles.trustItem}>
                         <View style={[styles.trustIcon, { backgroundColor: '#FEF3C7' }]}>
                             <TablerIcon name="cash" size={15} color="#B45309" />
                         </View>
                         <Text style={styles.trustText}>
-                            {selectedVariant?.pay_on_delivery ? 'COD available' : 'Online pay'}
+                            {pack?.pay_on_delivery ? 'COD available' : 'Online pay'}
                         </Text>
                     </View>
                     <View style={styles.trustDivider} />
                     <View style={styles.trustItem}>
                         <View style={[styles.trustIcon, { backgroundColor: '#EAF8F4' }]}>
                             {
-                                selectedVariant?.is_returnable ? (
+                                pack?.is_returnable ? (
                                     <TablerIcon name="refresh" size={15} color={Colors.primaryColor} />
                                 ) : (
-                                    <TablerIcon name="circle-x" size={15} color={Colors.primaryColor} style={{ backgroundColor: '#EAF8F4' }} />
+                                    <TablerIcon name="circle-x" size={15} color={Colors.primaryColor} />
                                 )
                             }
                         </View>
                         <Text style={styles.trustText}>
-                            {selectedVariant?.returnable_days
-                                ? `${selectedVariant.returnable_days}D return`
-                                : selectedVariant?.is_returnable ? 'Easy returns' : 'Non-returnable'}
+                            {pack?.returnable_days
+                                ? `${pack.returnable_days}D return`
+                                : pack?.is_returnable ? 'Easy returns' : 'Non-returnable'}
                         </Text>
                     </View>
-                    {!!formatExpireAt((selectedVariant || activeVariant)?.expire_at) ? (
+
+                    <View style={styles.trustDivider} />
+                    {!!expireLabel ? (
                         <>
-                            <View style={styles.trustDivider} />
                             <View style={styles.trustItem}>
                                 <View style={[styles.trustIcon, { backgroundColor: '#FFF1F2' }]}>
                                     <TablerIcon name="calendar" size={15} color="#BE123C" />
                                 </View>
                                 <Text style={styles.trustText} numberOfLines={2}>
-                                    {`Expire at\n${formatExpireAt((selectedVariant || activeVariant)?.expire_at)}`}
+                                    {`Expires\n${expireLabel}`}
                                 </Text>
                             </View>
+                            <View style={styles.trustDivider} />
                         </>
                     ) : null}
+                    <View style={styles.trustDivider} />
+                    <View style={styles.trustItem}>
+                        <View style={[styles.trustIcon, { backgroundColor: '#EEF2FF' }]}>
+                            <TablerIcon name="currency-rupee" size={15} color="#3730A3" />
+                        </View>
+                        <Text style={styles.trustText} numberOfLines={2}>
+
+                            {`Price info`}
+                            {/* {`Price info\n${formatRupee(pack?.selling_price)}`} */}
+                        </Text>
+                    </View>
                 </View>
 
                 {(highlightLines.length > 0 || !!fullDescription) && (
@@ -1100,7 +1279,7 @@ const ProductDetails = (props: any) => {
                     <View style={styles.card}>
                         <View style={styles.detailsHead}>
                             <View style={{ flex: 1 }}>
-                                <Text style={styles.detailsTitle}>Product Details</Text>
+                                <Text style={styles.detailsTitle}>Product details</Text>
                                 <Text style={styles.detailsSub}>
                                     {specItems.length > 0
                                         ? `${specItems.length} specifications`
@@ -1134,51 +1313,18 @@ const ProductDetails = (props: any) => {
                                     const open = expandedDetail === link.key;
                                     const body = getDetailBody(link.key);
                                     return (
-                                        <View
-                                            key={link.key}
-                                            style={[
-                                                styles.accordionItem,
-                                                index === accordionLinks.length - 1 &&
-                                                styles.accordionItemLast,
-                                            ]}
-                                        >
-                                            <TouchableOpacity
-                                                activeOpacity={0.8}
-                                                style={styles.accordionHeader}
-                                                onPress={() =>
-                                                    setExpandedDetail(open ? null : link.key)
-                                                }
-                                            >
-                                                <View style={styles.detailIconWrap}>
-                                                    <TablerIcon
-                                                        name={DETAIL_SHEET_META[link.key].icon as any}
-                                                        size={15}
-                                                        color={Colors.primaryColor}
-                                                    />
-                                                </View>
-                                                <View style={{ flex: 1 }}>
-                                                    <Text style={styles.detailLinkTitle}>
-                                                        {link.label}
-                                                    </Text>
-                                                    {!open && !!link.preview ? (
-                                                        <Text
-                                                            style={styles.detailLinkPreview}
-                                                            numberOfLines={1}
-                                                        >
-                                                            {link.preview}
-                                                        </Text>
-                                                    ) : null}
-                                                </View>
-                                                <TablerIcon
-                                                    name={open ? 'chevron-up' : 'chevron-down'}
-                                                    size={16}
-                                                    color="#94A3B8"
-                                                />
-                                            </TouchableOpacity>
-                                            {open ? (
-                                                <Text style={styles.accordionBody}>{body}</Text>
-                                            ) : null}
-                                        </View>
+                                        <ProductDetailAccordionRow
+                                            key={`${link.key}:${String(link.preview || '')}`}
+                                            icon={DETAIL_SHEET_META[link.key].icon}
+                                            title={link.label}
+                                            preview={link.preview}
+                                            body={body}
+                                            open={open}
+                                            isLast={index === accordionLinks.length - 1}
+                                            onToggle={() =>
+                                                setExpandedDetail(open ? null : link.key)
+                                            }
+                                        />
                                     );
                                 })}
                             </View>
@@ -1193,12 +1339,10 @@ const ProductDetails = (props: any) => {
                             reviews={ReviewAll}
                             entityType="product"
                             variantId={String(varientID || '')}
-                            title="Ratings & Reviews"
+                            title="Ratings & reviews"
                         />
                     </View>
                 ) : null}
-
-                <AyurmuniCloseCard style={styles.closeCard} />
 
                 {!!discoveryProductId && (
                     <View style={styles.discoveryWrap}>
@@ -1210,12 +1354,15 @@ const ProductDetails = (props: any) => {
                     </View>
                 )}
 
+                <AyurmuniCloseCard variant="balance" style={styles.closeCard} />
+
+                <View style={{ height: 108 }} />
             </ScrollView>
 
             <View
                 style={[
                     styles.stickyBar,
-                    { paddingBottom: footerBottomPad },
+                    { paddingBottom: Math.max(insets.bottom, 8) },
                 ]}
             >
                 <View style={styles.stickyRow}>
@@ -1265,48 +1412,65 @@ const ProductDetails = (props: any) => {
                                         size={15}
                                         color={isOutOfStock ? '#94A3B8' : Colors.primaryColor}
                                     />
-                                    <Text style={styles.secondaryBtnText} numberOfLines={1}>
+                                    <Text style={styles.secondaryBtnText}>
                                         {isOutOfStock ? 'Sold out' : 'Add to cart'}
                                     </Text>
                                 </View>
                             )}
                         </TouchableOpacity>
                     )}
-                    <TouchableOpacity
-                        onPress={() => handleAddToCart(true)}
-                        activeOpacity={0.85}
-                        disabled={(!inCart && isOutOfStock) || ctaBusy}
-                        style={[
-                            styles.primaryBtnWrap,
-                            {
-                                backgroundColor:
+                    {!inCart && isOutOfStock ? (
+                        <TouchableOpacity
+                            onPress={handleNotifyMe}
+                            activeOpacity={0.85}
+                            disabled={notifyBusy}
+                            style={styles.primaryBtnWrap}
+                        >
+                            <LinearGradient
+                                colors={['#0D614E', '#14937A']}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                                style={styles.primaryBtn}
+                            >
+                                {notifyBusy ? (
+                                    <ActivityIndicator size="small" color="#FFFFFF" />
+                                ) : (
+                                    <View style={styles.ctaInner}>
+                                        <TablerIcon name="bell" size={15} color="#FFFFFF" />
+                                        <Text style={styles.primaryBtnText}>
+                                            {notifyRequested ? 'Notified' : 'Notify Me'}
+                                        </Text>
+                                    </View>
+                                )}
+                            </LinearGradient>
+                        </TouchableOpacity>
+                    ) : (
+                        <TouchableOpacity
+                            onPress={() => handleAddToCart(true)}
+                            activeOpacity={0.85}
+                            disabled={(!inCart && isOutOfStock) || ctaBusy}
+                            style={styles.primaryBtnWrap}
+                        >
+                            <LinearGradient
+                                colors={
                                     (!inCart && isOutOfStock) || ctaBusy
-                                        ? '#6c9180'
-                                        : '#0D614E',
-                            },
-                        ]}
-                    >
-                        <LinearGradient
-                            colors={
-                                (!inCart && isOutOfStock) || ctaBusy
-                                    ? ['#6c9180', '#6c9180']
-                                    : ['#0D614E', '#14937A']
-                            }
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 1 }}
-                            style={StyleSheet.absoluteFillObject}
-                            pointerEvents="none"
-                        />
-                        <View style={styles.primaryBtn}>
-                            {buyBusy ? (
-                                <ActivityIndicator size="small" color="#FFFFFF" />
-                            ) : (
-                                <Text style={styles.primaryBtnText} numberOfLines={1}>
-                                    {inCart ? 'Go to cart' : 'Buy now'}
-                                </Text>
-                            )}
-                        </View>
-                    </TouchableOpacity>
+                                        ? ['#6c9180', '#6c9180']
+                                        : ['#0D614E', '#14937A']
+                                }
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                                style={styles.primaryBtn}
+                            >
+                                {buyBusy ? (
+                                    <ActivityIndicator size="small" color="#FFFFFF" />
+                                ) : (
+                                    <Text style={styles.primaryBtnText}>
+                                        {inCart ? 'Go to cart' : 'Buy now'}
+                                    </Text>
+                                )}
+                            </LinearGradient>
+                        </TouchableOpacity>
+                    )}
                 </View>
             </View>
         </SafeAreaView>
@@ -1329,32 +1493,36 @@ const styles = StyleSheet.create({
     },
 
     galleryWrap: {
-        width: '100%',
         backgroundColor: '#FFFFFF',
         position: 'relative',
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: '#EEF2F0',
-        overflow: 'hidden',
     },
     discountOverlay: {
         position: 'absolute',
         left: 0,
         top: 15,
+        minHeight: 26,
         paddingHorizontal: 10,
-        paddingVertical: 5,
+        paddingVertical: 6,
         borderTopRightRadius: 8,
         borderBottomRightRadius: 8,
-        zIndex: 4,
         overflow: 'hidden',
+        justifyContent: 'center',
+        zIndex: 4,
+    },
+    discountOverlayFill: {
+        ...StyleSheet.absoluteFillObject,
+        borderTopRightRadius: 8,
+        borderBottomRightRadius: 8,
     },
     discountOverlayText: {
         color: '#FFFFFF',
         fontSize: 11,
-        lineHeight: 14,
+        lineHeight: 15,
         fontFamily: Fonts.PoppinsSemiBold,
         letterSpacing: 0.3,
         includeFontPadding: false,
-        zIndex: 1,
     },
     wishFab: {
         position: 'absolute',
@@ -1374,11 +1542,6 @@ const styles = StyleSheet.create({
         elevation: 4,
     },
 
-    closeCard: {
-        marginTop: 18,
-        marginBottom: 8,
-        marginHorizontal: 14,
-    },
     heroCard: {
         backgroundColor: '#FFFFFF',
         paddingHorizontal: 14,
@@ -1489,6 +1652,20 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         gap: 8,
     },
+    accordionCopy: {
+        flex: 1,
+        minWidth: 0,
+    },
+    accordionPreviewWrap: {
+        position: 'relative',
+    },
+    accordionMeasure: {
+        position: 'absolute',
+        opacity: 0,
+        left: 0,
+        right: 0,
+        zIndex: -1,
+    },
     accordionBody: {
         paddingLeft: 36,
         paddingRight: 4,
@@ -1554,15 +1731,12 @@ const styles = StyleSheet.create({
         color: '#0F172A',
         lineHeight: 22,
         marginBottom: 2,
-        includeFontPadding: false,
     },
     packLine: {
         fontSize: 12,
-        lineHeight: 16,
         fontFamily: Fonts.PoppinsMedium,
         color: '#64748B',
         marginBottom: 4,
-        includeFontPadding: false,
     },
     shortDescription: {
         fontSize: 12,
@@ -1570,7 +1744,6 @@ const styles = StyleSheet.create({
         color: '#64748B',
         lineHeight: 17,
         marginBottom: 8,
-        includeFontPadding: false,
     },
     description: {
         fontSize: 12,
@@ -1688,6 +1861,7 @@ const styles = StyleSheet.create({
     },
     offerStrip: {
         marginTop: 10,
+        minHeight: 38,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
@@ -1697,7 +1871,11 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: '#BBF7D0',
         overflow: 'hidden',
-        position: 'relative',
+        backgroundColor: '#ECFDF5',
+    },
+    offerStripFill: {
+        ...StyleSheet.absoluteFillObject,
+        borderRadius: 10,
     },
     offerIcon: {
         width: 22,
@@ -1706,11 +1884,12 @@ const styles = StyleSheet.create({
         backgroundColor: '#FFFFFF',
         alignItems: 'center',
         justifyContent: 'center',
-        flexShrink: 0,
+        zIndex: 1,
     },
     offerText: {
         flex: 1,
         minWidth: 0,
+        zIndex: 1,
         fontSize: 12,
         lineHeight: 16,
         fontFamily: Fonts.PoppinsSemiBold,
@@ -1729,12 +1908,9 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         borderWidth: 1,
         borderColor: '#FED7AA',
-        maxWidth: '100%',
     },
     hurryText: {
-        flexShrink: 1,
         fontSize: 11,
-        lineHeight: 15,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#C2410C',
         includeFontPadding: false,
@@ -1867,6 +2043,11 @@ const styles = StyleSheet.create({
         flex: 1,
     },
 
+    closeCard: {
+        marginTop: 18,
+        marginBottom: 8,
+        marginHorizontal: 14,
+    },
     trustStrip: {
         marginTop: 6,
         backgroundColor: '#FFFFFF',
@@ -2046,9 +2227,7 @@ const styles = StyleSheet.create({
     },
     stickyPriceBox: {
         minWidth: 72,
-        maxWidth: '28%',
         marginRight: 2,
-        flexShrink: 1,
     },
     stickyPrice: {
         fontSize: 16,
@@ -2070,23 +2249,18 @@ const styles = StyleSheet.create({
     },
     secondaryBtn: {
         flex: 1,
-        minWidth: 0,
-        minHeight: 46,
+        height: 46,
         borderRadius: 12,
         borderWidth: 1.4,
         borderColor: Colors.primaryColor,
         backgroundColor: '#FFFFFF',
         justifyContent: 'center',
         alignItems: 'center',
-        paddingHorizontal: 8,
     },
     secondaryBtnText: {
         fontSize: 13,
-        lineHeight: 17,
         fontFamily: Fonts.PoppinsSemiBold,
         color: Colors.primaryColor,
-        includeFontPadding: false,
-        flexShrink: 1,
     },
     ctaInner: {
         flexDirection: 'row',
@@ -2095,26 +2269,20 @@ const styles = StyleSheet.create({
     },
     primaryBtnWrap: {
         flex: 1.15,
-        minWidth: 0,
         borderRadius: 12,
         overflow: 'hidden',
-        position: 'relative',
     },
     primaryBtn: {
-        minHeight: 46,
+        height: 46,
         borderRadius: 12,
         justifyContent: 'center',
         alignItems: 'center',
-        paddingHorizontal: 10,
-        zIndex: 1,
     },
     primaryBtnDisabled: { backgroundColor: '#6c9180' },
     primaryBtnText: {
         fontSize: 14,
-        lineHeight: 18,
         fontFamily: Fonts.PoppinsSemiBold,
         color: '#FFFFFF',
-        includeFontPadding: false,
     },
     btnDisabled: { opacity: 0.55 },
 });

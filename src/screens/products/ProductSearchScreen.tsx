@@ -41,7 +41,6 @@ import {
   getAddQtyBlockMessage,
 } from '../../utils/productStockUtils';
 import { canAddProductWithoutPrescription } from '../../utils/prescriptionUtils';
-import AyurmuniCloseCard from '../../components/AyurmuniCloseCard';
 import {
   useGlobalSearch,
   useRecentSearches,
@@ -709,7 +708,6 @@ const ProductSearchScreen = (props: any) => {
                   style={styles.footerLoader}
                 />
               ) : null}
-              {listData.length > 0 ? <AyurmuniCloseCard /> : null}
             </View>
           }
           ListEmptyComponent={

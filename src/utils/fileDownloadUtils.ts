@@ -4,6 +4,7 @@ import {
   NativeModules,
   Alert,
 } from 'react-native';
+import Share from 'react-native-share';
 import RNFS from 'react-native-fs';
 import { Buffer } from 'buffer';
 import {
@@ -223,7 +224,7 @@ export async function downloadPdfToDevice(
       savedLabel: Platform.OS === 'android' ? 'Downloads' : 'Files',
       alreadyExisted: true,
     } as SavedFileResult;
-    acknowledgeDownload(safeName, result.savedLabel, true);
+    acknowledgeDownload(safeName, result.savedLabel, true, existing);
     return result;
   }
 
@@ -245,15 +246,66 @@ export async function downloadPdfToDevice(
   }
 
   const result = await persistPdfBytes(safeName, pdfBytes);
-  acknowledgeDownload(safeName, result.savedLabel, result.alreadyExisted);
+  acknowledgeDownload(
+    safeName,
+    result.savedLabel,
+    result.alreadyExisted,
+    result.filePath,
+  );
   return result;
+}
+
+async function openDownloadedPdf(filePath: string, fileName: string) {
+  const url = filePath.startsWith('file://') ? filePath : `file://${filePath}`;
+  try {
+    if (DeviceDownload?.openLocalPdf) {
+      const opened = await DeviceDownload.openLocalPdf(filePath);
+      if (opened) return;
+    }
+  } catch {
+    // Fall through to the share sheet so the user can still open the PDF.
+  }
+
+  try {
+    await Share.open({
+      url,
+      type: 'application/pdf',
+      filename: fileName,
+      failOnCancel: false,
+    });
+  } catch {
+    Alert.alert(
+      'Could not open file',
+      'The prescription was saved. Open it from the Files app.',
+    );
+  }
 }
 
 function acknowledgeDownload(
   fileName: string,
   savedLabel: string,
   alreadyExisted: boolean,
+  filePath: string,
 ) {
+  if (Platform.OS === 'ios') {
+    Alert.alert(
+      alreadyExisted ? 'Already downloaded' : 'File downloaded',
+      alreadyExisted
+        ? `"${fileName}" is already saved. Tap Open to view it.`
+        : `"${fileName}" has been downloaded. Tap Open to view the prescription.`,
+      [
+        { text: 'Close', style: 'cancel' },
+        {
+          text: 'Open',
+          onPress: () => {
+            void openDownloadedPdf(filePath, fileName);
+          },
+        },
+      ],
+    );
+    return;
+  }
+
   Alert.alert(
     alreadyExisted ? 'Already downloaded' : 'Download complete',
     alreadyExisted

@@ -36,7 +36,28 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>7</string>
+	<string>5</string>
+	<key>FacebookAppID</key>
+	<string>000000000000000</string>
+	<key>FacebookClientToken</key>
+	<string>PLACEHOLDER_META_CLIENT_TOKEN</string>
+	<key>FacebookDisplayName</key>
+	<string>Ayurmuni</string>
+	<key>FacebookAutoLogAppEventsEnabled</key>
+	<true/>
+	<key>FacebookAdvertiserIDCollectionEnabled</key>
+	<true/>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>v9wttpbfk9.skadnetwork</string>
+		</dict>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>n38lu8286q.skadnetwork</string>
+		</dict>
+	</array>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
 	<key>LSApplicationQueriesSchemes</key>
@@ -62,6 +83,7 @@
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
 		<false/>
+		<!-- Wi‑Fi / cellular / LAN (localhost & private IPs) can reach HTTPS and local APIs -->
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
@@ -111,6 +133,8 @@
 	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
+		<!-- Keeps Agora mic/speaker alive when app is backgrounded during a call -->
+		<string>audio</string>
 		<string>remote-notification</string>
 	</array>
 	<key>UIFileSharingEnabled</key>

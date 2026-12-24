@@ -13,6 +13,11 @@ export type PdfFont = {
   widthOfTextAtSize: (text: string, size: number) => number;
 };
 
+export type PdfImage = {
+  width: number;
+  height: number;
+};
+
 export type PdfPage = {
   drawText: (
     text: string,
@@ -25,4 +30,13 @@ export type PdfPage = {
   ) => void;
   drawRectangle: (options: Record<string, unknown>) => void;
   drawLine: (options: Record<string, unknown>) => void;
+  drawImage: (
+    image: PdfImage,
+    options: {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    },
+  ) => void;
 };

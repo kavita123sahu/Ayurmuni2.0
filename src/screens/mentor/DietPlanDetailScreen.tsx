@@ -371,7 +371,12 @@ const DietPlanDetailScreen = (props: any) => {
     hasMore,
     loadMore,
     resolveActiveAssignment,
-  } = useDietPlans({ initialPlanId, listType, listFilters });
+  } = useDietPlans({
+    initialPlanId,
+    listType,
+    listFilters,
+    fallbackPlan: routeItem,
+  });
 
   const [switchModalVisible, setSwitchModalVisible] = useState(false);
   const [congratsVisible, setCongratsVisible] = useState(false);
@@ -1133,12 +1138,14 @@ const DietPlanDetailScreen = (props: any) => {
   const onConfirmDietAction = useCallback(async () => {
     if (!confirmModal || updatingStatus) return;
     const action = confirmModal.action;
-    setConfirmModal(null);
 
     if (action === 'pause') {
-      await pausePlan();
+      const ok = await pausePlan();
+      if (ok) setConfirmModal(null);
       return;
     }
+
+    setConfirmModal(null);
     if (action === 'stop') {
       await stopPlan('Stopped by user');
       return;

@@ -56,6 +56,38 @@ describe('product invoice', () => {
     expect(html).not.toContain('IGST (INR)');
   });
 
+  it('prints the checkout delivery address in Ship To', () => {
+    const doc = buildOrderInvoiceDocument({
+      order_code: 'ORD-1',
+      created_at: '2026-11-12',
+      total_amount: 100,
+      payment_status: 'paid',
+      customer_name: 'Occous',
+      billing_address: {
+        address_line_1: 'Old billing street',
+        city: 'Gurugram',
+        state: 'Haryana',
+        zipcode: '122001',
+      },
+      delivery_address: {
+        name: 'Kavita',
+        address_line_1: 'House 12',
+        address_line_2: 'Sector 45',
+        city: 'Gurugram',
+        state: 'Haryana',
+        zipcode: '122003',
+        phone_number: '9999999999',
+      },
+      items: [{ product_name: 'Triphala', quantity: 1, selling_price: 100 }],
+    });
+    const ship = (doc.shipTo?.lines || []).join(' ');
+    expect(ship).toContain('Kavita');
+    expect(ship).toContain('House 12');
+    expect(ship).toContain('Sector 45');
+    expect(ship).toContain('122003');
+    expect(ship).not.toContain('Old billing street');
+  });
+
   it('omits Invoice Code when API did not send one', () => {
     const doc = buildOrderInvoiceDocument({
       order_code: 'ORD-1',

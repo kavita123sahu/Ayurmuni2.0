@@ -28,17 +28,28 @@ import { formatDiscountOff, RupeeAmount, roundDiscountPercent } from '../utils/c
 import { isItemWishlisted } from '../hooks/useWishlistSync';
 
 const GRID_GAP = 10;
-const IMAGE_HEIGHT_GRID = 136;
-const IMAGE_HEIGHT_HORIZONTAL = 124;
+const IMAGE_HEIGHT_GRID = 143;
+const IMAGE_HEIGHT_HORIZONTAL = 143;
 const TITLE_H = 18;
+const TITLE_LINES = 2;
+const TITLE_BLOCK_H = TITLE_H * TITLE_LINES;
 const SUBTITLE_H = 14;
+const SUBTITLE_STACK_H = SUBTITLE_H * 2 + 2;
 const PRICE_H = 20;
 const MRP_H = 14;
 const INFO_PAD_TOP = 8;
 const INFO_PAD_BOTTOM = 9;
 /** Every line has its own fixed slot, so long prices / MRP never wrap out of the card. */
 const INFO_HEIGHT =
-  INFO_PAD_TOP + TITLE_H + 4 + SUBTITLE_H + 4 + PRICE_H + 2 + MRP_H + INFO_PAD_BOTTOM;
+  INFO_PAD_TOP +
+  TITLE_BLOCK_H +
+  4 +
+  SUBTITLE_STACK_H +
+  4 +
+  PRICE_H +
+  2 +
+  MRP_H +
+  INFO_PAD_BOTTOM;
 export const GRID_CARD_HEIGHT = IMAGE_HEIGHT_GRID + INFO_HEIGHT;
 export const HORIZONTAL_CARD_HEIGHT = IMAGE_HEIGHT_HORIZONTAL + INFO_HEIGHT;
 /** Rail card width scales with the screen (≈2.3 cards visible), clamped for tiny / tablet screens. */
@@ -66,6 +77,8 @@ type Props = {
   actionsLocked?: boolean;
   /** Required for proper grid fit — parent should pass measured column width */
   gridWidth?: number;
+  /** Kept so existing callers stay valid. Titles always use up to 2 lines. */
+  wrapTitle?: boolean;
   onPress: () => void;
   onAdd: () => void;
   onIncrement: () => void;
@@ -92,7 +105,6 @@ const ProductCard: React.FC<Props> = ({
   const cardWidth = isGrid
     ? gridWidth ?? getGridCardWidth(screenW)
     : HORIZONTAL_CARD_WIDTH;
-  const cardHeight = isGrid ? GRID_CARD_HEIGHT : HORIZONTAL_CARD_HEIGHT;
   const imageHeight = isGrid ? IMAGE_HEIGHT_GRID : IMAGE_HEIGHT_HORIZONTAL;
 
   const discountFromPrice =
@@ -113,18 +125,25 @@ const ProductCard: React.FC<Props> = ({
 
   useEffect(() => {
     if (!productImageUri) return;
-    Image.prefetch(productImageUri).catch(() => {});
+    Image.prefetch(productImageUri).catch(() => { });
   }, [productImageUri]);
+
+  const ratingValue = Number(item?.avg_rating);
+  const ratingLabel = Number.isFinite(ratingValue) ? ratingValue.toFixed(1) : '0.0';
 
   const lowStockNote =
     !isOutOfStock &&
-    maxQuantity != null &&
-    maxQuantity > 0 &&
-    maxQuantity <= LOW_STOCK_THRESHOLD
+      maxQuantity != null &&
+      maxQuantity > 0 &&
+      maxQuantity <= LOW_STOCK_THRESHOLD
       ? maxQuantity === 1
         ? 'Hurry! Only 1 item left in stock.'
-        : `Selling fast! Only ${maxQuantity} items left.`
+        : `Selling fast!Only ${maxQuantity} items left.`
       : '';
+  // Card height stays fixed. Short titles and missing stock notes only pull the lines below upward.
+  const infoHeight = INFO_HEIGHT;
+  const cardHeight =
+    (isGrid ? IMAGE_HEIGHT_GRID : IMAGE_HEIGHT_HORIZONTAL) + infoHeight;
 
   const handleAdd = () => {
     if (actionsLocked) return;
@@ -189,19 +208,20 @@ const ProductCard: React.FC<Props> = ({
           </View>
         )}
 
-        {isOutOfStock ? (
+        {isOutOfStock && (
           <View style={styles.outOfStockBadge}>
             <Text style={styles.outOfStockText} allowFontScaling={false}>
               Out of Stock
             </Text>
           </View>
-        ) : discount > 0 ? (
-          <View style={styles.discountBadge}>
-            <Text style={styles.discountText} allowFontScaling={false}>
-              {formatDiscountOff(discount)}
-            </Text>
-          </View>
-        ) : null}
+        )}
+        {/* // : discount > 0 ? (
+        //   <View style={styles.discountBadge}>
+        //     <Text style={styles.discountText} allowFontScaling={false}>
+        //       {formatDiscountOff(discount)}
+        //     </Text>
+        //   </View>
+        // ) : null} */}
 
         {showWishlist && onWishlist && !actionsLocked && (
           <WishlistButton
@@ -225,19 +245,46 @@ const ProductCard: React.FC<Props> = ({
         </View>
       </View>
 
-      <View style={styles.infoZone}>
-        <Text numberOfLines={1} style={styles.title} allowFontScaling={false}>
+      <View
+        style={[styles.infoZone, { height: infoHeight }]}
+      >
+        <Text
+          numberOfLines={TITLE_LINES}
+          ellipsizeMode="clip"
+          style={styles.title}
+          allowFontScaling={false}
+        >
           {item.product_name || item.name || 'Product'}
         </Text>
-        <View style={styles.subtitleRow}>
+        <View
+          style={[
+            styles.subtitleCol,
+            { height: lowStockNote ? SUBTITLE_STACK_H : SUBTITLE_H },
+          ]}
+        >
           <Text
             numberOfLines={1}
-            style={[styles.subtitle, lowStockNote ? styles.stockNote : null]}
+            style={styles.subtitle}
             allowFontScaling={false}
           >
-            {lowStockNote || item.brand_name || item.variant_title || ' '}
+            {item.brand_name || ' '}
           </Text>
+          {!!lowStockNote && (
+            <Text
+              numberOfLines={1}
+              style={[styles.subtitle, styles.stockNote]}
+              allowFontScaling={false}
+            >
+              {lowStockNote}
+            </Text>
+          )}
+        </View>
 
+        <View style={styles.priceRow}>
+          <RupeeAmount
+            value={item?.selling_price || item?.price || 0}
+            style={styles.price}
+          />
           <View style={styles.ratingRow}>
             <View style={styles.ratingIconWrap}>
               <TablerIcon
@@ -251,16 +298,9 @@ const ProductCard: React.FC<Props> = ({
               numberOfLines={1}
               allowFontScaling={false}
             >
-              {item?.avg_rating || '0'}
+              {ratingLabel}
             </Text>
           </View>
-        </View>
-
-        <View style={styles.priceRow}>
-          <RupeeAmount
-            value={item?.selling_price || item?.price || 0}
-            style={styles.price}
-          />
         </View>
 
         <View style={styles.mrpRow}>
@@ -270,6 +310,25 @@ const ProductCard: React.FC<Props> = ({
                 MRP
               </Text>
               <RupeeAmount value={item.mrp} style={styles.oldPrice} />
+              {discount > 0 ? (
+                <View
+                  style={[
+                    styles.discountBadge,
+                    screenW < 360 && styles.discountBadgeCompact,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.discountText,
+                      screenW < 360 && styles.discountTextCompact,
+                    ]}
+                    allowFontScaling={false}
+                    numberOfLines={1}
+                  >
+                    {formatDiscountOff(discount)}
+                  </Text>
+                </View>
+              ) : null}
             </>
           ) : null}
         </View>
@@ -321,19 +380,28 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
   },
   discountBadge: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
     backgroundColor: '#2563EB',
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderBottomRightRadius: 10,
-    zIndex: 5,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 4,
+    flexShrink: 0,
+    marginLeft: 2,
+    maxWidth: '46%',
+  },
+  discountBadgeCompact: {
+    paddingHorizontal: 4,
+    maxWidth: '42%',
   },
   discountText: {
     color: '#FFF',
-    fontSize: TYPO.xs,
+    fontSize: 9,
+    lineHeight: 12,
     fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
+  },
+  discountTextCompact: {
+    fontSize: 8,
+    lineHeight: 11,
   },
   outOfStockBadge: {
     position: 'absolute',
@@ -367,23 +435,29 @@ const styles = StyleSheet.create({
     paddingBottom: INFO_PAD_BOTTOM,
     justifyContent: 'flex-start',
   },
+  infoZoneWrap: {
+    minHeight: INFO_HEIGHT,
+    paddingHorizontal: 10,
+    paddingTop: INFO_PAD_TOP,
+    paddingBottom: INFO_PAD_BOTTOM,
+    justifyContent: 'flex-start',
+  },
   title: {
-    height: TITLE_H,
+    maxHeight: TITLE_BLOCK_H,
     fontSize: TYPO.sm,
     lineHeight: TITLE_H,
     color: '#1E293B',
     fontFamily: Fonts.PoppinsSemiBold,
     includeFontPadding: false,
   },
-  subtitleRow: {
-    height: SUBTITLE_H,
+  subtitleCol: {
+    height: SUBTITLE_STACK_H,
     marginTop: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    justifyContent: 'flex-start',
+    gap: 2,
   },
   subtitle: {
-    flex: 1,
+    width: '100%',
     minWidth: 0,
     fontSize: TYPO.xs,
     lineHeight: SUBTITLE_H,
@@ -396,6 +470,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
     overflow: 'hidden',
   },
   mrpRow: {
@@ -416,35 +492,43 @@ const styles = StyleSheet.create({
   price: {
     fontSize: TYPO.md,
     lineHeight: PRICE_H,
+    height: PRICE_H,
     color: '#111827',
     fontFamily: Fonts.PoppinsSemiBold,
     includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   oldPrice: {
+    flexShrink: 1,
+    minWidth: 0,
     fontSize: TYPO.xs,
     lineHeight: MRP_H,
+    height: MRP_H,
     color: '#94A3B8',
     textDecorationLine: 'line-through',
     fontFamily: Fonts.PoppinsRegular,
     includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   ratingRow: {
     flexShrink: 0,
+    height: PRICE_H,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-    minHeight: 14,
+    justifyContent: 'flex-end',
+    gap: 2,
   },
   ratingIconWrap: {
     width: 12,
-    height: 12,
+    height: PRICE_H,
     alignItems: 'center',
     justifyContent: 'center',
   },
   ratingText: {
+    minWidth: 22,
+    height: PRICE_H,
     fontSize: TYPO.xs,
-    lineHeight: 14,
+    lineHeight: PRICE_H,
     color: '#64748B',
     fontFamily: Fonts.PoppinsMedium,
     includeFontPadding: false,

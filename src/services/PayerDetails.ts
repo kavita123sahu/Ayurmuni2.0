@@ -46,24 +46,62 @@ export const toRazorpayContact = (phone: string) => {
 export const getCustomerDetails = async (): Promise<CustomerDetails> => {
   const user: any = (await Utils.getData('_USER_INFO')) || {};
   return {
-    id: user?.id ? String(user.id) : null,
+    id: user?.customer_id
+      ? String(user.customer_id)
+      : user?.id
+        ? String(user.id)
+        : null,
     name: fullName(user?.first_name, user?.last_name, user?.full_name),
     email: String(user?.email ?? '').trim(),
     phone: digitsOnly(user?.phone_number ?? user?.mobile),
   };
 };
 
-/** Active patient profile (`is_active_profile`) from `patients/`, or null. */
+/** Patient row that belongs to this customer. Do not use is_active_profile / is_selected. */
+export const findPatientForCustomer = (list: any[], customerId: string) => {
+  const id = String(customerId || '').trim();
+  if (!id || !Array.isArray(list)) return null;
+  const sameId = (item: any) =>
+    [item?.id, item?.patient_id, item?.customer_id, item?.user_id].some(
+      value => String(value ?? '').trim() === id,
+    );
+  return (
+    list.find(sameId) ||
+    list.find(item => String(item?.relation || '').trim().toLowerCase() === 'self') ||
+    null
+  );
+};
+
+/**
+ * Id sent on purchase is the customer id.
+ * GET /patients/ is only used to read that customer's name.
+ */
 export const getActivePatientDetails = async (): Promise<PatientDetails | null> => {
   try {
-    const res: any = await getPatientList();
-    const list: any[] = res?.data?.results ?? [];
-    const active = list.find(item => item?.is_active_profile);
-    if (!active?.id) return null;
+    const customer = await getCustomerDetails();
+    const customerId = String(customer.id || '').trim();
+    if (!customerId) return null;
+
+    let matched: any = null;
+    try {
+      const res: any = await getPatientList();
+      const list: any[] = res?.data?.results ?? res?.data ?? [];
+      matched = findPatientForCustomer(Array.isArray(list) ? list : [], customerId);
+    } catch {
+      matched = null;
+    }
+
     return {
-      id: String(active.id),
-      name: fullName(active?.first_name, active?.last_name, active?.full_name ?? active?.name),
-      phone: digitsOnly(active?.phone_number ?? active?.phone),
+      id: customerId,
+      name:
+        fullName(
+          matched?.first_name,
+          matched?.last_name,
+          matched?.full_name ?? matched?.name ?? matched?.patient_name,
+        ) || customer.name,
+      phone: digitsOnly(
+        matched?.phone_number ?? matched?.phone ?? customer.phone,
+      ),
     };
   } catch {
     return null;

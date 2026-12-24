@@ -62,6 +62,7 @@ const CommonModal = ({
       visible={visible}
       animationType="fade"
       statusBarTranslucent
+      onRequestClose={loading ? undefined : onClose}
     >
       <View style={styles.overlay}>
         <TouchableOpacity
@@ -140,36 +141,28 @@ const CommonModal = ({
                 useStack ? styles.btnFull : styles.btnHalfRight,
               ]}
             >
-              <LinearGradient
-                pointerEvents="none"
-                colors={['#0D614E', '#159B7E']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.confirmBtn}
-              >
+              <View style={styles.confirmBtn}>
+                <LinearGradient
+                  pointerEvents="none"
+                  colors={['#0D614E', '#159B7E']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.confirmFill}
+                />
                 {loading ? (
                   <ActivityIndicator color="#fff" />
-                ) : Platform.OS === 'ios' ? (
-                  <View style={styles.confirmLabelIOS}>
-                    <Text
-                      style={[
-                        styles.confirmText,
-                        { fontSize: btnFont, lineHeight: btnFont + 8 },
-                      ]}
-                      numberOfLines={2}
-                    >
-                      {confirmText}
-                    </Text>
-                  </View>
                 ) : (
                   <Text
-                    style={[styles.confirmText, { fontSize: btnFont }]}
+                    style={[
+                      styles.confirmText,
+                      { fontSize: btnFont, lineHeight: btnFont + 6 },
+                    ]}
                     numberOfLines={2}
                   >
                     {confirmText}
                   </Text>
                 )}
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
           </View>
         </View>
@@ -265,20 +258,18 @@ const styles = StyleSheet.create({
   },
 
   cancelBtn: {
-    minHeight: 48,
+    height: 48,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: '#E5E7EB',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 10,
-    paddingVertical: 10,
     backgroundColor: '#FFFFFF',
   },
 
   cancelBtnIOS: {
-    minHeight: 52,
-    paddingVertical: 12,
+    height: 52,
   },
 
   cancelText: {
@@ -289,31 +280,21 @@ const styles = StyleSheet.create({
   },
 
   confirmBtnWrapper: {
-    minHeight: 48,
+    height: Platform.OS === 'ios' ? 52 : 48,
   },
 
   confirmBtn: {
-    minHeight: 48,
+    height: Platform.OS === 'ios' ? 52 : 48,
     borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 10,
-    paddingVertical: 10,
-    ...(Platform.OS === 'ios'
-      ? { minHeight: 52, paddingHorizontal: 0, paddingVertical: 0 }
-      : null),
+    overflow: 'hidden',
+    backgroundColor: '#0D614E',
   },
 
-  // Poppins draws below its layout box on iOS, and the gradient clips to
-  // its rounded corners. Keep the label in an inner view so the letters
-  // stay inside the clip.
-  confirmLabelIOS: {
-    width: '100%',
-    minHeight: 52,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+  confirmFill: {
+    ...StyleSheet.absoluteFillObject,
   },
 
   confirmText: {

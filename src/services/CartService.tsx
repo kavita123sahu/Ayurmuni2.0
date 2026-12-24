@@ -34,7 +34,6 @@ export const AddupdateCart = async ({
             query.set('cart_item_id', safeCartItemId);
         }
 
-        console.log('AddupdateCart =>', query.toString());
         const response = await apiClient(
             `cart/?${query.toString()}`,
             {

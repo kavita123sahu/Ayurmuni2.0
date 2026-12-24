@@ -72,6 +72,7 @@ const BasicInfoSection = ({
   questions,
   selectedAnswers,
   onChange,
+  showErrors = false,
 }: any) => {
   const [bmiReady, setBmiReady] = useState(false);
   const [touched, setTouched] = useState({ height: false, weight: false });
@@ -108,12 +109,12 @@ const BasicInfoSection = ({
       : '') ||
     '';
 
-  const heightError = touched.height
+  const heightError = touched.height || showErrors
     ? heightValidationMessage(heightValue)
     : heightValue
       ? heightValidationMessage(heightValue)
       : '';
-  const weightError = touched.weight
+  const weightError = touched.weight || showErrors
     ? weightValidationMessage(weightValue)
     : weightValue
       ? weightValidationMessage(weightValue)
@@ -141,6 +142,9 @@ const BasicInfoSection = ({
 
   return (
     <View style={styles.basicInfoWrapper}>
+      <Text style={fieldStyles.requiredHint}>
+        Height and weight are required.
+      </Text>
       {heightId ? (
         <>
           <InputCard
@@ -192,5 +196,11 @@ const fieldStyles = StyleSheet.create({
   requiredMark: {
     color: '#EF4444',
     fontFamily: Fonts.PoppinsSemiBold,
+  },
+  requiredHint: {
+    marginBottom: 10,
+    fontSize: 12,
+    color: '#B45309',
+    fontFamily: Fonts.PoppinsMedium,
   },
 });

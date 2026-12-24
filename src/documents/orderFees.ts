@@ -95,19 +95,109 @@ const feeOrZero = (order: any, keys: string[]) => {
   return value != null && value !== 0 ? value : 0;
 };
 
+const addressField = (value: any) => {
+  const text = String(value ?? '').trim();
+  if (!text || /^(-|—|n\/a|na|null|undefined)$/i.test(text)) return '';
+  return text;
+};
+
+const unwrapAddress = (value: any) => {
+  if (!value) return null;
+  if (typeof value === 'string') {
+    const text = value.trim();
+    if (!text || /^\d+$/.test(text)) return null;
+    return { full_address: text };
+  }
+  if (typeof value !== 'object') return null;
+  const nested =
+    value.address && typeof value.address === 'object'
+      ? value.address
+      : value.delivery_address && typeof value.delivery_address === 'object'
+        ? value.delivery_address
+        : value.shipping_address && typeof value.shipping_address === 'object'
+          ? value.shipping_address
+          : null;
+  return nested ? { ...value, ...nested } : value;
+};
+
+const looksLikeAddress = (value: any) => {
+  const address = unwrapAddress(value);
+  if (!address) return false;
+  return Boolean(
+    addressField(address.full_address) ||
+      addressField(address.formatted_address) ||
+      addressField(address.address_line_1) ||
+      addressField(address.address_line1) ||
+      addressField(address.line1) ||
+      addressField(address.street) ||
+      addressField(address.landmark) ||
+      addressField(address.city) ||
+      addressField(address.zipcode) ||
+      addressField(address.pincode),
+  );
+};
+
+export const orderDeliveryAddressId = (order: any) => {
+  const candidates = [
+    order?.delivery_address_id,
+    order?.shipping_address_id,
+    order?.address_id,
+    typeof order?.delivery_address === 'number' ||
+    (typeof order?.delivery_address === 'string' &&
+      /^\d+$/.test(order.delivery_address.trim()))
+      ? order.delivery_address
+      : null,
+    order?.delivery_address?.id,
+    order?.shipping_address?.id,
+  ];
+  for (const candidate of candidates) {
+    const id = String(candidate ?? '').trim();
+    if (id) return id;
+  }
+  return '';
+};
+
+/** Checkout delivery address saved on the order, including nested API shapes. */
+export const resolveOrderDeliveryAddress = (order: any) => {
+  const candidates = [
+    order?.delivery_address,
+    order?.shipping_address,
+    order?.ship_to,
+    order?.delivery,
+    order?.customer_address,
+    order?.selected_address,
+    order?.delivery_address_details,
+  ];
+  for (const candidate of candidates) {
+    if (looksLikeAddress(candidate)) return unwrapAddress(candidate);
+  }
+  if (
+    looksLikeAddress(order?.address) &&
+    !order?.address?.gstin &&
+    !order?.address?.wellness_name
+  ) {
+    return unwrapAddress(order.address);
+  }
+  return null;
+};
+
 export const formatInvoiceDeliveryAddress = (address?: any) => {
-  if (!address) return '';
-  if (typeof address === 'string') return address.trim();
+  const source = unwrapAddress(address);
+  if (!source) return '';
+  const full = addressField(source.full_address) || addressField(source.formatted_address);
   const parts = [
-    address.address_line_1,
-    address.address_line_2,
-    address.city,
-    address.state,
-    address.zipcode,
-    address.pincode,
-    address.country,
-  ].filter(Boolean);
-  return parts.join(', ');
+    source.address_line_1 || source.address_line1 || source.line1 || source.street,
+    source.address_line_2 || source.address_line2 || source.line2,
+    source.landmark,
+    source.city,
+    source.state,
+    source.zipcode || source.pincode || source.postal_code,
+    source.country,
+  ]
+    .map(addressField)
+    .filter(Boolean);
+  if (parts.length) return parts.join(', ');
+  return full;
 };
 
 /** Fee rows used by product-order invoices. */
