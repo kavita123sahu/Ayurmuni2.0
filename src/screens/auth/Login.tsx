@@ -29,6 +29,7 @@ import { Utils } from '../../common/Utils';
 import { Colors } from '../../common/Colors';
 import { AuthTheme as C } from '../../common/AuthTheme';
 import { parseDeletedAccountInfo } from '../../services/ProfileServices';
+import { startOtpSmsConsent } from '../../utils/otpAutofill';
 import TablerIcon, { TablerIconName } from '../../components/TablerIcon';
 import InfiniteMarquee from '../../components/InfiniteMarquee';
 import PolicyContentRenderer from '../../components/PolicyContentRenderer';
@@ -274,6 +275,9 @@ const PhoneAuthScreen = (props: any) => {
       const send_data = {
         phone_number: fullPhone,
       };
+
+      // Open the SMS consent window before the OTP message can arrive.
+      void startOtpSmsConsent();
 
       const response: any = await _AUTH_SERVICE.send_otp(send_data);
 

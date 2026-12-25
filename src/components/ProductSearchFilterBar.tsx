@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -74,6 +74,7 @@ const ProductSearchFilterBar: React.FC<Props> = ({
   onDoshaChange,
 }) => {
   const [sheet, setSheet] = useState<SheetKey | null>(null);
+  const filterScrollRef = useRef<ScrollView>(null);
   const showRating = rating !== undefined && !!onRatingChange;
   const showDosha = dosha !== undefined && !!onDoshaChange;
   const ratingActive = showRating && rating !== 'all';
@@ -115,6 +116,17 @@ const ProductSearchFilterBar: React.FC<Props> = ({
   const priceActive = priceRange !== 'all';
   const filtersActive = activeFilterCount > 0;
 
+  const resetFilterScroll = () => {
+    filterScrollRef.current?.scrollTo({ x: 0, y: 0, animated: false });
+  };
+
+  useEffect(() => {
+    if (filtersActive) return;
+    resetFilterScroll();
+    const timer = setTimeout(resetFilterScroll, 50);
+    return () => clearTimeout(timer);
+  }, [filtersActive]);
+
   const toggleDraftBrand = (id: string) => {
     setDraftBrandIds(prev =>
       prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id],
@@ -137,6 +149,7 @@ const ProductSearchFilterBar: React.FC<Props> = ({
     <>
       <View style={styles.bar}>
         <ScrollView
+          ref={filterScrollRef}
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.row}
@@ -189,7 +202,10 @@ const ProductSearchFilterBar: React.FC<Props> = ({
           {filtersActive ? (
             <TouchableOpacity
               style={[styles.chip, styles.clearChip]}
-              onPress={onClearFilters}
+              onPress={() => {
+                onClearFilters();
+                resetFilterScroll();
+              }}
               activeOpacity={0.85}
             >
               <TablerIcon name="x" size={13} color="#B45309" />

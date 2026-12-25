@@ -15,8 +15,10 @@ import { notificationMatchesType } from '../../src/utils/notificationFilters';
 import { isWithinConsultPeriod } from '../../src/utils/consultPeriod';
 import { yogaCardSubtitle } from '../../src/utils/yogaUtils';
 import { itemMatchesHealthConcern } from '../../src/utils/healthConcernMatch';
-import { resolveFollowupRemaining, sortDoctorsByAvailability } from '../../src/utils/doctorUtils';
+import { isDoctorVerified, resolveFollowupRemaining, sortDoctorsByAvailability } from '../../src/utils/doctorUtils';
 import { buildIosFcmDeviceBody } from '../../src/utils/applePushPayload';
+import { isProductInfoStickyVisible } from '../../src/utils/productStickyBar';
+import { extractOtpDigits } from '../../src/utils/otpAutofill';
 import { formatWallClock } from '../../src/utils/clockTime';
 import { getYogaSessionBreakdown } from '../../src/utils/yogaUtils';
 import { prakritiQuestProgress } from '../../src/components/Questionnaire/questProgress';
@@ -253,11 +255,53 @@ describe('12-hour clock labels', () => {
   });
 });
 
+describe('doctor verified flag', () => {
+  it('reads is_verified from list and nested doctor payloads', () => {
+    expect(isDoctorVerified({ is_verified: true })).toBe(true);
+    expect(isDoctorVerified({ doctor: { is_verified: true } })).toBe(true);
+    expect(isDoctorVerified({ is_verified: false })).toBe(false);
+    expect(isDoctorVerified({})).toBe(false);
+  });
+});
+
 describe('home prakriti prompt timing', () => {
   it('waits until the medicine section enters the list', () => {
     expect(hasReachedHomeSection(0, 700, 900)).toBe(false);
     expect(hasReachedHomeSection(220, 700, 900)).toBe(true);
     expect(hasReachedHomeSection(0, 0, 100)).toBe(false);
+  });
+});
+
+describe('product details sticky purchase bar', () => {
+  it('stays pinned while product information is still on screen', () => {
+    expect(
+      isProductInfoStickyVisible({
+        scrollY: 0,
+        viewportHeight: 800,
+        productInfoEndY: 1600,
+        stickyBarHeight: 80,
+      }),
+    ).toBe(true);
+  });
+
+  it('hides when the product information section ends', () => {
+    expect(
+      isProductInfoStickyVisible({
+        scrollY: 900,
+        viewportHeight: 800,
+        productInfoEndY: 1600,
+        stickyBarHeight: 80,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('OTP autofill digits', () => {
+  it('reads a 4-digit code from a full SMS body', () => {
+    expect(extractOtpDigits('Your Ayurmuni OTP is 4821. Do not share it.')).toBe(
+      '4821',
+    );
+    expect(extractOtpDigits('4821')).toBe('4821');
   });
 });
 

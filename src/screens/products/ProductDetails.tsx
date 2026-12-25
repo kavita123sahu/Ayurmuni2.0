@@ -10,6 +10,9 @@ import {
     ActivityIndicator,
     Modal,
     Pressable,
+    type LayoutChangeEvent,
+    type NativeScrollEvent,
+    type NativeSyntheticEvent,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppHeader from '../../components/AppHeader';
@@ -65,6 +68,7 @@ import {
     LOW_STOCK_THRESHOLD,
 } from '../../utils/productStockUtils';
 import { formatDiscountOff, formatRupee, RupeeAmount, roundDiscountPercent } from '../../utils/currencyUtils';
+import { isProductInfoStickyVisible } from '../../utils/productStickyBar';
 import { SCREEN } from '../../constants/responsive';
 import LinearGradient from 'react-native-linear-gradient';
 
@@ -334,6 +338,21 @@ const ProductDetails = (props: any) => {
     const [isWishlisted, setIsWishlisted] = useState(false);
     const [wishlistBusy, setWishlistBusy] = useState(false);
     const [priceInfoVisible, setPriceInfoVisible] = useState(false);
+    const [stickyBarVisible, setStickyBarVisible] = useState(true);
+    const productInfoEndYRef = useRef(0);
+    const scrollYRef = useRef(0);
+    const viewportHRef = useRef(0);
+    const stickyBarHeightRef = useRef(72);
+
+    const syncStickyBar = useCallback(() => {
+        const next = isProductInfoStickyVisible({
+            scrollY: scrollYRef.current,
+            viewportHeight: viewportHRef.current,
+            productInfoEndY: productInfoEndYRef.current,
+            stickyBarHeight: stickyBarHeightRef.current,
+        });
+        setStickyBarVisible(prev => (prev === next ? prev : next));
+    }, []);
 
     // Related / trending / best: reset UI + jump to top while skeleton loads
     useEffect(() => {
@@ -343,6 +362,9 @@ const ProductDetails = (props: any) => {
         setExpandedDetail(null);
         setIsWishlisted(false);
         setWishlistBusy(false);
+        productInfoEndYRef.current = 0;
+        scrollYRef.current = 0;
+        setStickyBarVisible(true);
         scrollRef.current?.scrollTo({ y: 0, animated: false });
     }, [variantKey]);
 
@@ -825,6 +847,125 @@ const ProductDetails = (props: any) => {
     const ctaBusy = isAdding || pendingCta != null;
     const addBusy = pendingCta === 'add' || (isAdding && pendingCta !== 'buy');
     const buyBusy = pendingCta === 'buy';
+    const stickyPad = Math.max(insets.bottom, 8);
+
+    const renderPurchaseBar = () => (
+        <View
+            style={[styles.stickyBar, { paddingBottom: stickyPad }]}
+            onLayout={(event: LayoutChangeEvent) => {
+                stickyBarHeightRef.current = event.nativeEvent.layout.height;
+                syncStickyBar();
+            }}
+        >
+            <View style={styles.stickyRow}>
+                <View style={styles.stickyPriceBox}>
+                    <RupeeAmount
+                        value={totalPrice.toFixed(0)}
+                        style={styles.stickyPrice}
+                    />
+                    {inCart ? (
+                        <Text style={styles.stickyHint}>{cartQty} in cart</Text>
+                    ) : saveAmount > 0 ? (
+                        <Text style={styles.stickySave}>
+                            Save {formatRupee(saveAmount * cartDisplayQty)}
+                        </Text>
+                    ) : (
+                        <Text style={styles.stickyHint}>Total</Text>
+                    )}
+                </View>
+                {inCart ? (
+                    <View style={styles.stickyStepperWrap}>
+                        <CompactQtyStepper
+                            quantity={cartQty}
+                            onIncrease={increaseQty}
+                            onDecrease={decreaseQty}
+                            disabled={isOutOfStock}
+                            maxQuantity={maxQty}
+                            minQuantity={0}
+                            large
+                        />
+                    </View>
+                ) : (
+                    <TouchableOpacity
+                        style={[
+                            styles.secondaryBtn,
+                            (isOutOfStock || ctaBusy) && styles.btnDisabled,
+                        ]}
+                        onPress={() => handleAddToCart(false)}
+                        activeOpacity={0.85}
+                        disabled={isOutOfStock || ctaBusy}
+                    >
+                        {addBusy ? (
+                            <ActivityIndicator size="small" color={Colors.primaryColor} />
+                        ) : (
+                            <View style={styles.ctaInner}>
+                                <TablerIcon
+                                    name="shopping-cart"
+                                    size={15}
+                                    color={isOutOfStock ? '#94A3B8' : Colors.primaryColor}
+                                />
+                                <Text style={styles.secondaryBtnText}>
+                                    {isOutOfStock ? 'Sold out' : 'Add to cart'}
+                                </Text>
+                            </View>
+                        )}
+                    </TouchableOpacity>
+                )}
+                {!inCart && isOutOfStock ? (
+                    <TouchableOpacity
+                        onPress={handleNotifyMe}
+                        activeOpacity={0.85}
+                        disabled={notifyBusy}
+                        style={styles.primaryBtnWrap}
+                    >
+                        <LinearGradient
+                            colors={['#0D614E', '#14937A']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                            style={styles.primaryBtn}
+                        >
+                            {notifyBusy ? (
+                                <ActivityIndicator size="small" color="#FFFFFF" />
+                            ) : (
+                                <View style={styles.ctaInner}>
+                                    <TablerIcon name="bell" size={15} color="#FFFFFF" />
+                                    <Text style={styles.primaryBtnText}>
+                                        {notifyRequested ? 'Notified' : 'Notify Me'}
+                                    </Text>
+                                </View>
+                            )}
+                        </LinearGradient>
+                    </TouchableOpacity>
+                ) : (
+                    <TouchableOpacity
+                        onPress={() => handleAddToCart(true)}
+                        activeOpacity={0.85}
+                        disabled={(!inCart && isOutOfStock) || ctaBusy}
+                        style={styles.primaryBtnWrap}
+                    >
+                        <LinearGradient
+                            colors={
+                                (!inCart && isOutOfStock) || ctaBusy
+                                    ? ['#6c9180', '#6c9180']
+                                    : ['#0D614E', '#14937A']
+                            }
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                            style={styles.primaryBtn}
+                        >
+                            {buyBusy ? (
+                                <ActivityIndicator size="small" color="#FFFFFF" />
+                            ) : (
+                                <Text style={styles.primaryBtnText}>
+                                    {inCart ? 'Go to cart' : 'Buy now'}
+                                </Text>
+                            )}
+                        </LinearGradient>
+                    </TouchableOpacity>
+                )}
+            </View>
+        </View>
+    );
 
     return (
         <SafeAreaView style={styles.safeArea}>
@@ -858,6 +999,16 @@ const ProductDetails = (props: any) => {
                 ref={scrollRef}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
+                scrollEventThrottle={16}
+                onLayout={(event: LayoutChangeEvent) => {
+                    viewportHRef.current = event.nativeEvent.layout.height;
+                    syncStickyBar();
+                }}
+                onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+                    scrollYRef.current = event.nativeEvent.contentOffset.y;
+                    viewportHRef.current = event.nativeEvent.layoutMeasurement.height;
+                    syncStickyBar();
+                }}
             >
                 <View style={styles.galleryWrap}>
                     <Detailimages
@@ -1245,17 +1396,17 @@ const ProductDetails = (props: any) => {
                     ) : null}
                     <View style={styles.trustDivider} />
                     <TouchableOpacity
-                        style={styles.trustItem}
+                        style={styles.priceInfoBtn}
                         activeOpacity={0.8}
                         onPress={() => setPriceInfoVisible(true)}
                         accessibilityRole="button"
                         accessibilityLabel="Price info"
                     >
-                        <View style={[styles.trustIcon, { backgroundColor: '#EEF2FF' }]}>
-                            <TablerIcon name="currency-rupee" size={15} color="#3730A3" />
+                        <View style={styles.priceInfoBtnIcon}>
+                            <TablerIcon name="currency-rupee" size={14} color="#FFFFFF" />
                         </View>
-                        <Text style={styles.trustText} numberOfLines={2}>
-                            {`Price info`}
+                        <Text style={styles.priceInfoBtnText} numberOfLines={1}>
+                            Price info
                         </Text>
                     </TouchableOpacity>
                 </View>
@@ -1376,134 +1527,30 @@ const ProductDetails = (props: any) => {
                 ) : null}
 
                 {!!discoveryProductId && (
-                    <View style={styles.discoveryWrap}>
-                        <ProductDetailsDiscovery
-                            productId={discoveryProductId}
-                            navigation={props.navigation}
-                            excludeVariantId={varientID}
-                        />
-                    </View>
+                    <>
+                        <View style={{ height: 16 }} />
+                        <View
+                            style={styles.discoveryWrap}
+                            onLayout={(event: LayoutChangeEvent) => {
+                                productInfoEndYRef.current = event.nativeEvent.layout.y;
+                                syncStickyBar();
+                            }}
+                        >
+                            <ProductDetailsDiscovery
+                                productId={discoveryProductId}
+                                navigation={props.navigation}
+                                excludeVariantId={varientID}
+                            />
+                        </View>
+                    </>
                 )}
 
                 <AyurmuniCloseCard variant="balance" style={styles.closeCard} />
 
-                <View style={{ height: 108 }} />
+                <View style={{ height: stickyBarVisible || !discoveryProductId ? 108 : 16 }} />
             </ScrollView>
 
-            <View
-                style={[
-                    styles.stickyBar,
-                    { paddingBottom: Math.max(insets.bottom, 8) },
-                ]}
-            >
-                <View style={styles.stickyRow}>
-                    <View style={styles.stickyPriceBox}>
-                        <RupeeAmount
-                            value={totalPrice.toFixed(0)}
-                            style={styles.stickyPrice}
-                        />
-                        {inCart ? (
-                            <Text style={styles.stickyHint}>{cartQty} in cart</Text>
-                        ) : saveAmount > 0 ? (
-                            <Text style={styles.stickySave}>
-                                Save {formatRupee(saveAmount * cartDisplayQty)}
-                            </Text>
-                        ) : (
-                            <Text style={styles.stickyHint}>Total</Text>
-                        )}
-                    </View>
-                    {inCart ? (
-                        <View style={styles.stickyStepperWrap}>
-                            <CompactQtyStepper
-                                quantity={cartQty}
-                                onIncrease={increaseQty}
-                                onDecrease={decreaseQty}
-                                disabled={isOutOfStock}
-                                maxQuantity={maxQty}
-                                minQuantity={0}
-                                large
-                            />
-                        </View>
-                    ) : (
-                        <TouchableOpacity
-                            style={[
-                                styles.secondaryBtn,
-                                (isOutOfStock || ctaBusy) && styles.btnDisabled,
-                            ]}
-                            onPress={() => handleAddToCart(false)}
-                            activeOpacity={0.85}
-                            disabled={isOutOfStock || ctaBusy}
-                        >
-                            {addBusy ? (
-                                <ActivityIndicator size="small" color={Colors.primaryColor} />
-                            ) : (
-                                <View style={styles.ctaInner}>
-                                    <TablerIcon
-                                        name="shopping-cart"
-                                        size={15}
-                                        color={isOutOfStock ? '#94A3B8' : Colors.primaryColor}
-                                    />
-                                    <Text style={styles.secondaryBtnText}>
-                                        {isOutOfStock ? 'Sold out' : 'Add to cart'}
-                                    </Text>
-                                </View>
-                            )}
-                        </TouchableOpacity>
-                    )}
-                    {!inCart && isOutOfStock ? (
-                        <TouchableOpacity
-                            onPress={handleNotifyMe}
-                            activeOpacity={0.85}
-                            disabled={notifyBusy}
-                            style={styles.primaryBtnWrap}
-                        >
-                            <LinearGradient
-                                colors={['#0D614E', '#14937A']}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 1 }}
-                                style={styles.primaryBtn}
-                            >
-                                {notifyBusy ? (
-                                    <ActivityIndicator size="small" color="#FFFFFF" />
-                                ) : (
-                                    <View style={styles.ctaInner}>
-                                        <TablerIcon name="bell" size={15} color="#FFFFFF" />
-                                        <Text style={styles.primaryBtnText}>
-                                            {notifyRequested ? 'Notified' : 'Notify Me'}
-                                        </Text>
-                                    </View>
-                                )}
-                            </LinearGradient>
-                        </TouchableOpacity>
-                    ) : (
-                        <TouchableOpacity
-                            onPress={() => handleAddToCart(true)}
-                            activeOpacity={0.85}
-                            disabled={(!inCart && isOutOfStock) || ctaBusy}
-                            style={styles.primaryBtnWrap}
-                        >
-                            <LinearGradient
-                                colors={
-                                    (!inCart && isOutOfStock) || ctaBusy
-                                        ? ['#6c9180', '#6c9180']
-                                        : ['#0D614E', '#14937A']
-                                }
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 1 }}
-                                style={styles.primaryBtn}
-                            >
-                                {buyBusy ? (
-                                    <ActivityIndicator size="small" color="#FFFFFF" />
-                                ) : (
-                                    <Text style={styles.primaryBtnText}>
-                                        {inCart ? 'Go to cart' : 'Buy now'}
-                                    </Text>
-                                )}
-                            </LinearGradient>
-                        </TouchableOpacity>
-                    )}
-                </View>
-            </View>
+            {stickyBarVisible ? renderPurchaseBar() : null}
 
             <Modal
                 visible={priceInfoVisible}
@@ -2180,6 +2227,33 @@ const styles = StyleSheet.create({
         color: '#334155',
         fontFamily: Fonts.PoppinsMedium,
         textAlign: 'center',
+    },
+    priceInfoBtn: {
+        // flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        minHeight: 34,
+        paddingHorizontal: 5,
+        paddingVertical: 5,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: Colors.primaryColor,
+        backgroundColor: '#EAF8F4',
+    },
+    priceInfoBtnIcon: {
+        width: 20,
+        height: 20,
+        borderRadius: 10,
+        backgroundColor: Colors.primaryColor,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    priceInfoBtnText: {
+        fontSize: 11,
+        lineHeight: 15,
+        color: Colors.primaryColor,
+        fontFamily: Fonts.PoppinsSemiBold,
     },
     trustDivider: {
         width: StyleSheet.hairlineWidth,

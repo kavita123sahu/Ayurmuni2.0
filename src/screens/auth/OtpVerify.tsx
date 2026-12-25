@@ -17,7 +17,6 @@ import {
   Easing,
   Dimensions,
   StatusBar,
-  NativeModules,
   DeviceEventEmitter,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -42,13 +41,18 @@ import {
 } from '../../services/pushNotificationService';
 import { AuthTheme as C } from '../../common/AuthTheme';
 import { acceptPolicies } from '../../services/PolicyServices';
+import {
+  extractOtpDigits,
+  OTP_LEN,
+  startOtpSmsConsent,
+  stopOtpSmsConsent,
+} from '../../utils/otpAutofill';
 
 const { height, width } = Dimensions.get('window');
 const isSmallDevice = height < 700;
 const COLLAGE_HEIGHT = Math.round(height * (isSmallDevice ? 0.28 : 0.32));
 const TILE_HEIGHT = Math.round(COLLAGE_HEIGHT * 0.64);
 const TILE_GAP = 10;
-const OTP_LEN = 4;
 const BOX_GAP = 10;
 const BOX_SIZE = Math.min(58, Math.floor((width - 64 - BOX_GAP * (OTP_LEN - 1)) / OTP_LEN));
 
@@ -259,7 +263,7 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
   );
 
   const applyOtpDigits = useCallback((digits: string) => {
-    const cleaned = digits.replace(/[^0-9]/g, '').slice(0, OTP_LEN);
+    const cleaned = extractOtpDigits(digits);
     if (!cleaned) {
       return;
     }
@@ -276,11 +280,10 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
   }, []);
 
   useEffect(() => {
+    requestAnimationFrame(() => {
+      otpAutofillRef.current?.focus();
+    });
     if (Platform.OS !== 'android') {
-      return;
-    }
-    const otpSms = NativeModules.OtpSms;
-    if (!otpSms?.startListening) {
       return;
     }
     const subscription = DeviceEventEmitter.addListener(
@@ -291,13 +294,10 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
         }
       },
     );
-    otpSms.startListening();
-    requestAnimationFrame(() => {
-      otpAutofillRef.current?.focus();
-    });
+    void startOtpSmsConsent();
     return () => {
       subscription.remove();
-      otpSms.stopListening?.();
+      stopOtpSmsConsent();
     };
   }, [applyOtpDigits]);
 
@@ -668,7 +668,7 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
     setFocusedIndex(0);
     otpAutofillRef.current?.focus();
     if (Platform.OS === 'android') {
-      NativeModules.OtpSms?.startListening?.();
+      void startOtpSmsConsent();
     }
 
     try {
@@ -822,14 +822,18 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
                   }
                   style={styles.otpAutofill}
                   keyboardType="number-pad"
-                  maxLength={OTP_LEN}
+                  maxLength={64}
                   autoFocus
                   caretHidden
                   autoCorrect={false}
                   spellCheck={false}
                   textContentType="oneTimeCode"
-                  autoComplete="one-time-code"
+                  autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
                   importantForAutofill="yes"
+                  autoCapitalize="none"
+                  underlineColorAndroid="transparent"
+                  selectionColor="transparent"
+                  cursorColor="transparent"
                   accessibilityLabel="One time password"
                 />
               </Animated.View>
@@ -1075,7 +1079,9 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     color: 'transparent',
     backgroundColor: 'transparent',
-    opacity: 1,
+    opacity: 0.02,
+    fontSize: 1,
+    zIndex: 2,
   },
   otpFilled: {
     borderColor: C.primary,

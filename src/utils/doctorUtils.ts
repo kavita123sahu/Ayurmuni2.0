@@ -39,6 +39,18 @@ export const getFavoriteStateFromToggleResponse = (
 
 const isTrueFlag = (v: unknown) => v === true || v === 'true' || v === 1 || v === '1';
 
+/** `is_verified` from doctor list / profile / slot / appointment payloads. */
+export const isDoctorVerified = (item: any): boolean => {
+  if (!item) return false;
+  return (
+    isTrueFlag(item?.is_verified) ||
+    isTrueFlag(item?.doctor?.is_verified) ||
+    isTrueFlag(item?.doctor_details?.is_verified) ||
+    isTrueFlag(item?.doctor_info?.is_verified) ||
+    isTrueFlag(item?.info?.is_verified)
+  );
+};
+
 /** `is_dietitian` from doctor list / profile / slot / appointment payloads (top level or nested doctor). */
 export const isDietitian = (item: any): boolean => {
   if (!item) return false;

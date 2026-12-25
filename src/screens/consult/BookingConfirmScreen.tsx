@@ -34,10 +34,8 @@ import {
   resolveDoctorSpecializationLabels,
 } from '../../utils/doctorUtils';
 import { showSuccessToast } from '../../config/Key';
-import {
-  isPrakritiAssessmentDone,
-  isVikritiAssessmentDone,
-} from '../../utils/assessmentPrompt';
+import { isPrakritiAssessmentDone } from '../../utils/assessmentPrompt';
+import * as _PROFILE_SERVICES from '../../services/ProfileServices';
 
 const { height } = Dimensions.get('window');
 const SHEET_HEIGHT = height / 2.1;
@@ -324,23 +322,35 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
   }, [SlotsDetail]);
 
   const [registeredPhone, setRegisteredPhone] = useState('');
-  const [showAssessmentPrompt, setShowAssessmentPrompt] = useState(true);
+  const [showAssessmentPrompt, setShowAssessmentPrompt] = useState(false);
 
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const info = (await Utils.getData('_USER_INFO')) as
+        const cached = (await Utils.getData('_USER_INFO')) as
           | { phone_number?: string; phone?: string }
           | null;
         if (!active) return;
+        const cachedPhone = pickFirst(cached?.phone_number, cached?.phone);
+        if (cachedPhone) setRegisteredPhone(cachedPhone);
+
+        let info: any = cached;
+        try {
+          const profileRes: any = await _PROFILE_SERVICES.user_profile();
+          if (profileRes?.data) {
+            info = { ...(cached || {}), ...profileRes.data };
+            await Utils.storeData('_USER_INFO', info);
+          }
+        } catch {
+          // Keep the cached profile when the live profile request fails.
+        }
+        if (!active) return;
         const phone = pickFirst(info?.phone_number, info?.phone);
         if (phone) setRegisteredPhone(phone);
-        if (isPrakritiAssessmentDone(info) && isVikritiAssessmentDone(info)) {
-          setShowAssessmentPrompt(false);
-        }
+        setShowAssessmentPrompt(!isPrakritiAssessmentDone(info));
       } catch {
-        // ignore
+        if (active) setShowAssessmentPrompt(true);
       }
     })();
     return () => {
@@ -446,7 +456,7 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
     .join(', ');
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
       <StatusBar backgroundColor="#F4F7F6" barStyle="dark-content" />
 
       <ScrollView
@@ -454,7 +464,7 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: 72 + footerBottomPad },
+          { paddingBottom: 88 + footerBottomPad },
         ]}
       >
         {/* Compact success */}
@@ -618,7 +628,7 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
       </ScrollView>
 
       {/* Sticky home CTA */}
-      <View style={[styles.stickyBar, { paddingBottom: footerBottomPad }]}>
+      <View style={styles.stickyBar}>
         <TouchableOpacity
           activeOpacity={0.9}
           onPress={goHome}
@@ -948,7 +958,9 @@ const styles = StyleSheet.create({
   assessCard: {
     borderRadius: 16,
     padding: 16,
+    paddingBottom: 18,
     marginBottom: 12,
+    overflow: 'visible',
   },
   assessIcon: {
     width: 34,
@@ -1025,6 +1037,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: '#E8F2EE',
     paddingTop: 8,
+    paddingBottom: 12,
     paddingHorizontal: 12,
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: -2 },

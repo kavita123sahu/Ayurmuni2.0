@@ -1,14 +1,18 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import DoctorListCard from '../../components/DoctorListCard';
+import FavouriteButton from '../../components/FavouriteButton';
 import { DOCTOR_GRID } from '../../constants/doctorGridLayout';
 import { showSuccessToast } from '../../config/Key';
 import { requireAuth } from '../../services/guestAuth';
-import { notifyMeDoctor } from '../../services/ConsultServce';
+import { notifyMeDoctor, ToggleFavDoctor } from '../../services/ConsultServce';
 import {
   formatConsultationFeeLabel,
+  getDoctorFavoriteState,
   getDoctorId,
+  getFavoriteStateFromToggleResponse,
   isDietitian,
+  isDoctorVerified,
   resolveDoctorSpecializationLabels,
 } from '../../utils/doctorUtils';
 
@@ -75,6 +79,9 @@ interface Doctor {
   specialization_name?: string;
   designation?: string;
   qualification?: string;
+  is_favorite?: boolean;
+  is_favourite?: boolean;
+  is_verified?: boolean;
 }
 
 type Props = {
@@ -90,19 +97,105 @@ const resolveImageUri = (item: Doctor): string => {
   return '';
 };
 
+const TopDoctorGridCard = ({
+  item,
+  navigation,
+  onNotifyMe,
+}: {
+  item: Doctor;
+  navigation: any;
+  onNotifyMe: (item: Doctor) => void;
+}) => {
+  const [isWishlisted, setIsWishlisted] = useState(getDoctorFavoriteState(item));
+  const doctorId = getDoctorId(item);
+  const feeLabel = formatConsultationFeeLabel(item);
+  const rating = Number(item?.average_rating ?? item?.ranking_score ?? 0);
+  const ratingLabel = Number.isFinite(rating) ? rating.toFixed(1) : '0.0';
+  const dietitian = isDietitian(item);
+  const speciality =
+    formatCardSpecializations(item, dietitian) ||
+    (dietitian ? 'Diet & Nutrition' : 'Ayurveda Specialist');
+  const available = item?.has_availability === true;
+
+  useEffect(() => {
+    setIsWishlisted(getDoctorFavoriteState(item));
+  }, [item?.is_favorite, item?.is_favourite, item?.id]);
+
+  const openDoctorProfile = useCallback(() => {
+    navigation?.navigate?.('DoctorProfile', { doctorData: item });
+  }, [item, navigation]);
+
+  const handleWishlist = useCallback(async () => {
+    if (!doctorId) {
+      showSuccessToast('Doctor unavailable', 'error');
+      return;
+    }
+    if (!(await requireAuth('Please log in to save favourite doctors'))) {
+      return;
+    }
+
+    const previous = isWishlisted;
+    setIsWishlisted(!previous);
+
+    try {
+      const response = await ToggleFavDoctor(doctorId, 'POST');
+      if (!response?.success) {
+        setIsWishlisted(previous);
+        showSuccessToast(
+          response?.message || 'Failed to update favourite',
+          'error',
+        );
+        return;
+      }
+      const next = getFavoriteStateFromToggleResponse(response);
+      if (next !== undefined) {
+        setIsWishlisted(next);
+      }
+    } catch {
+      setIsWishlisted(previous);
+      showSuccessToast('Failed to update favourite', 'error');
+    }
+  }, [doctorId, isWishlisted]);
+
+  return (
+    <DoctorListCard
+      variant="grid"
+      name={item.full_name || item.name || (dietitian ? 'Dietitian' : 'Doctor')}
+      speciality={speciality}
+      isDietitian={dietitian}
+      verified={isDoctorVerified(item)}
+      ratingLabel={ratingLabel}
+      reviews={item?.total_reviews}
+      experience={item?.experience_years || item?.experience || '0'}
+      feeLabel={feeLabel}
+      imageUri={resolveImageUri(item)}
+      available={available}
+      onPress={openDoctorProfile}
+      consultLabel={available ? 'Consult Now' : 'Notify me'}
+      onConsultPress={() => {
+        if (available) {
+          openDoctorProfile();
+          return;
+        }
+        onNotifyMe(item);
+      }}
+      topRight={
+        <FavouriteButton
+          isFavourite={isWishlisted}
+          onPress={handleWishlist}
+          size={16}
+        />
+      }
+    />
+  );
+};
+
 const TopDoctorsCard = ({
   data = [],
   navigation,
   limit,
 }: Props) => {
   const [notifyBusyId, setNotifyBusyId] = useState('');
-
-  const openDoctorProfile = useCallback(
-    (item: Doctor) => {
-      navigation?.navigate?.('DoctorProfile', { doctorData: item });
-    },
-    [navigation],
-  );
 
   const handleNotifyMe = useCallback(async (item: Doctor) => {
     const doctorId = getDoctorId(item);
@@ -146,50 +239,15 @@ const TopDoctorsCard = ({
 
   return (
     <View style={styles.grid}>
-      {list.map((item, index) => {
-        const feeLabel = formatConsultationFeeLabel(item);
-        const rating = Number(item?.average_rating ?? item?.ranking_score ?? 0);
-
-        const ratingLabel = Number.isFinite(rating) ? rating.toFixed(1) : '0.0';
-        const dietitian = isDietitian(item);
-        const speciality =
-          formatCardSpecializations(item, dietitian) ||
-          (dietitian ? 'Diet & Nutrition' : 'Ayurveda Specialist');
-        const available = item?.has_availability === true;
-        const cardProps = {
-          name: item.full_name || item.name || (dietitian ? 'Dietitian' : 'Doctor'),
-          speciality,
-          isDietitian: dietitian,
-          ratingLabel,
-          reviews: item?.total_reviews,
-          totalPatients:
-            item?.patients_display ??
-            item?.total_patients ??
-            item?.total_reviews,
-          experience: item?.experience_years || item?.experience || '0',
-          feeLabel,
-          imageUri: resolveImageUri(item),
-          available,
-          onPress: () => openDoctorProfile(item),
-        };
-
-        return (
-          <View key={String(item?.id ?? `top-doc-${index}`)} style={styles.cell}>
-            <DoctorListCard
-              variant="grid"
-              {...cardProps}
-              consultLabel={available ? 'Consult Now' : 'Notify me'}
-              onConsultPress={() => {
-                if (available) {
-                  openDoctorProfile(item);
-                  return;
-                }
-                void handleNotifyMe(item);
-              }}
-            />
-          </View>
-        );
-      })}
+      {list.map((item, index) => (
+        <View key={String(item?.id ?? `top-doc-${index}`)} style={styles.cell}>
+          <TopDoctorGridCard
+            item={item}
+            navigation={navigation}
+            onNotifyMe={handleNotifyMe}
+          />
+        </View>
+      ))}
     </View>
   );
 };

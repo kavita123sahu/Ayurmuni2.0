@@ -1795,8 +1795,9 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
               </View>
               <View style={styles.textContainer}>
                 <Text style={styles.label}>DATE</Text>
-                <Text style={styles.value} numberOfLines={1}>
-                  {data?.appointment?.appointment_date}
+                <Text style={styles.value} numberOfLines={2}>
+                  {formatAppointmentDateFull(data?.appointment?.appointment_date) ||
+                    data?.appointment?.appointment_date}
                 </Text>
               </View>
             </View>
@@ -1811,7 +1812,7 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
               </View>
               <View style={styles.textContainer}>
                 <Text style={styles.label}>TIME</Text>
-                <Text style={styles.value} numberOfLines={1}>
+                <Text style={styles.value} numberOfLines={2}>
                   {formatAppointmentTimeLabel(data?.appointment?.start_time)}
                 </Text>
               </View>
@@ -2575,6 +2576,7 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         style={{ backgroundColor: SCREEN_THEME.screenBackground }}
+        contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -2975,6 +2977,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: SCREEN_THEME.screenBackground,
   },
+  scrollContent: {
+    paddingBottom: 24,
+  },
 
   // ---------- Status pill (top) ----------
   statusRow: {
@@ -3050,7 +3055,7 @@ const styles = StyleSheet.create({
   heroCardGradient: {
     paddingTop: 12,
     paddingHorizontal: 12,
-    paddingBottom: 12,
+    paddingBottom: 14,
   },
 
   heroTopRow: {
@@ -3099,6 +3104,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontSize: 15,
+    lineHeight: 21,
     fontFamily: Fonts.PoppinsSemiBold,
     color: Theme.ink,
     marginBottom: 2,
@@ -3106,6 +3112,7 @@ const styles = StyleSheet.create({
 
   specialtyText: {
     fontSize: 12,
+    lineHeight: 17,
     fontFamily: Fonts.PoppinsMedium,
     color: Theme.subInk,
   },
@@ -3148,7 +3155,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Theme.divider,
-    overflow: 'hidden',
+    overflow: 'visible',
   },
   dateTimeBoxStack: {
     flexDirection: 'column',
@@ -3160,7 +3167,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 10,
     paddingHorizontal: 10,
   },
   dtItemStack: {
@@ -3198,6 +3205,7 @@ const styles = StyleSheet.create({
   label: {
     marginBottom: 1,
     fontSize: 10,
+    lineHeight: 14,
     color: Theme.subInk,
     fontFamily: Fonts.PoppinsMedium,
     letterSpacing: 0.3,
@@ -3206,6 +3214,7 @@ const styles = StyleSheet.create({
   value: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 12,
+    lineHeight: 17,
     color: Theme.ink,
     flexShrink: 1,
   },

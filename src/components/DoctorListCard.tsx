@@ -8,6 +8,7 @@ import { DOCTOR_GRID } from '../constants/doctorGridLayout';
 import { RupeeAmount } from '../utils/currencyUtils';
 import DoctorAvatar from './DoctorAvatar';
 import DietitianBadge from './DietitianBadge';
+import TablerIcon from './TablerIcon';
 
 /** Doctor photo letterbox / empty slot — brand green across all cards. */
 const DOCTOR_PHOTO_BG = '#055c4f';
@@ -30,6 +31,8 @@ type Props = {
   cardWidth?: number;
   /** `is_dietitian` → "Dietitian" badge on photo top-right. */
   isDietitian?: boolean;
+  /** `is_verified` → Verified badge, matching the website doctor cards. */
+  verified?: boolean;
   /** Full photo in the slot (same on Home, Consult, All Doctors, Favourites). */
   imageResizeMode?: 'cover' | 'contain';
 };
@@ -61,6 +64,7 @@ const DoctorListCard = ({
   topRight,
   variant = 'list',
   isDietitian = false,
+  verified = false,
   imageResizeMode = 'contain',
 }: Props) => {
   const isGrid = variant === 'grid';
@@ -141,6 +145,14 @@ const DoctorListCard = ({
       </View>
     ) : null;
 
+  const renderVerifiedBadge = () =>
+    verified ? (
+      <View style={styles.verifiedBadge} pointerEvents="none">
+        <TablerIcon name="shield" size={10} color="#FFFFFF" />
+        <Text style={styles.verifiedBadgeText}>Verified</Text>
+      </View>
+    ) : null;
+
   const renderStatsFeeRow = (compact = false) => (
     <View style={[styles.statsFeeRow, compact && styles.gridStatsFeeRow]}>
       <View style={[styles.statsLeft, compact && styles.gridStatsLeft]}>
@@ -203,6 +215,7 @@ const DoctorListCard = ({
           />
           {renderStatusBadge()}
           {renderDietitianOverlay()}
+          {renderVerifiedBadge()}
           {topRight ? (
             <View
               style={[
@@ -252,6 +265,7 @@ const DoctorListCard = ({
         />
         {renderStatusBadge()}
         {renderDietitianOverlay()}
+        {renderVerifiedBadge()}
         {topRight ? (
           <View
             style={[
@@ -308,6 +322,26 @@ const styles = StyleSheet.create({
   dietitianOverlayBadge: {
     marginTop: 0,
     alignSelf: 'flex-end',
+  },
+  verifiedBadge: {
+    position: 'absolute',
+    left: 8,
+    bottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: Colors.primaryColor,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+    zIndex: 6,
+  },
+  verifiedBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    lineHeight: 12,
+    fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   cardPressed: {
     opacity: 0.96,

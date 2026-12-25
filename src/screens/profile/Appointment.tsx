@@ -62,16 +62,16 @@ const STATUS_FILTERS = [
   { key: 'completed', label: 'Completed' },
   { key: 'cancelled', label: 'Cancelled' },
   { key: 'missed', label: 'Missed' },
-  { key: 'reschedule', label: 'Reschedule' },
+  { key: 'rescheduled', label: 'Rescheduled' },
   // { key: 'cancellation_requested', label: 'Cancellation requested' },
 ] as const;
 
 const UPCOMING_STATUS_FILTERS = STATUS_FILTERS.filter(
-  item => item.key === 'confirmed' || item.key === 'reschedule'|| item.key === 'all',
+  item => item.key === 'confirmed' || item.key === 'rescheduled' || item.key === 'all',
 );
 
 const PAST_STATUS_FILTERS = STATUS_FILTERS.filter(
-  item => item.key !== 'confirmed' && item.key !== 'reschedule' && item.key !== 'all',
+  item => item.key !== 'confirmed' && item.key !== 'rescheduled' && item.key !== 'all',
 );
 
 const toApiDate = (date: Date) => {
@@ -171,7 +171,7 @@ const AppointmentScreen = (props: any) => {
     setToDate('');
     setDatePicker(null);
     setStatusFilter(current =>
-      current === 'confirmed' || current === 'reschedule' ? current : 'all',
+      current === 'confirmed' || current === 'rescheduled' ? current : 'all',
     );
   }, []);
 
@@ -183,8 +183,8 @@ const AppointmentScreen = (props: any) => {
     const filters: ConsultationHistoryFilters = { timeframe };
     const statusAllowed =
       timeframe === 'past'
-        ? statusFilter !== 'confirmed' && statusFilter !== 'reschedule'
-        : statusFilter === 'confirmed' || statusFilter === 'reschedule';
+        ? statusFilter !== 'confirmed' && statusFilter !== 'rescheduled'
+        : statusFilter === 'confirmed' || statusFilter === 'rescheduled';
 
     if (timeframe === 'past') {
       if (periodFilter === 'custom') {
