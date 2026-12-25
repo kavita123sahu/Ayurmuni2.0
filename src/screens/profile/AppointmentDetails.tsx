@@ -1598,6 +1598,7 @@ import {
   Platform,
   Pressable,
   RefreshControl,
+  useWindowDimensions,
 } from 'react-native';
 import AppHeader from '../../components/AppHeader';
 import { Fonts } from '../../common/Fonts';
@@ -1693,6 +1694,8 @@ type Props = {
 };
 
 const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Props) => {
+  const { width: screenW } = useWindowDimensions();
+  const stackDateTime = screenW < 360;
   const appointmentData = {
     doctorName: data?.doctor?.doctor_name || '',
     doctor_image: data?.doctor?.doctor_image || '',
@@ -1743,6 +1746,40 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
 
   const showJoin = canJoin && appointmentStatusKey === 'confirmed';
   const showActions = showJoin || canOpenChat;
+  const dateTimeBlock = (
+    <View style={styles.heroBody}>
+      <View style={[styles.dateTimeBox, stackDateTime && styles.dateTimeBoxStack]}>
+        <View style={[styles.dtItem, stackDateTime && styles.dtItemStack]}>
+          <View style={styles.iconCircle}>
+            <TablerIcon name="calendar" size={16} color={Colors.primaryColor} />
+          </View>
+          <View style={styles.textContainer}>
+            <Text style={styles.label}>DATE</Text>
+            <Text style={styles.value} numberOfLines={2}>
+              {formatAppointmentDateFull(data?.appointment?.appointment_date) ||
+                data?.appointment?.appointment_date}
+            </Text>
+          </View>
+        </View>
+
+        <View
+          style={stackDateTime ? styles.dtDividerHorizontal : styles.dtDividerVertical}
+        />
+
+        <View style={[styles.dtItem, stackDateTime && styles.dtItemStack]}>
+          <View style={styles.iconCircle}>
+            <TablerIcon name="clock" size={16} color={Colors.primaryColor} />
+          </View>
+          <View style={styles.textContainer}>
+            <Text style={styles.label}>TIME</Text>
+            <Text style={styles.value} numberOfLines={2}>
+              {formatAppointmentTimeLabel(data?.appointment?.start_time)}
+            </Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
 
   return (
     <View style={styles.heroCard}>
@@ -1750,7 +1787,10 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
         colors={['#E8F8F2', '#FFFFFF']}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
-        style={styles.heroCardGradient}
+        style={[
+          styles.heroCardGradient,
+          Platform.OS === 'ios' && styles.heroCardGradientIos,
+        ]}
       >
         <View style={styles.heroTopRow}>
           <DoctorAvatar
@@ -1784,36 +1824,13 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
           </View>
         </View>
 
-        <View style={styles.heroBody}>
-          <View style={styles.dateTimeBox}>
-            <View style={styles.dtItem}>
-              <View style={styles.iconCircle}>
-                <TablerIcon name="calendar" size={16} color={Colors.primaryColor} />
-              </View>
-              <View style={styles.textContainer}>
-                <Text style={styles.label}>DATE</Text>
-                <Text style={styles.value} numberOfLines={1}>
-                  {data?.appointment?.appointment_date}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.dtDividerVertical} />
-
-            <View style={styles.dtItem}>
-              <View style={styles.iconCircle}>
-                <TablerIcon name="clock" size={16} color={Colors.primaryColor} />
-              </View>
-              <View style={styles.textContainer}>
-                <Text style={styles.label}>TIME</Text>
-                <Text style={styles.value} numberOfLines={1}>
-                  {formatAppointmentTimeLabel(data?.appointment?.start_time)}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
+        {Platform.OS !== 'ios' ? dateTimeBlock : null}
       </LinearGradient>
+
+      {/* iOS LinearGradient clips the date/time row at the bottom of the doctor card. */}
+      {Platform.OS === 'ios' ? (
+        <View style={styles.heroDateWrapIos}>{dateTimeBlock}</View>
+      ) : null}
 
       {/* Actions outside gradient so Chat / Join are never clipped by overflow+radius */}
       {showActions ? (
@@ -2570,6 +2587,7 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         style={{ backgroundColor: SCREEN_THEME.screenBackground }}
+        contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -2970,6 +2988,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: SCREEN_THEME.screenBackground,
   },
+  scrollContent: {
+    paddingBottom: 24,
+    ...Platform.select({
+      ios: {
+        paddingBottom: 40,
+      },
+    }),
+  },
 
   // ---------- Status pill (top) ----------
   statusRow: {
@@ -3039,12 +3065,23 @@ const styles = StyleSheet.create({
     borderColor: '#D8EBE4',
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
+    alignSelf: 'stretch',
   },
 
   heroCardGradient: {
     paddingTop: 12,
     paddingHorizontal: 12,
-    paddingBottom: 12,
+    paddingBottom: 14,
+  },
+
+  heroCardGradientIos: {
+    paddingBottom: 2,
+  },
+
+  heroDateWrapIos: {
+    paddingHorizontal: 12,
+    paddingBottom: 16,
+    backgroundColor: '#FFFFFF',
   },
 
   heroTopRow: {
@@ -3069,6 +3106,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    minWidth: 0,
   },
 
   heroBody: {
@@ -3090,7 +3128,9 @@ const styles = StyleSheet.create({
 
   doctorName: {
     flex: 1,
+    minWidth: 0,
     fontSize: 15,
+    lineHeight: 21,
     fontFamily: Fonts.PoppinsSemiBold,
     color: Theme.ink,
     marginBottom: 2,
@@ -3098,6 +3138,7 @@ const styles = StyleSheet.create({
 
   specialtyText: {
     fontSize: 12,
+    lineHeight: 17,
     fontFamily: Fonts.PoppinsMedium,
     color: Theme.subInk,
   },
@@ -3109,6 +3150,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 12,
+    flexShrink: 0,
   },
 
   liveBadgeDot: {
@@ -3139,19 +3181,45 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Theme.divider,
+    overflow: 'visible',
+    ...Platform.select({
+      ios: {
+        minHeight: 58,
+        paddingBottom: 2,
+      },
+    }),
+  },
+  dateTimeBoxStack: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
   },
 
   dtItem: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 10,
     paddingHorizontal: 10,
+    ...Platform.select({
+      ios: {
+        paddingBottom: 12,
+      },
+    }),
+  },
+  dtItemStack: {
+    flex: 0,
+    width: '100%',
   },
 
   dtDividerVertical: {
     width: 1,
     height: 28,
+    backgroundColor: Theme.divider,
+  },
+  dtDividerHorizontal: {
+    height: 1,
+    width: '100%',
     backgroundColor: Theme.divider,
   },
 
@@ -3174,15 +3242,29 @@ const styles = StyleSheet.create({
   label: {
     marginBottom: 1,
     fontSize: 10,
+    lineHeight: 14,
     color: Theme.subInk,
     fontFamily: Fonts.PoppinsMedium,
     letterSpacing: 0.3,
+    ...Platform.select({
+      ios: {
+        lineHeight: 16,
+      },
+    }),
   },
 
   value: {
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 12,
+    lineHeight: 17,
     color: Theme.ink,
+    flexShrink: 1,
+    ...Platform.select({
+      ios: {
+        lineHeight: 20,
+        paddingBottom: 1,
+      },
+    }),
   },
 
   primaryBtn: {

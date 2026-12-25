@@ -42,6 +42,7 @@ interface SuggestedItem {
   guidance?: string;
   subtitle?: string;
   season?: string;
+  meals_per_day?: number | string;
   short_description?: string;
   prakriti?: string;
   thumbnail_url?: string;
@@ -80,6 +81,24 @@ interface Props {
 /*                                  VIDEO                                     */
 /* -------------------------------------------------------------------------- */
 
+const VIDEO_FILE_EXT = /\.(mp4|mov|m4v|webm|m3u8|mpd)(\?|#|$)/i;
+
+const isYogaStillUri = (uri?: string | null) => {
+  const value = String(uri || '').trim();
+  if (!value) return false;
+  return !VIDEO_FILE_EXT.test(value);
+};
+
+const YogaPlayBadge = () => (
+  <View style={styles.videoBadge} pointerEvents="none">
+    <TablerIcon
+      name="play"
+      size={12}
+      color="#FFFFFF"
+    />
+  </View>
+);
+
 const YogaPreviewVideo = ({
   uri,
   fallbackUri,
@@ -87,16 +106,31 @@ const YogaPreviewVideo = ({
   uri: string;
   fallbackUri?: string;
 }) => {
-  const [failed, setFailed] = useState(false);
+  const stillUri = isYogaStillUri(fallbackUri)
+    ? String(fallbackUri).trim()
+    : '';
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const showThumb = Boolean(stillUri) && !thumbFailed;
 
-  if (!uri || failed) {
+  if (showThumb) {
+    return (
+      <>
+        <Image
+          source={{ uri: stillUri }}
+          style={styles.image}
+          resizeMode="cover"
+          onError={() => setThumbFailed(true)}
+        />
+        <YogaPlayBadge />
+      </>
+    );
+  }
+
+  if (!uri || videoFailed) {
     return (
       <Image
-        source={
-          fallbackUri
-            ? { uri: fallbackUri }
-            : require('../assets/images/FinalLogo2.png')
-        }
+        source={require('../assets/images/FinalLogo2.png')}
         style={styles.image}
         resizeMode="cover"
       />
@@ -105,14 +139,6 @@ const YogaPreviewVideo = ({
 
   return (
     <>
-      {fallbackUri ? (
-        <Image
-          source={{ uri: fallbackUri }}
-          style={[styles.image, styles.videoPoster]}
-          resizeMode="cover"
-        />
-      ) : null}
-
       <Video
         source={{ uri }}
         style={styles.image}
@@ -126,16 +152,9 @@ const YogaPreviewVideo = ({
         ignoreSilentSwitch="obey"
         disableFocus
         shutterColor="transparent"
-        onError={() => setFailed(true)}
+        onError={() => setVideoFailed(true)}
       />
-
-      <View style={styles.videoBadge} pointerEvents="none">
-        <TablerIcon
-          name="video"
-          size={12}
-          color="#FFFFFF"
-        />
-      </View>
+      <YogaPlayBadge />
     </>
   );
 };
@@ -177,17 +196,17 @@ const YogaCardBody = ({
           if (next > 0 && next !== contentH) setContentH(next);
         }}
       > */}
-        <TouchableOpacity activeOpacity={0.85} onPress={onPress}>
-          <Text style={styles.yogaTitle} numberOfLines={2}>
-            {title}
-          </Text>
+      <TouchableOpacity activeOpacity={0.85} onPress={onPress}>
+        <Text style={styles.yogaTitle} numberOfLines={2}>
+          {title}
+        </Text>
 
-          {!!subtitle && (
-            <Text style={styles.yogaSubtitle} numberOfLines={3}>
-              {subtitle}
-            </Text>
-          )}
-        </TouchableOpacity>
+        {!!subtitle && (
+          <Text style={styles.yogaSubtitle} numberOfLines={3}>
+            {subtitle}
+          </Text>
+        )}
+      </TouchableOpacity>
       {/* </ScrollView> */}
 
       {hasMeta ? (
@@ -394,6 +413,13 @@ const SuggestedCard: React.FC<Props> = ({
       ? subtitle.charAt(0).toUpperCase() + subtitle.slice(1)
       : '';
     const metaText = seasonLabel || (doctorName ? `Dr. ${doctorLabel}` : '');
+    const mealsCount = Number(item?.meals_per_day);
+    const mealsLabel =
+      item?.meals_per_day != null && String(item.meals_per_day).trim() !== ''
+        ? Number.isFinite(mealsCount) && mealsCount > 0
+          ? `${mealsCount} ${mealsCount === 1 ? 'meal' : 'meals'}/day`
+          : String(item.meals_per_day).trim()
+        : '';
 
     return (
       <TouchableOpacity
@@ -435,24 +461,40 @@ const SuggestedCard: React.FC<Props> = ({
           </Text>
 
           <View style={styles.dietMetaRow}>
-            {metaText ? (
-              <View style={styles.dietSeasonChip}>
-                <TablerIcon
-                  name={doctorName && !seasonLabel ? 'stethoscope' : 'leaf'}
-                  size={12}
-                  color="#0D614E"
-                />
-                <Text
-                  style={styles.dietSeasonText}
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                >
-                  {metaText}
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.dietSeasonChip} />
-            )}
+            <View style={styles.dietMetaColumn}>
+              {metaText ? (
+                <View style={styles.dietSeasonChip}>
+                  <TablerIcon
+                    name={doctorName && !seasonLabel ? 'stethoscope' : 'leaf'}
+                    size={12}
+                    color="#0D614E"
+                  />
+                  <Text
+                    style={styles.dietSeasonText}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    {metaText}
+                  </Text>
+                </View>
+              ) : null}
+              {mealsLabel ? (
+                <View style={styles.dietMealsChip}>
+                  <TablerIcon
+                    name="salad-filled"
+                    size={12}
+                    color="#0D614E"
+                  />
+                  <Text
+                    style={styles.dietSeasonText}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    {mealsLabel}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
 
             {!!ratingText && (
               <View style={styles.dietRating}>
@@ -784,15 +826,28 @@ const styles = StyleSheet.create({
 
   dietMetaRow: {
     marginTop: 8,
-    height: 22,
+    minHeight: 22,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
 
-  dietSeasonChip: {
+  dietMetaColumn: {
     flex: 1,
     minWidth: 0,
     marginRight: 8,
+    flexDirection: 'column',
+  },
+
+  dietSeasonChip: {
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+
+  dietMealsChip: {
+    marginTop: 2,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -977,7 +1032,7 @@ const styles = StyleSheet.create({
 
   badgeText: {
     flexShrink: 1,
-    fontSize:8 ,
+    fontSize: 8,
     lineHeight: 14,
     color: '#475569',
     fontFamily: Fonts.PoppinsMedium,

@@ -41,14 +41,34 @@ const firstUseful = (...values) => {
   return '';
 };
 
+const ADDRESS_LABEL =
+  /^(home|office|other|others|work|default|billing|shipping|delivery|address)$/i;
+
+const usableName = (value) => {
+  const text = useful(value);
+  if (!text || ADDRESS_LABEL.test(text)) return '';
+  return text;
+};
+
 const personName = (source) => {
-  if (!source || typeof source !== 'object') return '';
-  return firstUseful(
-    source.name,
-    source.full_name,
-    source.customer_name,
-    [source.first_name, source.last_name].filter(Boolean).join(' '),
+  if (!source) return '';
+  if (typeof source === 'string') return usableName(source);
+  if (typeof source !== 'object') return '';
+  const name = firstUseful(
+    usableName(source.name),
+    usableName(source.full_name),
+    usableName(source.customer_name),
+    usableName(source.user_name),
+    usableName(source.receiver_name),
+    usableName(source.recipient_name),
+    usableName(source.contact_name),
+    usableName(source.patient_name),
+    usableName([source.first_name, source.last_name].filter(Boolean).join(' ')),
   );
+  if (!name) return '';
+  const type = useful(source.address_type);
+  if (type && name.toLowerCase() === type.toLowerCase()) return '';
+  return name;
 };
 
 const ITEM_LIST_KEYS = ['items', 'order_items', 'line_items', 'order_lines', 'products'];
@@ -195,10 +215,14 @@ const addressText = (address) => formatDeliveryAddress(address);
 
 const customerName = (order) =>
   firstUseful(
-    order?.customer_name,
-    order?.billing_name,
+    usableName(order?.customer_name),
+    usableName(order?.billing_name),
+    usableName(order?.user_name),
+    usableName(order?.full_name),
+    usableName([order?.first_name, order?.last_name].filter(Boolean).join(' ')),
     personName(order?.user),
     personName(order?.customer),
+    personName(order?.profile),
     personName(order?.billing_address),
     personName(order?.delivery_address),
     personName(order?.shipping_address),

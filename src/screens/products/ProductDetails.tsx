@@ -8,6 +8,11 @@ import {
     TouchableOpacity,
     StatusBar,
     ActivityIndicator,
+    Modal,
+    Pressable,
+    type LayoutChangeEvent,
+    type NativeScrollEvent,
+    type NativeSyntheticEvent,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppHeader from '../../components/AppHeader';
@@ -63,10 +68,11 @@ import {
     LOW_STOCK_THRESHOLD,
 } from '../../utils/productStockUtils';
 import { formatDiscountOff, formatRupee, RupeeAmount, roundDiscountPercent } from '../../utils/currencyUtils';
+import { isProductInfoStickyVisible } from '../../utils/productStickyBar';
 import { SCREEN } from '../../constants/responsive';
 import LinearGradient from 'react-native-linear-gradient';
 
-const GALLERY_H = Math.round(Math.min(SCREEN.width * 0.7, 248));
+const GALLERY_H = Math.round(Math.min(SCREEN.width * 0.7, 290));
 
 const SectionHeader = ({ title }: { title: string }) => (
     <Text style={styles.sectionHeader}>{title}</Text>
@@ -331,6 +337,22 @@ const ProductDetails = (props: any) => {
     const [notifyBusy, setNotifyBusy] = useState(false);
     const [isWishlisted, setIsWishlisted] = useState(false);
     const [wishlistBusy, setWishlistBusy] = useState(false);
+    const [priceInfoVisible, setPriceInfoVisible] = useState(false);
+    const [stickyBarVisible, setStickyBarVisible] = useState(true);
+    const productInfoEndYRef = useRef(0);
+    const scrollYRef = useRef(0);
+    const viewportHRef = useRef(0);
+    const stickyBarHeightRef = useRef(72);
+
+    const syncStickyBar = useCallback(() => {
+        const next = isProductInfoStickyVisible({
+            scrollY: scrollYRef.current,
+            viewportHeight: viewportHRef.current,
+            productInfoEndY: productInfoEndYRef.current,
+            stickyBarHeight: stickyBarHeightRef.current,
+        });
+        setStickyBarVisible(prev => (prev === next ? prev : next));
+    }, []);
 
     // Related / trending / best: reset UI + jump to top while skeleton loads
     useEffect(() => {
@@ -340,6 +362,9 @@ const ProductDetails = (props: any) => {
         setExpandedDetail(null);
         setIsWishlisted(false);
         setWishlistBusy(false);
+        productInfoEndYRef.current = 0;
+        scrollYRef.current = 0;
+        setStickyBarVisible(true);
         scrollRef.current?.scrollTo({ y: 0, animated: false });
     }, [variantKey]);
 
@@ -550,6 +575,7 @@ const ProductDetails = (props: any) => {
     const stockDisplay = getProductStockDisplay(activeVariant);
     const isOutOfStock = isProductOutOfStock(activeVariant);
     const isLowStock = isProductLowStock(activeVariant);
+    const lowstockText = stockDisplay?.qty === 1 ? 'Hurry! Only 1 item left' : `Selling fast! Only ${stockDisplay?.qty} items left`;
     const notifyVariantId = String(
         activeVariant?.id ?? activeVariant?.variant_id ?? varientID ?? '',
     ).trim();
@@ -606,9 +632,9 @@ const ProductDetails = (props: any) => {
                 )?.is_notified;
             const requested =
                 responseFlag === true ||
-                responseFlag === false ||
-                responseFlag === 'true' ||
-                responseFlag === 'false'
+                    responseFlag === false ||
+                    responseFlag === 'true' ||
+                    responseFlag === 'false'
                     ? responseFlag === true || responseFlag === 'true'
                     : nextRequested;
             if (requested) {
@@ -619,9 +645,9 @@ const ProductDetails = (props: any) => {
             setNotifyRequested(requested);
             showSuccessToast(
                 res?.message ||
-                    (requested
-                        ? 'We will notify you when this product is back in stock'
-                        : 'Notify request removed'),
+                (requested
+                    ? 'We will notify you when this product is back in stock'
+                    : 'Notify request removed'),
                 'success',
             );
         } catch {
@@ -666,6 +692,27 @@ const ProductDetails = (props: any) => {
     const expireLabel = formatExpireAt(
         pack?.expire_at || pack?.expiry_date || pack?.expires_at || pack?.expiry,
     );
+    const packMrp = Number(pack?.mrp) || 0;
+    const packSelling = Number(pack?.selling_price) || 0;
+    const packSave = Math.max(0, packMrp - packSelling);
+    const packDiscountPct =
+        roundDiscountPercent(pack?.discount) > 0
+            ? roundDiscountPercent(pack.discount)
+            : packMrp > 0 && packSave > 0
+                ? roundDiscountPercent((packSave / packMrp) * 100)
+                : 0;
+    const packGstPercent = (() => {
+        const raw =
+            pack?.gst_percent ??
+            pack?.tax_percent ??
+            pack?.gst_percentage ??
+            pack?.gst ??
+            ProductData?.gst_percent ??
+            ProductData?.tax_percent ??
+            ProductData?.gst_percentage;
+        const n = Number(String(raw ?? '').replace(/[^\d.]/g, ''));
+        return Number.isFinite(n) && n > 0 && n <= 100 ? n : 0;
+    })();
     const deliveryMessage = ProductData?.delivery_expection;
 
     const fullDescription = String(
@@ -800,6 +847,125 @@ const ProductDetails = (props: any) => {
     const ctaBusy = isAdding || pendingCta != null;
     const addBusy = pendingCta === 'add' || (isAdding && pendingCta !== 'buy');
     const buyBusy = pendingCta === 'buy';
+    const stickyPad = Math.max(insets.bottom, 8);
+
+    const renderPurchaseBar = () => (
+        <View
+            style={[styles.stickyBar, { paddingBottom: stickyPad }]}
+            onLayout={(event: LayoutChangeEvent) => {
+                stickyBarHeightRef.current = event.nativeEvent.layout.height;
+                syncStickyBar();
+            }}
+        >
+            <View style={styles.stickyRow}>
+                <View style={styles.stickyPriceBox}>
+                    <RupeeAmount
+                        value={totalPrice.toFixed(0)}
+                        style={styles.stickyPrice}
+                    />
+                    {inCart ? (
+                        <Text style={styles.stickyHint}>{cartQty} in cart</Text>
+                    ) : saveAmount > 0 ? (
+                        <Text style={styles.stickySave}>
+                            Save {formatRupee(saveAmount * cartDisplayQty)}
+                        </Text>
+                    ) : (
+                        <Text style={styles.stickyHint}>Total</Text>
+                    )}
+                </View>
+                {inCart ? (
+                    <View style={styles.stickyStepperWrap}>
+                        <CompactQtyStepper
+                            quantity={cartQty}
+                            onIncrease={increaseQty}
+                            onDecrease={decreaseQty}
+                            disabled={isOutOfStock}
+                            maxQuantity={maxQty}
+                            minQuantity={0}
+                            large
+                        />
+                    </View>
+                ) : (
+                    <TouchableOpacity
+                        style={[
+                            styles.secondaryBtn,
+                            (isOutOfStock || ctaBusy) && styles.btnDisabled,
+                        ]}
+                        onPress={() => handleAddToCart(false)}
+                        activeOpacity={0.85}
+                        disabled={isOutOfStock || ctaBusy}
+                    >
+                        {addBusy ? (
+                            <ActivityIndicator size="small" color={Colors.primaryColor} />
+                        ) : (
+                            <View style={styles.ctaInner}>
+                                <TablerIcon
+                                    name="shopping-cart"
+                                    size={15}
+                                    color={isOutOfStock ? '#94A3B8' : Colors.primaryColor}
+                                />
+                                <Text style={styles.secondaryBtnText}>
+                                    {isOutOfStock ? 'Sold out' : 'Add to cart'}
+                                </Text>
+                            </View>
+                        )}
+                    </TouchableOpacity>
+                )}
+                {!inCart && isOutOfStock ? (
+                    <TouchableOpacity
+                        onPress={handleNotifyMe}
+                        activeOpacity={0.85}
+                        disabled={notifyBusy}
+                        style={styles.primaryBtnWrap}
+                    >
+                        <LinearGradient
+                            colors={['#0D614E', '#14937A']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                            style={styles.primaryBtn}
+                        >
+                            {notifyBusy ? (
+                                <ActivityIndicator size="small" color="#FFFFFF" />
+                            ) : (
+                                <View style={styles.ctaInner}>
+                                    <TablerIcon name="bell" size={15} color="#FFFFFF" />
+                                    <Text style={styles.primaryBtnText}>
+                                        {notifyRequested ? 'Notified' : 'Notify Me'}
+                                    </Text>
+                                </View>
+                            )}
+                        </LinearGradient>
+                    </TouchableOpacity>
+                ) : (
+                    <TouchableOpacity
+                        onPress={() => handleAddToCart(true)}
+                        activeOpacity={0.85}
+                        disabled={(!inCart && isOutOfStock) || ctaBusy}
+                        style={styles.primaryBtnWrap}
+                    >
+                        <LinearGradient
+                            colors={
+                                (!inCart && isOutOfStock) || ctaBusy
+                                    ? ['#6c9180', '#6c9180']
+                                    : ['#0D614E', '#14937A']
+                            }
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                            style={styles.primaryBtn}
+                        >
+                            {buyBusy ? (
+                                <ActivityIndicator size="small" color="#FFFFFF" />
+                            ) : (
+                                <Text style={styles.primaryBtnText}>
+                                    {inCart ? 'Go to cart' : 'Buy now'}
+                                </Text>
+                            )}
+                        </LinearGradient>
+                    </TouchableOpacity>
+                )}
+            </View>
+        </View>
+    );
 
     return (
         <SafeAreaView style={styles.safeArea}>
@@ -833,6 +999,16 @@ const ProductDetails = (props: any) => {
                 ref={scrollRef}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
+                scrollEventThrottle={16}
+                onLayout={(event: LayoutChangeEvent) => {
+                    viewportHRef.current = event.nativeEvent.layout.height;
+                    syncStickyBar();
+                }}
+                onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+                    scrollYRef.current = event.nativeEvent.contentOffset.y;
+                    viewportHRef.current = event.nativeEvent.layoutMeasurement.height;
+                    syncStickyBar();
+                }}
             >
                 <View style={styles.galleryWrap}>
                     <Detailimages
@@ -984,7 +1160,8 @@ const ProductDetails = (props: any) => {
                                 <View style={styles.hurryStrip}>
                                     <TablerIcon name="flame" size={14} color="#C2410C" />
                                     <Text style={styles.hurryText}>
-                                        Hurry! Only {stockDisplay.qty} left at this price
+                                        {lowstockText}
+                                        {/* Hurry! Only {stockDisplay.qty} left at this price */}
                                     </Text>
                                 </View>
                             ) : (
@@ -1074,15 +1251,16 @@ const ProductDetails = (props: any) => {
                         </View>
                     ) : null}
 
-                    <View style={styles.deliveryRow}>
-                        <View style={styles.deliveryIcon}>
-                            <TablerIcon name="truck" size={14} color={Colors.primaryColor} />
-                        </View>
-                        <Text style={styles.deliveryText}>
-                            {delivery_expection}{' '}
+                    {delivery_expection ? (
+                        <View style={styles.deliveryRow}>
+                            <View style={styles.deliveryIcon}>
+                                <TablerIcon name="truck" size={14} color={Colors.primaryColor} />
+                            </View>
+                            <Text style={styles.deliveryText}>
+                                {delivery_expection}{' '}
 
-                        </Text>
-                    </View>
+                            </Text>
+                        </View>) : null}
 
                 </View>
                 {variants.length > 0 && (
@@ -1217,16 +1395,20 @@ const ProductDetails = (props: any) => {
                         </>
                     ) : null}
                     <View style={styles.trustDivider} />
-                    <View style={styles.trustItem}>
-                        <View style={[styles.trustIcon, { backgroundColor: '#EEF2FF' }]}>
-                            <TablerIcon name="currency-rupee" size={15} color="#3730A3" />
+                    <TouchableOpacity
+                        style={styles.priceInfoBtn}
+                        activeOpacity={0.8}
+                        onPress={() => setPriceInfoVisible(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Price info"
+                    >
+                        <View style={styles.priceInfoBtnIcon}>
+                            <TablerIcon name="currency-rupee" size={14} color="#FFFFFF" />
                         </View>
-                        <Text style={styles.trustText} numberOfLines={2}>
-
-                            {`Price info`}
-                            {/* {`Price info\n${formatRupee(pack?.selling_price)}`} */}
+                        <Text style={styles.priceInfoBtnText} numberOfLines={1}>
+                            Price info
                         </Text>
-                    </View>
+                    </TouchableOpacity>
                 </View>
 
                 {(highlightLines.length > 0 || !!fullDescription) && (
@@ -1345,134 +1527,105 @@ const ProductDetails = (props: any) => {
                 ) : null}
 
                 {!!discoveryProductId && (
-                    <View style={styles.discoveryWrap}>
-                        <ProductDetailsDiscovery
-                            productId={discoveryProductId}
-                            navigation={props.navigation}
-                            excludeVariantId={varientID}
-                        />
-                    </View>
+                    <>
+                        <View style={{ height: 16 }} />
+                        <View
+                            style={styles.discoveryWrap}
+                            onLayout={(event: LayoutChangeEvent) => {
+                                productInfoEndYRef.current = event.nativeEvent.layout.y;
+                                syncStickyBar();
+                            }}
+                        >
+                            <ProductDetailsDiscovery
+                                productId={discoveryProductId}
+                                navigation={props.navigation}
+                                excludeVariantId={varientID}
+                            />
+                        </View>
+                    </>
                 )}
 
                 <AyurmuniCloseCard variant="balance" style={styles.closeCard} />
 
-                <View style={{ height: 108 }} />
+                <View style={{ height: stickyBarVisible || !discoveryProductId ? 108 : 16 }} />
             </ScrollView>
 
-            <View
-                style={[
-                    styles.stickyBar,
-                    { paddingBottom: Math.max(insets.bottom, 8) },
-                ]}
+            {stickyBarVisible ? renderPurchaseBar() : null}
+
+            <Modal
+                visible={priceInfoVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setPriceInfoVisible(false)}
             >
-                <View style={styles.stickyRow}>
-                    <View style={styles.stickyPriceBox}>
-                        <RupeeAmount
-                            value={totalPrice.toFixed(0)}
-                            style={styles.stickyPrice}
-                        />
-                        {inCart ? (
-                            <Text style={styles.stickyHint}>{cartQty} in cart</Text>
-                        ) : saveAmount > 0 ? (
-                            <Text style={styles.stickySave}>
-                                Save {formatRupee(saveAmount * cartDisplayQty)}
-                            </Text>
-                        ) : (
-                            <Text style={styles.stickyHint}>Total</Text>
-                        )}
-                    </View>
-                    {inCart ? (
-                        <View style={styles.stickyStepperWrap}>
-                            <CompactQtyStepper
-                                quantity={cartQty}
-                                onIncrease={increaseQty}
-                                onDecrease={decreaseQty}
-                                disabled={isOutOfStock}
-                                maxQuantity={maxQty}
-                                minQuantity={0}
-                                large
+                <Pressable
+                    style={styles.priceInfoOverlay}
+                    onPress={() => setPriceInfoVisible(false)}
+                >
+                    <Pressable
+                        style={styles.priceInfoCard}
+                        onPress={e => e.stopPropagation()}
+                    >
+                        <View style={styles.priceInfoHeader}>
+                            <Text style={styles.priceInfoTitle}>Price info</Text>
+                            <TouchableOpacity
+                                onPress={() => setPriceInfoVisible(false)}
+                                hitSlop={8}
+                                accessibilityRole="button"
+                                accessibilityLabel="Close price info"
+                            >
+                                <TablerIcon name="x" size={18} color="#64748B" />
+                            </TouchableOpacity>
+                        </View>
+
+                        <View style={styles.priceInfoRow}>
+                            <Text style={styles.priceInfoLabel}>Selling price</Text>
+                            <RupeeAmount
+                                value={packSelling}
+                                style={styles.priceInfoValue}
                             />
                         </View>
-                    ) : (
-                        <TouchableOpacity
-                            style={[
-                                styles.secondaryBtn,
-                                (isOutOfStock || ctaBusy) && styles.btnDisabled,
-                            ]}
-                            onPress={() => handleAddToCart(false)}
-                            activeOpacity={0.85}
-                            disabled={isOutOfStock || ctaBusy}
-                        >
-                            {addBusy ? (
-                                <ActivityIndicator size="small" color={Colors.primaryColor} />
-                            ) : (
-                                <View style={styles.ctaInner}>
-                                    <TablerIcon
-                                        name="shopping-cart"
-                                        size={15}
-                                        color={isOutOfStock ? '#94A3B8' : Colors.primaryColor}
-                                    />
-                                    <Text style={styles.secondaryBtnText}>
-                                        {isOutOfStock ? 'Sold out' : 'Add to cart'}
-                                    </Text>
-                                </View>
-                            )}
-                        </TouchableOpacity>
-                    )}
-                    {!inCart && isOutOfStock ? (
-                        <TouchableOpacity
-                            onPress={handleNotifyMe}
-                            activeOpacity={0.85}
-                            disabled={notifyBusy}
-                            style={styles.primaryBtnWrap}
-                        >
-                            <LinearGradient
-                                colors={['#0D614E', '#14937A']}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 1 }}
-                                style={styles.primaryBtn}
-                            >
-                                {notifyBusy ? (
-                                    <ActivityIndicator size="small" color="#FFFFFF" />
-                                ) : (
-                                    <View style={styles.ctaInner}>
-                                        <TablerIcon name="bell" size={15} color="#FFFFFF" />
-                                        <Text style={styles.primaryBtnText}>
-                                            {notifyRequested ? 'Notified' : 'Notify Me'}
-                                        </Text>
-                                    </View>
-                                )}
-                            </LinearGradient>
-                        </TouchableOpacity>
-                    ) : (
-                        <TouchableOpacity
-                            onPress={() => handleAddToCart(true)}
-                            activeOpacity={0.85}
-                            disabled={(!inCart && isOutOfStock) || ctaBusy}
-                            style={styles.primaryBtnWrap}
-                        >
-                            <LinearGradient
-                                colors={
-                                    (!inCart && isOutOfStock) || ctaBusy
-                                        ? ['#6c9180', '#6c9180']
-                                        : ['#0D614E', '#14937A']
-                                }
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 1 }}
-                                style={styles.primaryBtn}
-                            >
-                                {buyBusy ? (
-                                    <ActivityIndicator size="small" color="#FFFFFF" />
-                                ) : (
-                                    <Text style={styles.primaryBtnText}>
-                                        {inCart ? 'Go to cart' : 'Buy now'}
-                                    </Text>
-                                )}
-                            </LinearGradient>
-                        </TouchableOpacity>
-                    )}
-                </View>
-            </View>
+                        {packMrp > 0 ? (
+                            <View style={styles.priceInfoRow}>
+                                <Text style={styles.priceInfoLabel}>MRP</Text>
+                                <RupeeAmount
+                                    value={packMrp}
+                                    style={styles.priceInfoValue}
+                                />
+                            </View>
+                        ) : null}
+                        {packDiscountPct > 0 ? (
+                            <View style={styles.priceInfoRow}>
+                                <Text style={styles.priceInfoLabel}>Discount</Text>
+                                <Text style={styles.priceInfoValue}>
+                                    {formatDiscountOff(packDiscountPct)}
+                                </Text>
+                            </View>
+                        ) : null}
+                        {packSave > 0 ? (
+                            <View style={styles.priceInfoRow}>
+                                <Text style={styles.priceInfoLabel}>You save</Text>
+                                <RupeeAmount
+                                    value={packSave}
+                                    style={styles.priceInfoSave}
+                                />
+                            </View>
+                        ) : null}
+                        <View style={styles.priceInfoRow}>
+                            <Text style={styles.priceInfoLabel}>Taxes</Text>
+                            <Text style={styles.priceInfoValue}>
+                                {packGstPercent > 0
+                                    ? `Inclusive of all taxes (GST ${packGstPercent}%)`
+                                    : 'Inclusive of all taxes'}
+                            </Text>
+                        </View>
+
+                        <Text style={styles.priceInfoNote}>
+                            MRP may vary by batch. Any additional charges will be shown at checkout before purchase
+                        </Text>
+                    </Pressable>
+                </Pressable>
+            </Modal>
         </SafeAreaView>
     );
 };
@@ -2075,10 +2228,99 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.PoppinsMedium,
         textAlign: 'center',
     },
+    priceInfoBtn: {
+        // flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        minHeight: 34,
+        paddingHorizontal: 5,
+        paddingVertical: 5,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: Colors.primaryColor,
+        backgroundColor: '#EAF8F4',
+    },
+    priceInfoBtnIcon: {
+        width: 20,
+        height: 20,
+        borderRadius: 10,
+        backgroundColor: Colors.primaryColor,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    priceInfoBtnText: {
+        fontSize: 11,
+        lineHeight: 15,
+        color: Colors.primaryColor,
+        fontFamily: Fonts.PoppinsSemiBold,
+    },
     trustDivider: {
         width: StyleSheet.hairlineWidth,
         height: 28,
         backgroundColor: '#E2E8F0',
+    },
+    priceInfoOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(15, 23, 42, 0.45)',
+        justifyContent: 'center',
+        paddingHorizontal: 24,
+    },
+    priceInfoCard: {
+        backgroundColor: '#FFFFFF',
+        borderRadius: 16,
+        paddingHorizontal: 16,
+        paddingTop: 14,
+        paddingBottom: 16,
+        borderWidth: 1,
+        borderColor: '#E2E8F0',
+    },
+    priceInfoHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 12,
+    },
+    priceInfoTitle: {
+        fontSize: 16,
+        fontFamily: Fonts.PoppinsSemiBold,
+        color: '#0F172A',
+    },
+    priceInfoRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        justifyContent: 'space-between',
+        gap: 12,
+        paddingVertical: 7,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: '#E2E8F0',
+    },
+    priceInfoLabel: {
+        flexShrink: 0,
+        fontSize: 13,
+        fontFamily: Fonts.PoppinsMedium,
+        color: '#64748B',
+    },
+    priceInfoValue: {
+        flex: 1,
+        textAlign: 'right',
+        fontSize: 13,
+        fontFamily: Fonts.PoppinsSemiBold,
+        color: '#0F172A',
+    },
+    priceInfoSave: {
+        flex: 1,
+        textAlign: 'right',
+        fontSize: 13,
+        fontFamily: Fonts.PoppinsSemiBold,
+        color: '#15803D',
+    },
+    priceInfoNote: {
+        marginTop: 12,
+        fontSize: 12,
+        lineHeight: 18,
+        fontFamily: Fonts.PoppinsRegular,
+        color: '#475569',
     },
 
     variantRow: { paddingVertical: 2, gap: 10, paddingRight: 4 },

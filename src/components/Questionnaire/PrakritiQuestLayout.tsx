@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo, useRef } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,10 @@ import {
   ActivityIndicator,
   TextInput,
   BackHandler,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  InputAccessoryView,
 } from 'react-native';
 import Animated, {
   FadeInDown,
@@ -426,15 +430,44 @@ const QuestLayoutInner = ({
     else handleBack();
   };
   const onHeaderBack = () => {
+    Keyboard.dismiss();
     if (step === 0) {
       onExitQuest();
       return;
     }
     handleBack();
   };
+  const onContinuePress = () => {
+    Keyboard.dismiss();
+    play('select');
+    handleNext();
+  };
+  const keyboardOpenRef = useRef(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, e => {
+      keyboardOpenRef.current = true;
+      setKeyboardHeight(e.endCoordinates?.height ?? 0);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      keyboardOpenRef.current = false;
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (keyboardOpenRef.current) {
+        Keyboard.dismiss();
+        return true;
+      }
       onHeaderBack();
       return true;
     });
@@ -480,6 +513,16 @@ const QuestLayoutInner = ({
       <View style={[styles.orb, styles.orbBR, { backgroundColor: theme.orbB }]} />
 
       <SafeAreaView style={styles.safeOuter} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        style={[
+          styles.keyboardWrap,
+          Platform.OS === 'android' && keyboardHeight > 0
+            ? { paddingBottom: keyboardHeight }
+            : null,
+        ]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={0}
+      >
         {/* Dense brand + actions row */}
         <View style={styles.topBar}>
           <Pressable
@@ -607,11 +650,13 @@ const QuestLayoutInner = ({
             </Text>
           </View>
 
-          <Text style={styles.question}>
-            {basicInfoStep
-              ? 'Share your basic information'
-              : currentStep.question}
-          </Text>
+          <Pressable onPress={Keyboard.dismiss}>
+            <Text style={styles.question}>
+              {basicInfoStep
+                ? 'Share your basic information'
+                : currentStep.question}
+            </Text>
+          </Pressable>
 
           {currentStep.answer_type === 'multi_choice' ? (
             <Text style={styles.multiHint}>Select all that apply</Text>
@@ -640,7 +685,7 @@ const QuestLayoutInner = ({
                   (submitting || (!basicInfoStep && isDisabled)) && styles.continueDisabled,
                 ]}
                 disabled={submitting || (!basicInfoStep && isDisabled)}
-                onPress={() => { play('select'); handleNext(); }}
+                onPress={onContinuePress}
               >
                 {submitting ? <ActivityIndicator color="#FFF" /> : (
                   <Text style={styles.continueText}>Continue</Text>
@@ -657,7 +702,32 @@ const QuestLayoutInner = ({
                 value={answers[stepKey] ?? ''}
                 onChangeText={handleTextChange}
                 style={[styles.input, styles.inputFlex]}
+                blurOnSubmit={false}
+                inputAccessoryViewID={
+                  Platform.OS === 'ios' ? 'questTextDone' : undefined
+                }
               />
+              {Platform.OS === 'ios' ? (
+                <InputAccessoryView nativeID="questTextDone">
+                  <View style={styles.keyboardAccessory}>
+                    <Pressable
+                      onPress={Keyboard.dismiss}
+                      hitSlop={8}
+                      style={styles.keyboardDoneBtn}
+                    >
+                      <Text style={styles.keyboardDoneText}>Done</Text>
+                    </Pressable>
+                  </View>
+                </InputAccessoryView>
+              ) : keyboardHeight > 0 ? (
+                <Pressable
+                  onPress={Keyboard.dismiss}
+                  hitSlop={8}
+                  style={styles.androidDoneBtn}
+                >
+                  <Text style={styles.keyboardDoneText}>Done</Text>
+                </Pressable>
+              ) : null}
               <Pressable
                 style={[
                   styles.continueBtn,
@@ -665,7 +735,7 @@ const QuestLayoutInner = ({
                   (isDisabled || submitting) && styles.continueDisabled,
                 ]}
                 disabled={isDisabled || submitting}
-                onPress={() => { play('select'); handleNext(); }}
+                onPress={onContinuePress}
               >
                 {submitting ? <ActivityIndicator color="#FFF" /> : (
                   <Text style={styles.continueText}>
@@ -718,7 +788,7 @@ const QuestLayoutInner = ({
                     (isDisabled || submitting) && styles.continueDisabled,
                   ]}
                   disabled={isDisabled || submitting}
-                  onPress={() => { play('select'); handleNext(); }}
+                  onPress={onContinuePress}
                 >
                   {submitting ? <ActivityIndicator color="#FFF" /> : (
                     <Text style={styles.continueText}>
@@ -747,6 +817,7 @@ const QuestLayoutInner = ({
             {showSkip ? (
               <Pressable
                 onPress={() => {
+                  Keyboard.dismiss();
                   play('select');
                   handleSkip();
                 }}
@@ -758,13 +829,17 @@ const QuestLayoutInner = ({
               </Pressable>
             ) : null}
             <Pressable
-              onPress={onExitQuest}
+              onPress={() => {
+                Keyboard.dismiss();
+                onExitQuest();
+              }}
               style={[styles.exitBtn, { backgroundColor: Colors.primaryColor }]}
             >
               <Text style={styles.exitText}>Exit Quest</Text>
             </Pressable>
           </View>
         </Animated.View>
+      </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
   );
@@ -1017,6 +1092,30 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   inputFlex: { flex: 1 },
+  keyboardWrap: { flex: 1 },
+  keyboardAccessory: {
+    backgroundColor: '#F8FAFC',
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    alignItems: 'flex-end',
+  },
+  keyboardDoneBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  keyboardDoneText: {
+    fontFamily: Fonts.PoppinsSemiBold,
+    fontSize: 15,
+    color: Colors.primaryColor,
+  },
+  androidDoneBtn: {
+    alignSelf: 'flex-end',
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    marginBottom: 4,
+  },
   option: {
     flexDirection: 'row',
     alignItems: 'center',

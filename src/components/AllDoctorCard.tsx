@@ -17,6 +17,7 @@ import {
   formatConsultationFeeLabel,
   resolveDoctorSpecializationLabels,
   isDietitian,
+  isDoctorVerified,
 } from '../utils/doctorUtils';
 
 type ProfileImage = string | { url?: string } | null | undefined;
@@ -26,6 +27,7 @@ export interface DoctorItem {
   doctor_id?: string | number;
   is_favorite?: boolean;
   is_favourite?: boolean;
+  is_verified?: boolean;
   image?: ProfileImage;
   name?: string;
   full_name?: string;
@@ -112,6 +114,7 @@ const AllDoctorCard: React.FC<Props> = ({
     <DoctorListCard
       name={getDoctorDisplayName(item)}
       isDietitian={isDietitian(item)}
+      verified={isDoctorVerified(item)}
       speciality={speciality}
       ratingLabel={ratingLabel}
       reviews={item?.total_reviews ?? item?.reviewCount ?? 0}

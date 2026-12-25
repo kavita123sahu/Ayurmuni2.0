@@ -29,6 +29,7 @@ import { Utils } from '../../common/Utils';
 import { Colors } from '../../common/Colors';
 import { AuthTheme as C } from '../../common/AuthTheme';
 import { parseDeletedAccountInfo } from '../../services/ProfileServices';
+import { startOtpSmsConsent } from '../../utils/otpAutofill';
 import TablerIcon, { TablerIconName } from '../../components/TablerIcon';
 import InfiniteMarquee from '../../components/InfiniteMarquee';
 import PolicyContentRenderer from '../../components/PolicyContentRenderer';
@@ -275,9 +276,11 @@ const PhoneAuthScreen = (props: any) => {
         phone_number: fullPhone,
       };
 
+      // Open the SMS consent window before the OTP message can arrive.
+      void startOtpSmsConsent();
+
       const response: any = await _AUTH_SERVICE.send_otp(send_data);
 
-      const OTP = response?.data?.otp;
       const deletedInfo = parseDeletedAccountInfo(response);
 
       const isCustomer = response?.data?.user_roles?.some(
@@ -293,8 +296,6 @@ const PhoneAuthScreen = (props: any) => {
           held_at: Date.now(),
         });
 
-        Utils.storeData('_OTP', OTP);
-
         props.navigation.navigate('OtpVerify', {
           phone,
           customer: isCustomer,
@@ -307,8 +308,6 @@ const PhoneAuthScreen = (props: any) => {
       }
 
       if (response?.success) {
-        Utils.storeData('_OTP', OTP);
-
         showSuccessToast(
           response.message || 'OTP sent successfully',
           'success',

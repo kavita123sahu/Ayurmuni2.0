@@ -43,7 +43,8 @@ import { resolveProductImageUri } from '../../utils/imageUtils';
 import { extractReviewsList } from '../../utils/reviewUtils';
 import { consumePendingProductReview } from '../../utils/pendingProductReview';
 import { cancelOrder, extractOrderDetail, getOrderById, getOrders, normalizeOrdersList, pollOrderTracking } from '../../services/OrderService';
-import { getAddresses } from '../../services/ProfileServices';
+import { getAddresses, user_profile } from '../../services/ProfileServices';
+import { Utils } from '../../common/Utils';
 import { downloadPdfToDevice } from '../../utils/fileDownloadUtils';
 import { formatOrderId } from '../../utils/formatDisplayId';
 import { buildOrderInvoiceDocument } from '../../documents/orderInvoice';
@@ -90,6 +91,17 @@ type OrderItemRow = {
 };
 
 // ─── Status enums ────────────────────────────────────────────────────────────
+
+const invoiceProfileName = (info: any) => {
+  const joined = [info?.first_name, info?.last_name]
+    .map((part: any) => String(part ?? '').trim())
+    .filter(Boolean)
+    .join(' ');
+  return (
+    joined ||
+    String(info?.full_name || info?.name || info?.customer_name || '').trim()
+  );
+};
 
 const ORDER_STATUS = {
   PENDING: 'pending',
@@ -601,6 +613,26 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
         } catch {
           // Keep the order snapshot when saved addresses cannot be loaded.
         }
+      }
+      try {
+        const cached = await Utils.getData('_USER_INFO');
+        let profile = cached;
+        try {
+          const profileRes: any = await user_profile();
+          profile = profileRes?.data || cached;
+        } catch {
+          // Keep the cached profile when the live profile cannot be loaded.
+        }
+        const profileName = invoiceProfileName(profile);
+        if (profileName || profile) {
+          invoiceOrder = {
+            ...invoiceOrder,
+            customer_name: profileName || invoiceOrder?.customer_name,
+            user: invoiceOrder?.user || profile || undefined,
+          };
+        }
+      } catch {
+        // Keep the order snapshot when the profile name cannot be loaded.
       }
       const pdfBytes = await createDocumentPdfBytes(
         buildOrderInvoiceDocument(invoiceOrder),

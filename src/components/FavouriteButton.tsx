@@ -1,10 +1,10 @@
 import React, { useRef } from 'react';
 import {
-  TouchableOpacity,
   Animated,
   StyleProp,
   ViewStyle,
 } from 'react-native';
+import { TouchableOpacity } from 'react-native-gesture-handler';
 import { Colors } from '../common/Colors';
 import { Ionicons } from '../common/Vector';
 interface FavouriteButtonProps {

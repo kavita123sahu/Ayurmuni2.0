@@ -14,9 +14,10 @@ import {
   Platform,
   useWindowDimensions,
 } from 'react-native';
-import Video from 'react-native-video';
+import Video, { VideoRef } from 'react-native-video';
 import LinearGradient from 'react-native-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { Fonts } from '../../common/Fonts';
 import { Images } from '../../common/Images';
 import { Videos } from '../../common/Videos';
@@ -100,8 +101,9 @@ const WelcomeScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
   const { width: SW, height: SH } = useWindowDimensions();
   const listRef = useRef<FlatList>(null);
+  const videoRef = useRef<VideoRef>(null);
+  const isFocused = useIsFocused();
   const [index, setIndex] = useState(0);
-  const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
 
   const fadeIn = useRef(new Animated.Value(0)).current;
@@ -153,11 +155,26 @@ const WelcomeScreen = ({ navigation }: any) => {
     return () => pulse.stop();
   }, [fadeIn, rise, logoPulse]);
 
+  const replayWelcomeVideo = useCallback(() => {
+    setVideoFailed(false);
+    videoRef.current?.seek(0);
+  }, []);
+
   const goTo = useCallback((next: number) => {
     const clamped = ((next % STORIES.length) + STORIES.length) % STORIES.length;
     listRef.current?.scrollToIndex({ index: clamped, animated: true });
     setIndex(clamped);
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      setIndex(0);
+      indexRef.current = 0;
+      listRef.current?.scrollToOffset({ offset: 0, animated: false });
+      replayWelcomeVideo();
+      return undefined;
+    }, [replayWelcomeVideo]),
+  );
 
   // Auto-scroll images only — never skip the video before it finishes
   useEffect(() => {
@@ -189,10 +206,11 @@ const WelcomeScreen = ({ navigation }: any) => {
   }, [index, videoFailed, videoIndex]);
 
   useEffect(() => {
-    if (index !== videoIndex || videoFailed || videoReady) return;
-    const timer = setTimeout(() => setVideoFailed(true), 4000);
-    return () => clearTimeout(timer);
-  }, [index, videoFailed, videoIndex, videoReady]);
+    if (!isFocused || index !== videoIndex || videoFailed) {
+      return;
+    }
+    videoRef.current?.seek(0);
+  }, [index, isFocused, videoFailed, videoIndex]);
 
   const onVideoEnd = useCallback(() => {
     if (indexRef.current !== videoIndex) {
@@ -238,28 +256,38 @@ const WelcomeScreen = ({ navigation }: any) => {
 
   const renderSlide = ({ item }: { item: StorySlide }) => (
     <View style={[styles.slide, { width: SW, height: SH, backgroundColor: '#04201A' }]}>
-      {item.kind === 'video' && !videoFailed ? (
-        <Video
-          source={Videos.welcome}
-          style={[styles.slideMedia, { width: SW, height: SH }]}
-          resizeMode="cover"
-          repeat={false}
-          muted
-          paused={index !== videoIndex}
-          playInBackground={false}
-          playWhenInactive={false}
-          ignoreSilentSwitch="ignore"
-          controls={false}
-          disableFocus
-          shutterColor="#04201A"
-          onLoad={() => setVideoReady(true)}
-          onReadyForDisplay={() => setVideoReady(true)}
-          onEnd={onVideoEnd}
-          onError={() => setVideoFailed(true)}
-        />
+      {item.kind === 'video' ? (
+        <>
+          <Image
+            source={Images.welcomePoster}
+            style={[styles.slideMedia, { width: SW, height: SH }]}
+            resizeMode="cover"
+          />
+          {!videoFailed ? (
+            <Video
+              ref={videoRef}
+              source={Videos.welcome}
+              style={[styles.slideMedia, { width: SW, height: SH }]}
+              resizeMode="cover"
+              repeat={false}
+              muted
+              paused={!isFocused || index !== videoIndex}
+              playInBackground={false}
+              playWhenInactive={false}
+              ignoreSilentSwitch="ignore"
+              controls={false}
+              disableFocus
+              shutterColor="transparent"
+              poster={Image.resolveAssetSource(Images.welcomePoster).uri}
+              posterResizeMode="cover"
+              onEnd={onVideoEnd}
+              onError={() => setVideoFailed(true)}
+            />
+          ) : null}
+        </>
       ) : (
         <Image
-          source={item.kind === 'image' ? item.source : Images.BackgroundImage}
+          source={item.source}
           style={[styles.slideMedia, { width: SW, height: SH }]}
           resizeMode="cover"
         />
@@ -305,9 +333,9 @@ const WelcomeScreen = ({ navigation }: any) => {
           index: i,
         })}
         onScrollToIndexFailed={() => { }}
-        windowSize={3}
-        initialNumToRender={2}
-        maxToRenderPerBatch={2}
+        windowSize={STORIES.length + 1}
+        initialNumToRender={STORIES.length}
+        maxToRenderPerBatch={STORIES.length}
         removeClippedSubviews={false}
       />
 

@@ -8,6 +8,7 @@ import { DOCTOR_GRID } from '../constants/doctorGridLayout';
 import { RupeeAmount } from '../utils/currencyUtils';
 import DoctorAvatar from './DoctorAvatar';
 import DietitianBadge from './DietitianBadge';
+import TablerIcon from './TablerIcon';
 
 /** Doctor photo letterbox / empty slot — brand green across all cards. */
 const DOCTOR_PHOTO_BG = '#055c4f';
@@ -24,11 +25,14 @@ type Props = {
   availabilityLabel?: string;
   onPress?: () => void;
   onConsultPress?: () => void;
+  consultLabel?: string;
   topRight?: React.ReactNode;
   variant?: 'list' | 'grid';
   cardWidth?: number;
   /** `is_dietitian` → "Dietitian" badge on photo top-right. */
   isDietitian?: boolean;
+  /** `is_verified` → Verified badge, matching the website doctor cards. */
+  verified?: boolean;
   /** Full photo in the slot (same on Home, Consult, All Doctors, Favourites). */
   imageResizeMode?: 'cover' | 'contain';
 };
@@ -56,9 +60,11 @@ const DoctorListCard = ({
   availabilityLabel,
   onPress,
   onConsultPress,
+  consultLabel = 'Consult Now',
   topRight,
   variant = 'list',
   isDietitian = false,
+  verified = false,
   imageResizeMode = 'contain',
 }: Props) => {
   const isGrid = variant === 'grid';
@@ -78,6 +84,8 @@ const DoctorListCard = ({
     }
     onPress?.();
   };
+
+  const ctaLabel = String(consultLabel || '').trim() || 'Consult Now';
 
   const renderStatusBadge = () => (
     <View
@@ -134,6 +142,14 @@ const DoctorListCard = ({
     isDietitian ? (
       <View style={styles.dietitianOverlay} pointerEvents="none">
         <DietitianBadge visible style={styles.dietitianOverlayBadge} />
+      </View>
+    ) : null;
+
+  const renderVerifiedBadge = () =>
+    verified ? (
+      <View style={styles.verifiedBadge} pointerEvents="none">
+        <TablerIcon name="shield" size={10} color="#FFFFFF" />
+        <Text style={styles.verifiedBadgeText}>Verified</Text>
       </View>
     ) : null;
 
@@ -199,6 +215,7 @@ const DoctorListCard = ({
           />
           {renderStatusBadge()}
           {renderDietitianOverlay()}
+          {renderVerifiedBadge()}
           {topRight ? (
             <View
               style={[
@@ -222,7 +239,7 @@ const DoctorListCard = ({
 
           <View style={styles.gridCtaSpacer} />
           <Pressable style={styles.gridCta} onPress={handleConsult}>
-            <Text style={styles.gridCtaText}>Consult Now</Text>
+            <Text style={styles.gridCtaText}>{ctaLabel}</Text>
           </Pressable>
         </View>
       </Pressable>
@@ -248,6 +265,7 @@ const DoctorListCard = ({
         />
         {renderStatusBadge()}
         {renderDietitianOverlay()}
+        {renderVerifiedBadge()}
         {topRight ? (
           <View
             style={[
@@ -274,7 +292,7 @@ const DoctorListCard = ({
         {renderStatsFeeRow(false)}
 
         <Pressable style={styles.consultBtn} onPress={handleConsult}>
-          <Text style={styles.consultText}>Consult Now</Text>
+          <Text style={styles.consultText}>{ctaLabel}</Text>
         </Pressable>
       </View>
     </Pressable>
@@ -304,6 +322,26 @@ const styles = StyleSheet.create({
   dietitianOverlayBadge: {
     marginTop: 0,
     alignSelf: 'flex-end',
+  },
+  verifiedBadge: {
+    position: 'absolute',
+    left: 8,
+    bottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: Colors.primaryColor,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+    zIndex: 6,
+  },
+  verifiedBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    lineHeight: 12,
+    fontFamily: Fonts.PoppinsSemiBold,
+    includeFontPadding: false,
   },
   cardPressed: {
     opacity: 0.96,

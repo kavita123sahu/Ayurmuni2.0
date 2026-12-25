@@ -17,6 +17,7 @@ import {
   Easing,
   Dimensions,
   StatusBar,
+  DeviceEventEmitter,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
@@ -40,13 +41,19 @@ import {
 } from '../../services/pushNotificationService';
 import { AuthTheme as C } from '../../common/AuthTheme';
 import { acceptPolicies } from '../../services/PolicyServices';
+import {
+  consumeLastOtpCode,
+  extractOtpDigits,
+  OTP_LEN,
+  startOtpSmsConsent,
+  stopOtpSmsConsent,
+} from '../../utils/otpAutofill';
 
 const { height, width } = Dimensions.get('window');
 const isSmallDevice = height < 700;
 const COLLAGE_HEIGHT = Math.round(height * (isSmallDevice ? 0.28 : 0.32));
 const TILE_HEIGHT = Math.round(COLLAGE_HEIGHT * 0.64);
 const TILE_GAP = 10;
-const OTP_LEN = 4;
 const BOX_GAP = 10;
 const BOX_SIZE = Math.min(58, Math.floor((width - 64 - BOX_GAP * (OTP_LEN - 1)) / OTP_LEN));
 
@@ -124,7 +131,7 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
   const [notifPromptVisible, setNotifPromptVisible] = useState(false);
   const [notifPromptLoading, setNotifPromptLoading] = useState(false);
   const pendingRegisterOtpRef = useRef('');
-  const otpInputRefs = useRef<(TextInput | null)[]>([]);
+  const otpAutofillRef = useRef<TextInput | null>(null);
   const phoneNumber = props.route?.params?.phone;
   const NEW_CUSTOMER = props.route?.params?.customer;
   const accountDeleted = Boolean(props.route?.params?.accountDeleted);
@@ -242,6 +249,18 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
 
   useFocusEffect(
     useCallback(() => {
+      requestAnimationFrame(() => {
+        otpAutofillRef.current?.focus();
+      });
+      if (Platform.OS === 'android') {
+        void startOtpSmsConsent().then(() =>
+          consumeLastOtpCode().then(code => {
+            if (code) {
+              applyOtpDigits(code);
+            }
+          }),
+        );
+      }
       const onBackPress = () => {
         if (props.navigation?.canGoBack?.()) {
           props.navigation.goBack();
@@ -257,7 +276,7 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
   );
 
   const applyOtpDigits = useCallback((digits: string) => {
-    const cleaned = digits.replace(/[^0-9]/g, '').slice(0, OTP_LEN);
+    const cleaned = extractOtpDigits(digits);
     if (!cleaned) {
       return;
     }
@@ -269,24 +288,37 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
     const focusAt = Math.min(cleaned.length, OTP_LEN - 1);
     setFocusedIndex(focusAt);
     requestAnimationFrame(() => {
-      otpInputRefs.current[focusAt]?.focus();
+      otpAutofillRef.current?.focus();
     });
   }, []);
 
-  const loadStoredOtp = useCallback(async () => {
-    try {
-      const storedOtp = await Utils.getData('_OTP');
-      if (storedOtp) {
-        applyOtpDigits(String(storedOtp));
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  }, [applyOtpDigits]);
-
   useEffect(() => {
-    loadStoredOtp();
-  }, [loadStoredOtp]);
+    requestAnimationFrame(() => {
+      otpAutofillRef.current?.focus();
+    });
+    if (Platform.OS !== 'android') {
+      return;
+    }
+    const subscription = DeviceEventEmitter.addListener(
+      'otpSmsReceived',
+      (payload: { code?: string }) => {
+        if (payload?.code) {
+          applyOtpDigits(String(payload.code));
+        }
+      },
+    );
+    void startOtpSmsConsent().then(() =>
+      consumeLastOtpCode().then(code => {
+        if (code) {
+          applyOtpDigits(code);
+        }
+      }),
+    );
+    return () => {
+      subscription.remove();
+      stopOtpSmsConsent();
+    };
+  }, [applyOtpDigits]);
 
   const shake = () => {
     shakeAnim.setValue(0);
@@ -634,39 +666,11 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
     }
   };
 
-  const handleOTPChange = (text: string, index: number) => {
-    const cleaned = text.replace(/[^0-9]/g, '');
-
-    // SMS autofill / paste of full code
-    if (cleaned.length > 1) {
-      applyOtpDigits(cleaned);
-      return;
-    }
-
-    const digit = cleaned.slice(-1);
-    const newOtp = [...otp];
-    newOtp[index] = digit;
-    setOtp(newOtp);
-
-    if (digit && index < OTP_LEN - 1) {
-      setFocusedIndex(index + 1);
-      otpInputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleKeyPress = (key: string, index: number) => {
-    if (key !== 'Backspace') {
-      return;
-    }
-    const newOtp = [...otp];
-    if (otp[index]) {
-      newOtp[index] = '';
-      setOtp(newOtp);
-    } else if (index > 0) {
-      newOtp[index - 1] = '';
-      setOtp(newOtp);
-      setFocusedIndex(index - 1);
-      otpInputRefs.current[index - 1]?.focus();
+  const handleAutofillChange = (text: string) => {
+    applyOtpDigits(text);
+    if (!text.replace(/[^0-9]/g, '')) {
+      setOtp(['', '', '', '']);
+      setFocusedIndex(0);
     }
   };
 
@@ -681,7 +685,16 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
     setResendTimer(60);
     setOtp(['', '', '', '']);
     setFocusedIndex(0);
-    otpInputRefs.current[0]?.focus();
+    otpAutofillRef.current?.focus();
+    if (Platform.OS === 'android') {
+      void startOtpSmsConsent().then(() =>
+        consumeLastOtpCode().then(code => {
+          if (code) {
+            applyOtpDigits(code);
+          }
+        }),
+      );
+    }
 
     try {
       const send_data = {
@@ -689,8 +702,6 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
       };
 
       const response: any = await _AUTH_SERVICE.send_otp(send_data);
-      Utils.storeData('_OTP', response?.data?.otp);
-      await loadStoredOtp();
 
       if (response?.success) {
         setResendTimer(60);
@@ -808,33 +819,49 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
                 style={[styles.otpContainer, { transform: [{ translateX: shakeAnim }] }]}
               >
                 {otp.map((digit, index) => (
-                  <TextInput
+                  <View
                     key={index}
-                    ref={ref => {
-                      otpInputRefs.current[index] = ref;
-                    }}
+                    pointerEvents="none"
                     style={[
                       styles.otpInput,
                       digit ? styles.otpFilled : null,
                       focusedIndex === index ? styles.otpFocused : null,
                     ]}
-                    value={digit}
-                    onChangeText={text => handleOTPChange(text, index)}
-                    onKeyPress={({ nativeEvent }) =>
-                      handleKeyPress(nativeEvent.key, index)
-                    }
-                    onFocus={() => setFocusedIndex(index)}
-                    keyboardType="number-pad"
-                    maxLength={index === 0 ? OTP_LEN : 1}
-                    textAlign="center"
-                    autoFocus={index === 0}
-                    selectionColor={C.primary}
-                    placeholder=""
-                    textContentType={index === 0 ? 'oneTimeCode' : 'none'}
-                    autoComplete={index === 0 ? 'sms-otp' : 'off'}
-                    importantForAutofill={index === 0 ? 'yes' : 'no'}
-                  />
+                  >
+                    <Text
+                      style={[
+                        styles.otpDigit,
+                        digit ? styles.otpDigitFilled : null,
+                      ]}
+                    >
+                      {digit}
+                    </Text>
+                  </View>
                 ))}
+                <TextInput
+                  ref={otpAutofillRef}
+                  value={otp.join('')}
+                  onChangeText={handleAutofillChange}
+                  onFocus={() =>
+                    setFocusedIndex(Math.min(otp.join('').length, OTP_LEN - 1))
+                  }
+                  style={styles.otpAutofill}
+                  keyboardType="number-pad"
+                  maxLength={180}
+                  autoFocus
+                  caretHidden
+                  autoCorrect={false}
+                  spellCheck={false}
+                  textContentType="oneTimeCode"
+                  autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
+                  importantForAutofill="yes"
+                  autoCapitalize="none"
+                  underlineColorAndroid="transparent"
+                  selectionColor="transparent"
+                  cursorColor="transparent"
+                  accessibilityLabel="One time password"
+                  showSoftInputOnFocus
+                />
               </Animated.View>
 
               <View style={styles.metaRow}>
@@ -1062,17 +1089,29 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: C.border,
     backgroundColor: C.inputBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  otpDigit: {
     fontSize: 20,
     fontFamily: Fonts.PoppinsSemiBold,
     color: C.headline,
     textAlign: 'center',
-    textAlignVertical: 'center',
-    padding: 0,
+  },
+  otpDigitFilled: {
+    color: C.primary,
+  },
+  otpAutofill: {
+    ...StyleSheet.absoluteFillObject,
+    color: 'transparent',
+    backgroundColor: 'transparent',
+    opacity: 1,
+    fontSize: 16,
+    zIndex: 2,
   },
   otpFilled: {
     borderColor: C.primary,
     backgroundColor: C.inputSoft,
-    color: C.primary,
   },
   otpFocused: {
     borderColor: C.primary,
