@@ -32,6 +32,7 @@ import {
     orderPayableAmount,
     orderPaymentStatusLabel,
 } from '../../utils/orderPayload';
+import { logMetaPurchase } from '../../utils/metaEvents';
 
 type DeliveryAddress = {
     id: string;
@@ -254,6 +255,27 @@ const OrderConfirmation: React.FC = (props: any) => {
     );
     const payable = orderPayableAmount(orderResult);
     const paymentStatus = orderPaymentStatusLabel(orderResult);
+    const purchaseTrackedRef = useRef(false);
+
+    useEffect(() => {
+        if (purchaseTrackedRef.current) return;
+        purchaseTrackedRef.current = true;
+        logMetaPurchase({
+            value: Number(payable) || 0,
+            orderId: String(orderResult?.order_code || orderResult?.id || ''),
+            numItems: items.reduce(
+                (sum, item) => sum + Number(getItemQty(item) || 0),
+                0,
+            ),
+            source: 'order_confirmation',
+            contentIds: items
+                .map(item =>
+                    String(item?.variant?.variant_id ?? (item as any)?.variant_id ?? ''),
+                )
+                .filter(Boolean)
+                .join(','),
+        });
+    }, [items, orderResult, payable]);
 
     const renderItem: ListRenderItem<OrderItemType> = ({ item }) => (
         <OrderItem

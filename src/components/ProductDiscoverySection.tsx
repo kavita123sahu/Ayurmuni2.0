@@ -64,6 +64,7 @@ const ProductDiscoverySection = ({
         setProductData={setProducts}
         nested
         home={home}
+        clickSource={home ? 'home_discovery' : 'product_discovery'}
       />
     </View>
   );

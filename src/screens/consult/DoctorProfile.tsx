@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useState, useCallback, useMemo } from 'react';
+import React, { memo, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import {
     View,
     Text,
@@ -43,6 +43,7 @@ import {
     isDoctorAvailable,
 } from '../../utils/doctorUtils';
 import DietitianBadge from '../../components/DietitianBadge';
+import { logMetaViewContent } from '../../utils/metaEvents';
 import DoctorAvatar from '../../components/DoctorAvatar';
 
 /* -------------------------------------------------------------------------- */
@@ -620,6 +621,22 @@ const DoctorProfile = ({ navigation, route }: any) => {
             fetchAvailabilityPreview();
         }
     }, [doctorData, getDoctorDetails, fetchDoctorReviews, fetchAvailabilityPreview]);
+
+    const doctorViewTrackedRef = useRef('');
+    useEffect(() => {
+        const id = String(
+            getDoctorId(doctor) || doctor?.id || doctor?.doctor_id || '',
+        ).trim();
+        if (!id || doctorViewTrackedRef.current === id) return;
+        doctorViewTrackedRef.current = id;
+        logMetaViewContent({
+            contentId: id,
+            contentType: 'doctor',
+            name: getDoctorDisplayName(doctor),
+            price: Number(resolveConsultationFee(doctor) || 0),
+            source: 'doctor_profile',
+        });
+    }, [doctor, doctor?.id, doctor?.doctor_id]);
 
     const handleFavourite = async () => {
         const doctorId = getDoctorId(doctor);

@@ -245,7 +245,7 @@ const TopCategories = (props: any) => {
       />
 
       <View style={styles.flexContain}>
-      <TopSellingList data={topSelling} header ={true} isGrid={true} setProductData={()=>""} navigation={props.navigation}  />
+      <TopSellingList data={topSelling} header ={true} isGrid={true} setProductData={()=>""} navigation={props.navigation} clickSource="top_categories" />
       
       </View>
     </SafeAreaView>

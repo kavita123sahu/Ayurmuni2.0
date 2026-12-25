@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Ayurmuni</string>
-    <!-- Replace with the real Meta app id and client token. Keep in sync with src/config/thirdParty.ts -->
-    <string name="facebook_app_id">000000000000000</string>
-    <string name="facebook_client_token">PLACEHOLDER_META_CLIENT_TOKEN</string>
+    <!-- Keep in sync with src/config/thirdParty.ts meta.appId and meta.clientToken -->
+    <string name="facebook_app_id">29407295668898110</string>
+    <string name="facebook_client_token">751c13f9f2df657ba27d30b1253faf6e</string>
 </resources>

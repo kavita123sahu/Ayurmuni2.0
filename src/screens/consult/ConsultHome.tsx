@@ -212,6 +212,7 @@ const ConsultHome = () => {
           quantity: newQty,
           currentQuantity: currentQty,
           prescriptionRequired: item?.prescription_required,
+          clickSource: 'consult_home',
         }),
       );
       if (syncCartQuantity.rejected.match(result)) {

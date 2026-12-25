@@ -823,6 +823,7 @@ const HomePage: React.FC = (props: any) => {
                   setProductData={setMedicineProducts}
                   nested
                   home
+                  clickSource="home_medicines"
                 />
               </View>
             )}
@@ -848,6 +849,7 @@ const HomePage: React.FC = (props: any) => {
                   setProductData={setStoreProducts}
                   nested
                   home
+                  clickSource="home_products"
                 />
               </View>
             )}

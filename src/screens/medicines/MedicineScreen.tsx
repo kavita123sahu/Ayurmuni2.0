@@ -226,6 +226,7 @@ const MedicineScreen = (props: any) => {
           quantity: newQty,
           currentQuantity: currentQty,
           prescriptionRequired: item?.prescription_required,
+          clickSource: 'medicines',
         }),
       );
       if (syncCartQuantity.rejected.match(result)) {

@@ -22,6 +22,7 @@ import { extractOtpDigits } from '../../src/utils/otpAutofill';
 import { formatWallClock } from '../../src/utils/clockTime';
 import { getYogaSessionBreakdown } from '../../src/utils/yogaUtils';
 import { prakritiQuestProgress } from '../../src/components/Questionnaire/questProgress';
+import { isMetaConfigured } from '../../src/config/thirdParty';
 
 describe('address building number', () => {
   it('keeps the house number with the building name', () => {
@@ -278,6 +279,12 @@ describe('home prakriti prompt timing', () => {
     expect(hasReachedHomeSection(0, 700, 900)).toBe(false);
     expect(hasReachedHomeSection(220, 700, 900)).toBe(true);
     expect(hasReachedHomeSection(0, 0, 100)).toBe(false);
+  });
+});
+
+describe('Meta credentials', () => {
+  it('treats the production app id and client token as configured', () => {
+    expect(isMetaConfigured()).toBe(true);
   });
 });
 

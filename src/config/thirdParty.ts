@@ -15,15 +15,14 @@ export const ThirdParty = {
   },
 
   /**
-   * Meta (Facebook) App Events.
-   * Replace both values with the real app id and client token from
-   * developers.facebook.com, then set the same values in:
+   * Meta App Events. Debug and release use this same production app.
+   * Keep these two values in sync with:
    * - android/app/src/main/res/values/strings.xml
    * - ios/AyurmuniApp/Info.plist
    */
   meta: {
-    appId: '000000000000000',
-    clientToken: 'PLACEHOLDER_META_CLIENT_TOKEN',
+    appId: '29407295668898110',
+    clientToken: '751c13f9f2df657ba27d30b1253faf6e',
   },
 
   /** One Google key for the map, geocoding, and place names. */
@@ -63,6 +62,21 @@ export const getOneSignalAppId = () => ThirdParty.oneSignal.appId;
 export const getMetaAppId = () => ThirdParty.meta.appId;
 
 export const getMetaClientToken = () => ThirdParty.meta.clientToken;
+
+const META_PLACEHOLDER_APP_ID = '000000000000000';
+const META_PLACEHOLDER_CLIENT_TOKEN = 'PLACEHOLDER_META_CLIENT_TOKEN';
+
+/** True only when both Meta values are real production credentials. */
+export const isMetaConfigured = () => {
+  const appId = String(getMetaAppId() || '').trim();
+  const clientToken = String(getMetaClientToken() || '').trim();
+  return (
+    /^\d{5,}$/.test(appId) &&
+    appId !== META_PLACEHOLDER_APP_ID &&
+    clientToken.length >= 8 &&
+    clientToken !== META_PLACEHOLDER_CLIENT_TOKEN
+  );
+};
 
 export const getGoogleMapsApiKey = () => ThirdParty.google.mapsApiKey;
 
