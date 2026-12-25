@@ -127,6 +127,49 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
+        <!-- Custom scheme kept for QA / existing iOS URL type parity. -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="com.ayurmuniecosystem" />
+        </intent-filter>
+        <!--
+          Verified Android App Links. Paths match live website routes plus
+          short aliases used by notifications. Unlisted marketing pages stay
+          in the browser.
+        -->
+        <intent-filter android:autoVerify="true">
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" android:host="ayurmuni.com" />
+            <data android:scheme="https" android:host="www.ayurmuni.com" />
+            <data android:pathPrefix="/products" />
+            <data android:pathPrefix="/product" />
+            <data android:pathPrefix="/medicines" />
+            <data android:pathPrefix="/medicine" />
+            <data android:pathPrefix="/profile" />
+            <data android:pathPrefix="/order" />
+            <data android:pathPrefix="/orders" />
+            <data android:pathPrefix="/appointment" />
+            <data android:pathPrefix="/appointments" />
+            <data android:pathPrefix="/consult" />
+            <data android:pathPrefix="/doctor" />
+            <data android:pathPrefix="/doctors" />
+            <data android:pathPrefix="/diet" />
+            <data android:pathPrefix="/packages" />
+            <data android:pathPrefix="/yoga" />
+            <data android:pathPrefix="/cart" />
+            <data android:pathPrefix="/notifications" />
+            <data android:pathPrefix="/prescription" />
+            <data android:pathPrefix="/prescriptions" />
+            <data android:pathPrefix="/wishlist" />
+            <data android:pathPrefix="/rewards" />
+            <data android:pathPrefix="/coupons" />
+            <data android:pathPrefix="/search" />
+            <data android:pathPrefix="/home" />
+        </intent-filter>
       </activity>
       <service
         android:name=".CallAudioService"

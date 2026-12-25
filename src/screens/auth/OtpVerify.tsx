@@ -31,6 +31,10 @@ import { isProfileComplete, markAsGuest, syncAccessFromProfile } from '../../ser
 import { Fonts } from '../../common/Fonts';
 import { AntDesign, MaterialCommunityIcons } from '../../common/Vector';
 import { resetRootToHomeStack } from '../../navigation/navigationUtils';
+import {
+  peekPendingDeepLink,
+  resumeDeepLinkAfterAuth,
+} from '../../navigation/deepLinkHandler';
 import * as _PROFILE_SERVICES from '../../services/ProfileServices';
 import CommonModal from '../../components/LogoutModal';
 import {
@@ -171,14 +175,16 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
         : Promise.resolve(),
     ]);
 
-    const open = (screen: 'home' | 'access') => {
+    const open = async (screen: 'home' | 'access') => {
       showSuccessToast(
         response?.message || 'OTP verified successfully',
         'success',
       );
       setIsLoading(false);
-      if (screen === 'home') {
+      const pendingLink = await peekPendingDeepLink();
+      if (screen === 'home' || pendingLink) {
         resetRootToHomeStack(props.navigation, 'TabStack', { screen: 'Home' });
+        void resumeDeepLinkAfterAuth();
         return;
       }
       resetRootToHomeStack(props.navigation, 'AccessMode');
@@ -186,7 +192,7 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
 
     if (isProfileComplete(loginFlags)) {
       await syncAccessFromProfile(loginFlags);
-      open('home');
+      await open('home');
       void recordPolicyAcceptance();
       void _PROFILE_SERVICES
         .user_profile()
@@ -210,11 +216,11 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
       }
       const merged = { ...loginFlags, ...(profileRes?.data || {}) };
       const level = await syncAccessFromProfile(merged);
-      open(level === 'full' || isProfileComplete(merged) ? 'home' : 'access');
+      await open(level === 'full' || isProfileComplete(merged) ? 'home' : 'access');
     } catch {
       await markAsGuest();
       void recordPolicyAcceptance();
-      open('access');
+      await open('access');
     }
   };
 

@@ -65,11 +65,14 @@ const CATEGORY_ICONS: Record<string, TablerIconName> = {
   product: 'package-filled',
   yoga: 'barbell-filled',
   diet: 'salad-filled',
+  diets: 'salad-filled',
   'diet plan': 'salad-filled',
+  'care plan': 'heart-handshake',
+  'care plans': 'heart-handshake',
+  package: 'heart-handshake',
+  packages: 'heart-handshake',
+  prakriti: 'clipboard-list-filled',
 };
-
-/** Care plans are not a shop shortcut. They crowded this row and wrapped. */
-const HIDDEN_HOME_CATEGORY = /\bcare\s*plans?\b|\bpackages?\b/;
 
 const SERVICE_ROUTES: Record<string, string> = {
   consult: 'ConsultScreen',
@@ -77,6 +80,12 @@ const SERVICE_ROUTES: Record<string, string> = {
   products: 'ProductsScreen',
   yoga: 'YogaScreen',
   diet: 'DietScreen',
+  diets: 'DietScreen',
+  'care plan': 'PackagesScreen',
+  'care plans': 'PackagesScreen',
+  package: 'PackagesScreen',
+  packages: 'PackagesScreen',
+  prakriti: 'PrakritiProfile',
 };
 
 const ALL_ITEM: Category = {
@@ -179,11 +188,7 @@ const HomeCategory = ({ data = [], navigation, sticky = false }: Props) => {
   );
 
   const services = useMemo(
-    () =>
-      (Array.isArray(data) ? data.filter(Boolean) : []).filter(item => {
-        const name = String(item?.name || '').trim().toLowerCase();
-        return !HIDDEN_HOME_CATEGORY.test(name);
-      }),
+    () => (Array.isArray(data) ? data.filter(Boolean) : []),
     [data],
   );
 
