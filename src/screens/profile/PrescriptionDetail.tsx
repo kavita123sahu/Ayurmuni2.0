@@ -936,7 +936,7 @@ const PrescriptionDetail = (props: any) => {
                 ) : null}
                 <Text style={styles.editNoticeText}>
                   {prescriptionUpdated
-                    ? 'This prescription has been updated. You are viewing the latest version.'
+                    ? 'This prescription has been updated. You are viewing the updated prescription.'
                     : editView.notice}
                 </Text>
                 {editView.versions.length > 0 ? (

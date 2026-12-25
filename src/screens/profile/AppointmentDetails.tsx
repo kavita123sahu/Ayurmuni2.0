@@ -1598,6 +1598,7 @@ import {
   Platform,
   Pressable,
   RefreshControl,
+  useWindowDimensions,
 } from 'react-native';
 import AppHeader from '../../components/AppHeader';
 import { Fonts } from '../../common/Fonts';
@@ -1693,6 +1694,8 @@ type Props = {
 };
 
 const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Props) => {
+  const { width: screenW } = useWindowDimensions();
+  const stackDateTime = screenW < 360;
   const appointmentData = {
     doctorName: data?.doctor?.doctor_name || '',
     doctor_image: data?.doctor?.doctor_image || '',
@@ -1785,8 +1788,8 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
         </View>
 
         <View style={styles.heroBody}>
-          <View style={styles.dateTimeBox}>
-            <View style={styles.dtItem}>
+          <View style={[styles.dateTimeBox, stackDateTime && styles.dateTimeBoxStack]}>
+            <View style={[styles.dtItem, stackDateTime && styles.dtItemStack]}>
               <View style={styles.iconCircle}>
                 <TablerIcon name="calendar" size={16} color={Colors.primaryColor} />
               </View>
@@ -1798,9 +1801,11 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
               </View>
             </View>
 
-            <View style={styles.dtDividerVertical} />
+            <View
+              style={stackDateTime ? styles.dtDividerHorizontal : styles.dtDividerVertical}
+            />
 
-            <View style={styles.dtItem}>
+            <View style={[styles.dtItem, stackDateTime && styles.dtItemStack]}>
               <View style={styles.iconCircle}>
                 <TablerIcon name="clock" size={16} color={Colors.primaryColor} />
               </View>
@@ -3039,6 +3044,7 @@ const styles = StyleSheet.create({
     borderColor: '#D8EBE4',
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
+    alignSelf: 'stretch',
   },
 
   heroCardGradient: {
@@ -3069,6 +3075,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    minWidth: 0,
   },
 
   heroBody: {
@@ -3090,6 +3097,7 @@ const styles = StyleSheet.create({
 
   doctorName: {
     flex: 1,
+    minWidth: 0,
     fontSize: 15,
     fontFamily: Fonts.PoppinsSemiBold,
     color: Theme.ink,
@@ -3109,6 +3117,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 12,
+    flexShrink: 0,
   },
 
   liveBadgeDot: {
@@ -3139,19 +3148,34 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Theme.divider,
+    overflow: 'hidden',
+  },
+  dateTimeBoxStack: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
   },
 
   dtItem: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 8,
     paddingHorizontal: 10,
   },
+  dtItemStack: {
+    flex: 0,
+    width: '100%',
+  },
 
   dtDividerVertical: {
     width: 1,
     height: 28,
+    backgroundColor: Theme.divider,
+  },
+  dtDividerHorizontal: {
+    height: 1,
+    width: '100%',
     backgroundColor: Theme.divider,
   },
 
@@ -3183,6 +3207,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 12,
     color: Theme.ink,
+    flexShrink: 1,
   },
 
   primaryBtn: {

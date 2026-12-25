@@ -1,9 +1,13 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import DoctorListCard from '../../components/DoctorListCard';
 import { DOCTOR_GRID } from '../../constants/doctorGridLayout';
+import { showSuccessToast } from '../../config/Key';
+import { requireAuth } from '../../services/guestAuth';
+import { notifyMeDoctor } from '../../services/ConsultServce';
 import {
   formatConsultationFeeLabel,
+  getDoctorId,
   isDietitian,
   resolveDoctorSpecializationLabels,
 } from '../../utils/doctorUtils';
@@ -91,12 +95,42 @@ const TopDoctorsCard = ({
   navigation,
   limit,
 }: Props) => {
+  const [notifyBusyId, setNotifyBusyId] = useState('');
+
   const openDoctorProfile = useCallback(
     (item: Doctor) => {
       navigation?.navigate?.('DoctorProfile', { doctorData: item });
     },
     [navigation],
   );
+
+  const handleNotifyMe = useCallback(async (item: Doctor) => {
+    const doctorId = getDoctorId(item);
+    if (!doctorId || notifyBusyId) return;
+    if (!(await requireAuth('Please login to get notified when this doctor is available'))) {
+      return;
+    }
+    setNotifyBusyId(doctorId);
+    try {
+      const response: any = await notifyMeDoctor(doctorId);
+      if (response?.success === false) {
+        showSuccessToast(
+          response?.message || 'Unable to save notify request',
+          'error',
+        );
+        return;
+      }
+      showSuccessToast(
+        response?.message ||
+          'We will notify you when this doctor is available',
+        'success',
+      );
+    } catch {
+      showSuccessToast('Unable to save notify request', 'error');
+    } finally {
+      setNotifyBusyId('');
+    }
+  }, [notifyBusyId]);
 
   const list = useMemo(() => {
     const source = Array.isArray(data) ? data : [];
@@ -121,6 +155,7 @@ const TopDoctorsCard = ({
         const speciality =
           formatCardSpecializations(item, dietitian) ||
           (dietitian ? 'Diet & Nutrition' : 'Ayurveda Specialist');
+        const available = item?.has_availability === true;
         const cardProps = {
           name: item.full_name || item.name || (dietitian ? 'Dietitian' : 'Doctor'),
           speciality,
@@ -134,7 +169,7 @@ const TopDoctorsCard = ({
           experience: item?.experience_years || item?.experience || '0',
           feeLabel,
           imageUri: resolveImageUri(item),
-          available: item?.has_availability === true,
+          available,
           onPress: () => openDoctorProfile(item),
         };
 
@@ -143,7 +178,14 @@ const TopDoctorsCard = ({
             <DoctorListCard
               variant="grid"
               {...cardProps}
-              onConsultPress={() => openDoctorProfile(item)}
+              consultLabel={available ? 'Consult Now' : 'Notify me'}
+              onConsultPress={() => {
+                if (available) {
+                  openDoctorProfile(item);
+                  return;
+                }
+                void handleNotifyMe(item);
+              }}
             />
           </View>
         );

@@ -161,6 +161,7 @@ const TopSellingList: React.FC<Props> = ({
           <ProductCard
             item={item}
             variant={isGrid ? 'grid' : 'horizontal'}
+            fitLowStockNote
             cartQty={cartQty}
             isAdding={addingVariantId === variantId}
             showWishlist={fav}

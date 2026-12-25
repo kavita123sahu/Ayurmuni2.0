@@ -29,53 +29,71 @@ import {
 } from '../../utils/yogaUtils';
 import { itemMatchesHealthConcern } from '../../utils/healthConcernMatch';
 
+const VIDEO_FILE_EXT = /\.(mp4|mov|m4v|webm|m3u8|mpd)(\?|#|$)/i;
+
+const isYogaStillUri = (uri?: string | null) => {
+  const value = String(uri || '').trim();
+  if (!value) return false;
+  return !VIDEO_FILE_EXT.test(value);
+};
+
 const YogaListVideoThumb = ({ item }: { item: any }) => {
   const videoUri = resolveYogaVideoUri(item);
   const thumbUri = resolveYogaThumbnailUri(item);
-  const [failed, setFailed] = useState(false);
+  const stillUri = isYogaStillUri(thumbUri) ? thumbUri : '';
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const showThumb = Boolean(stillUri) && !thumbFailed;
 
-  if (!videoUri || failed) {
+  if (showThumb) {
     return (
-      <Image
-        source={
-          thumbUri
-            ? { uri: thumbUri }
-            : require('../../assets/images/login/7.jpg')
-        }
-        style={styles.thumb}
-        resizeMode="cover"
-      />
+      <View style={styles.thumbWrap}>
+        <Image
+          source={{ uri: stillUri }}
+          style={styles.thumb}
+          resizeMode="cover"
+          onError={() => setThumbFailed(true)}
+        />
+        {videoUri ? (
+          <View style={styles.videoBadge} pointerEvents="none">
+            <TablerIcon name="play" size={14} color="#FFFFFF" />
+          </View>
+        ) : null}
+      </View>
+    );
+  }
+
+  if (videoUri && !videoFailed) {
+    return (
+      <View style={styles.thumbWrap}>
+        <Video
+          source={{ uri: videoUri }}
+          style={styles.thumb}
+          resizeMode="cover"
+          muted
+          repeat
+          paused={false}
+          controls={false}
+          playInBackground={false}
+          playWhenInactive={false}
+          ignoreSilentSwitch="obey"
+          disableFocus
+          shutterColor="transparent"
+          onError={() => setVideoFailed(true)}
+        />
+        <View style={styles.videoBadge} pointerEvents="none">
+          <TablerIcon name="play" size={14} color="#FFFFFF" />
+        </View>
+      </View>
     );
   }
 
   return (
-    <View style={styles.thumbWrap}>
-      {thumbUri ? (
-        <Image
-          source={{ uri: thumbUri }}
-          style={[styles.thumb, styles.thumbPoster]}
-          resizeMode="cover"
-        />
-      ) : null}
-      <Video
-        source={{ uri: videoUri }}
-        style={styles.thumb}
-        resizeMode="cover"
-        muted
-        repeat
-        paused={false}
-        controls={false}
-        playInBackground={false}
-        playWhenInactive={false}
-        ignoreSilentSwitch="obey"
-        disableFocus
-        shutterColor="transparent"
-        onError={() => setFailed(true)}
-      />
-      <View style={styles.videoBadge} pointerEvents="none">
-        <TablerIcon name="video" size={14} color="#FFFFFF" />
-      </View>
-    </View>
+    <Image
+      source={require('../../assets/images/login/7.jpg')}
+      style={styles.thumb}
+      resizeMode="cover"
+    />
   );
 };
 

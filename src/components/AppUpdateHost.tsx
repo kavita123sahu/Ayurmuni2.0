@@ -61,6 +61,7 @@ const AppUpdateHost = () => {
   ).trim();
   const releaseNotes = String(payload?.release_notes || '').trim();
   const latestVersion = String(payload?.latest_version || '').trim();
+  const isIOS = Platform.OS === 'ios';
   const sheetWidth = Math.min(screenW - 36, 352);
 
   const handleUpdateNow = useCallback(async () => {
@@ -91,39 +92,79 @@ const AppUpdateHost = () => {
             { width: sheetWidth, maxHeight: screenH * 0.84 },
           ]}
         >
-          <LinearGradient
-            colors={['#F3FAF7', '#FFFFFF']}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
-            style={styles.hero}
-          >
-            <View style={styles.iconRing}>
+          {isIOS ? (
+            <View style={[styles.hero, styles.heroIOS]}>
               <LinearGradient
-                colors={['#0D614E', '#1A8A70']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.iconWrap}
-              >
-                <TablerIcon
-                  name="refresh"
-                  size={22}
-                  color="#FFFFFF"
-                  strokeWidth={2.2}
-                />
-              </LinearGradient>
-            </View>
-
-            {!!latestVersion && (
-              <View style={styles.versionPill}>
-                <Text style={styles.versionPillText}>
-                  Version {latestVersion}
-                </Text>
+                colors={['#F3FAF7', '#FFFFFF']}
+                start={{ x: 0.5, y: 0 }}
+                end={{ x: 0.5, y: 1 }}
+                style={StyleSheet.absoluteFillObject}
+                pointerEvents="none"
+              />
+              <View style={styles.iconRing}>
+                <View style={[styles.iconWrap, styles.iconWrapIOS]}>
+                  <LinearGradient
+                    colors={['#0D614E', '#1A8A70']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={StyleSheet.absoluteFillObject}
+                    pointerEvents="none"
+                  />
+                  <TablerIcon
+                    name="refresh"
+                    size={22}
+                    color="#FFFFFF"
+                    strokeWidth={2.2}
+                  />
+                </View>
               </View>
-            )}
 
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.message}>{message}</Text>
-          </LinearGradient>
+              {!!latestVersion && (
+                <View style={styles.versionPill}>
+                  <Text style={styles.versionPillText}>
+                    Version {latestVersion}
+                  </Text>
+                </View>
+              )}
+
+              <Text style={[styles.title, styles.iosCopy]}>{title}</Text>
+              <Text style={[styles.message, styles.iosCopy]}>{message}</Text>
+            </View>
+          ) : (
+            <LinearGradient
+              colors={['#F3FAF7', '#FFFFFF']}
+              start={{ x: 0.5, y: 0 }}
+              end={{ x: 0.5, y: 1 }}
+              style={styles.hero}
+            >
+              <View style={styles.iconRing}>
+                <LinearGradient
+                  colors={['#0D614E', '#1A8A70']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.iconWrap}
+                >
+                  <TablerIcon
+                    name="refresh"
+                    size={22}
+                    color="#FFFFFF"
+                    strokeWidth={2.2}
+                  />
+                </LinearGradient>
+              </View>
+
+              {!!latestVersion && (
+                <View style={styles.versionPill}>
+                  <Text style={styles.versionPillText}>
+                    Version {latestVersion}
+                  </Text>
+                </View>
+              )}
+
+              <Text style={styles.title}>{title}</Text>
+              <Text style={styles.message}>{message}</Text>
+            </LinearGradient>
+          )}
 
           {!!releaseNotes && (
             <ScrollView
@@ -133,7 +174,9 @@ const AppUpdateHost = () => {
               bounces={false}
             >
               <Text style={styles.notesLabel}>What's new</Text>
-              <Text style={styles.notesText}>{releaseNotes}</Text>
+              <Text style={[styles.notesText, isIOS && styles.iosCopy]}>
+                {releaseNotes}
+              </Text>
             </ScrollView>
           )}
 
@@ -201,6 +244,15 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     alignItems: 'center',
   },
+  heroIOS: {
+    width: '100%',
+    overflow: 'hidden',
+  },
+  iosCopy: {
+    width: '100%',
+    alignSelf: 'stretch',
+    flexShrink: 1,
+  },
   iconRing: {
     width: 68,
     height: 68,
@@ -216,6 +268,9 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  iconWrapIOS: {
+    overflow: 'hidden',
   },
   versionPill: {
     backgroundColor: '#EAF6F2',

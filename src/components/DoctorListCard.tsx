@@ -24,6 +24,7 @@ type Props = {
   availabilityLabel?: string;
   onPress?: () => void;
   onConsultPress?: () => void;
+  consultLabel?: string;
   topRight?: React.ReactNode;
   variant?: 'list' | 'grid';
   cardWidth?: number;
@@ -56,6 +57,7 @@ const DoctorListCard = ({
   availabilityLabel,
   onPress,
   onConsultPress,
+  consultLabel = 'Consult Now',
   topRight,
   variant = 'list',
   isDietitian = false,
@@ -78,6 +80,8 @@ const DoctorListCard = ({
     }
     onPress?.();
   };
+
+  const ctaLabel = String(consultLabel || '').trim() || 'Consult Now';
 
   const renderStatusBadge = () => (
     <View
@@ -222,7 +226,7 @@ const DoctorListCard = ({
 
           <View style={styles.gridCtaSpacer} />
           <Pressable style={styles.gridCta} onPress={handleConsult}>
-            <Text style={styles.gridCtaText}>Consult Now</Text>
+            <Text style={styles.gridCtaText}>{ctaLabel}</Text>
           </Pressable>
         </View>
       </Pressable>
@@ -274,7 +278,7 @@ const DoctorListCard = ({
         {renderStatsFeeRow(false)}
 
         <Pressable style={styles.consultBtn} onPress={handleConsult}>
-          <Text style={styles.consultText}>Consult Now</Text>
+          <Text style={styles.consultText}>{ctaLabel}</Text>
         </Pressable>
       </View>
     </Pressable>
