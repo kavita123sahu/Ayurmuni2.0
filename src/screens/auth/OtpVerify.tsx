@@ -42,6 +42,7 @@ import {
 import { AuthTheme as C } from '../../common/AuthTheme';
 import { acceptPolicies } from '../../services/PolicyServices';
 import {
+  consumeLastOtpCode,
   extractOtpDigits,
   OTP_LEN,
   startOtpSmsConsent,
@@ -248,6 +249,18 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
 
   useFocusEffect(
     useCallback(() => {
+      requestAnimationFrame(() => {
+        otpAutofillRef.current?.focus();
+      });
+      if (Platform.OS === 'android') {
+        void startOtpSmsConsent().then(() =>
+          consumeLastOtpCode().then(code => {
+            if (code) {
+              applyOtpDigits(code);
+            }
+          }),
+        );
+      }
       const onBackPress = () => {
         if (props.navigation?.canGoBack?.()) {
           props.navigation.goBack();
@@ -294,7 +307,13 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
         }
       },
     );
-    void startOtpSmsConsent();
+    void startOtpSmsConsent().then(() =>
+      consumeLastOtpCode().then(code => {
+        if (code) {
+          applyOtpDigits(code);
+        }
+      }),
+    );
     return () => {
       subscription.remove();
       stopOtpSmsConsent();
@@ -668,7 +687,13 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
     setFocusedIndex(0);
     otpAutofillRef.current?.focus();
     if (Platform.OS === 'android') {
-      void startOtpSmsConsent();
+      void startOtpSmsConsent().then(() =>
+        consumeLastOtpCode().then(code => {
+          if (code) {
+            applyOtpDigits(code);
+          }
+        }),
+      );
     }
 
     try {
@@ -822,7 +847,7 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
                   }
                   style={styles.otpAutofill}
                   keyboardType="number-pad"
-                  maxLength={64}
+                  maxLength={180}
                   autoFocus
                   caretHidden
                   autoCorrect={false}
@@ -835,6 +860,7 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
                   selectionColor="transparent"
                   cursorColor="transparent"
                   accessibilityLabel="One time password"
+                  showSoftInputOnFocus
                 />
               </Animated.View>
 
@@ -1079,8 +1105,8 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     color: 'transparent',
     backgroundColor: 'transparent',
-    opacity: 0.02,
-    fontSize: 1,
+    opacity: 1,
+    fontSize: 16,
     zIndex: 2,
   },
   otpFilled: {

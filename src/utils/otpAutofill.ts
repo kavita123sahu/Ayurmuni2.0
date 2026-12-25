@@ -23,6 +23,20 @@ export const startOtpSmsConsent = (): Promise<boolean> => {
     .catch(() => false);
 };
 
+/** OTP captured after the user taps Allow, including SMS that arrived before this screen mounted. */
+export const consumeLastOtpCode = (): Promise<string> => {
+  if (Platform.OS !== 'android') {
+    return Promise.resolve('');
+  }
+  const otpSms = NativeModules.OtpSms;
+  if (!otpSms?.getLastCode) {
+    return Promise.resolve('');
+  }
+  return Promise.resolve(otpSms.getLastCode())
+    .then((code: unknown) => extractOtpDigits(String(code ?? '')))
+    .catch(() => '');
+};
+
 export const stopOtpSmsConsent = (): void => {
   if (Platform.OS !== 'android') {
     return;

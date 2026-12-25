@@ -1746,6 +1746,40 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
 
   const showJoin = canJoin && appointmentStatusKey === 'confirmed';
   const showActions = showJoin || canOpenChat;
+  const dateTimeBlock = (
+    <View style={styles.heroBody}>
+      <View style={[styles.dateTimeBox, stackDateTime && styles.dateTimeBoxStack]}>
+        <View style={[styles.dtItem, stackDateTime && styles.dtItemStack]}>
+          <View style={styles.iconCircle}>
+            <TablerIcon name="calendar" size={16} color={Colors.primaryColor} />
+          </View>
+          <View style={styles.textContainer}>
+            <Text style={styles.label}>DATE</Text>
+            <Text style={styles.value} numberOfLines={2}>
+              {formatAppointmentDateFull(data?.appointment?.appointment_date) ||
+                data?.appointment?.appointment_date}
+            </Text>
+          </View>
+        </View>
+
+        <View
+          style={stackDateTime ? styles.dtDividerHorizontal : styles.dtDividerVertical}
+        />
+
+        <View style={[styles.dtItem, stackDateTime && styles.dtItemStack]}>
+          <View style={styles.iconCircle}>
+            <TablerIcon name="clock" size={16} color={Colors.primaryColor} />
+          </View>
+          <View style={styles.textContainer}>
+            <Text style={styles.label}>TIME</Text>
+            <Text style={styles.value} numberOfLines={2}>
+              {formatAppointmentTimeLabel(data?.appointment?.start_time)}
+            </Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
 
   return (
     <View style={styles.heroCard}>
@@ -1753,7 +1787,10 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
         colors={['#E8F8F2', '#FFFFFF']}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
-        style={styles.heroCardGradient}
+        style={[
+          styles.heroCardGradient,
+          Platform.OS === 'ios' && styles.heroCardGradientIos,
+        ]}
       >
         <View style={styles.heroTopRow}>
           <DoctorAvatar
@@ -1787,39 +1824,13 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
           </View>
         </View>
 
-        <View style={styles.heroBody}>
-          <View style={[styles.dateTimeBox, stackDateTime && styles.dateTimeBoxStack]}>
-            <View style={[styles.dtItem, stackDateTime && styles.dtItemStack]}>
-              <View style={styles.iconCircle}>
-                <TablerIcon name="calendar" size={16} color={Colors.primaryColor} />
-              </View>
-              <View style={styles.textContainer}>
-                <Text style={styles.label}>DATE</Text>
-                <Text style={styles.value} numberOfLines={2}>
-                  {formatAppointmentDateFull(data?.appointment?.appointment_date) ||
-                    data?.appointment?.appointment_date}
-                </Text>
-              </View>
-            </View>
-
-            <View
-              style={stackDateTime ? styles.dtDividerHorizontal : styles.dtDividerVertical}
-            />
-
-            <View style={[styles.dtItem, stackDateTime && styles.dtItemStack]}>
-              <View style={styles.iconCircle}>
-                <TablerIcon name="clock" size={16} color={Colors.primaryColor} />
-              </View>
-              <View style={styles.textContainer}>
-                <Text style={styles.label}>TIME</Text>
-                <Text style={styles.value} numberOfLines={2}>
-                  {formatAppointmentTimeLabel(data?.appointment?.start_time)}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
+        {Platform.OS !== 'ios' ? dateTimeBlock : null}
       </LinearGradient>
+
+      {/* iOS LinearGradient clips the date/time row at the bottom of the doctor card. */}
+      {Platform.OS === 'ios' ? (
+        <View style={styles.heroDateWrapIos}>{dateTimeBlock}</View>
+      ) : null}
 
       {/* Actions outside gradient so Chat / Join are never clipped by overflow+radius */}
       {showActions ? (
@@ -2979,6 +2990,11 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 24,
+    ...Platform.select({
+      ios: {
+        paddingBottom: 40,
+      },
+    }),
   },
 
   // ---------- Status pill (top) ----------
@@ -3056,6 +3072,16 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingHorizontal: 12,
     paddingBottom: 14,
+  },
+
+  heroCardGradientIos: {
+    paddingBottom: 2,
+  },
+
+  heroDateWrapIos: {
+    paddingHorizontal: 12,
+    paddingBottom: 16,
+    backgroundColor: '#FFFFFF',
   },
 
   heroTopRow: {
@@ -3156,6 +3182,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Theme.divider,
     overflow: 'visible',
+    ...Platform.select({
+      ios: {
+        minHeight: 58,
+        paddingBottom: 2,
+      },
+    }),
   },
   dateTimeBoxStack: {
     flexDirection: 'column',
@@ -3169,6 +3201,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     paddingHorizontal: 10,
+    ...Platform.select({
+      ios: {
+        paddingBottom: 12,
+      },
+    }),
   },
   dtItemStack: {
     flex: 0,
@@ -3209,6 +3246,11 @@ const styles = StyleSheet.create({
     color: Theme.subInk,
     fontFamily: Fonts.PoppinsMedium,
     letterSpacing: 0.3,
+    ...Platform.select({
+      ios: {
+        lineHeight: 16,
+      },
+    }),
   },
 
   value: {
@@ -3217,6 +3259,12 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     color: Theme.ink,
     flexShrink: 1,
+    ...Platform.select({
+      ios: {
+        lineHeight: 20,
+        paddingBottom: 1,
+      },
+    }),
   },
 
   primaryBtn: {

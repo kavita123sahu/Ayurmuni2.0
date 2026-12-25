@@ -177,11 +177,11 @@ export const ToggleFavDoctor = async (doctorID: string, method: 'POST') => {
     }
 }
 
-/** POST favorites/notify-me/?doctor_id=  (authenticated) */
+/** POST favorites/doctor-notify-me/?doctor_id=  (authenticated) */
 export const notifyMeDoctor = async (doctorID: string) => {
     try {
         const response = await apiClient(
-            `favorites/notify-me/?doctor_id=${encodeURIComponent(String(doctorID))}`,
+            `favorites/doctor-notify-me/?doctor_id=${encodeURIComponent(String(doctorID))}`,
             { method: 'POST' },
         );
         return response;

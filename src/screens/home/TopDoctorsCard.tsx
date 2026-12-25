@@ -10,7 +10,9 @@ import {
   formatConsultationFeeLabel,
   getDoctorFavoriteState,
   getDoctorId,
+  getDoctorNotifyState,
   getFavoriteStateFromToggleResponse,
+  getNotifyStateFromNotifyResponse,
   isDietitian,
   isDoctorVerified,
   resolveDoctorSpecializationLabels,
@@ -82,6 +84,8 @@ interface Doctor {
   is_favorite?: boolean;
   is_favourite?: boolean;
   is_verified?: boolean;
+  is_notify?: boolean;
+  is_notified?: boolean;
 }
 
 type Props = {
@@ -100,13 +104,13 @@ const resolveImageUri = (item: Doctor): string => {
 const TopDoctorGridCard = ({
   item,
   navigation,
-  onNotifyMe,
 }: {
   item: Doctor;
   navigation: any;
-  onNotifyMe: (item: Doctor) => void;
 }) => {
   const [isWishlisted, setIsWishlisted] = useState(getDoctorFavoriteState(item));
+  const [isNotified, setIsNotified] = useState(getDoctorNotifyState(item));
+  const [notifyBusy, setNotifyBusy] = useState(false);
   const doctorId = getDoctorId(item);
   const feeLabel = formatConsultationFeeLabel(item);
   const rating = Number(item?.average_rating ?? item?.ranking_score ?? 0);
@@ -120,6 +124,10 @@ const TopDoctorGridCard = ({
   useEffect(() => {
     setIsWishlisted(getDoctorFavoriteState(item));
   }, [item?.is_favorite, item?.is_favourite, item?.id]);
+
+  useEffect(() => {
+    setIsNotified(getDoctorNotifyState(item));
+  }, [item?.is_notify, item?.is_notified, item?.id]);
 
   const openDoctorProfile = useCallback(() => {
     navigation?.navigate?.('DoctorProfile', { doctorData: item });
@@ -157,6 +165,39 @@ const TopDoctorGridCard = ({
     }
   }, [doctorId, isWishlisted]);
 
+  const handleNotifyMe = useCallback(async () => {
+    if (!doctorId || notifyBusy) return;
+    if (!(await requireAuth('Please login to get notified when this doctor is available'))) {
+      return;
+    }
+    const previous = isNotified;
+    setNotifyBusy(true);
+    try {
+      const response: any = await notifyMeDoctor(doctorId);
+      if (response?.success === false) {
+        showSuccessToast(
+          response?.message || 'Unable to update notify request',
+          'error',
+        );
+        return;
+      }
+      const next = getNotifyStateFromNotifyResponse(response);
+      const resolved = next === undefined ? !previous : next;
+      setIsNotified(resolved);
+      showSuccessToast(
+        response?.message ||
+          (resolved
+            ? 'We will notify you when this doctor is available'
+            : 'Notify request removed'),
+        'success',
+      );
+    } catch {
+      showSuccessToast('Unable to update notify request', 'error');
+    } finally {
+      setNotifyBusy(false);
+    }
+  }, [doctorId, isNotified, notifyBusy]);
+
   return (
     <DoctorListCard
       variant="grid"
@@ -171,13 +212,15 @@ const TopDoctorGridCard = ({
       imageUri={resolveImageUri(item)}
       available={available}
       onPress={openDoctorProfile}
-      consultLabel={available ? 'Consult Now' : 'Notify me'}
+      consultLabel={
+        available ? 'Consult Now' : isNotified ? 'Notified' : 'Notify me'
+      }
       onConsultPress={() => {
         if (available) {
           openDoctorProfile();
           return;
         }
-        onNotifyMe(item);
+        handleNotifyMe();
       }}
       topRight={
         <FavouriteButton
@@ -195,36 +238,6 @@ const TopDoctorsCard = ({
   navigation,
   limit,
 }: Props) => {
-  const [notifyBusyId, setNotifyBusyId] = useState('');
-
-  const handleNotifyMe = useCallback(async (item: Doctor) => {
-    const doctorId = getDoctorId(item);
-    if (!doctorId || notifyBusyId) return;
-    if (!(await requireAuth('Please login to get notified when this doctor is available'))) {
-      return;
-    }
-    setNotifyBusyId(doctorId);
-    try {
-      const response: any = await notifyMeDoctor(doctorId);
-      if (response?.success === false) {
-        showSuccessToast(
-          response?.message || 'Unable to save notify request',
-          'error',
-        );
-        return;
-      }
-      showSuccessToast(
-        response?.message ||
-          'We will notify you when this doctor is available',
-        'success',
-      );
-    } catch {
-      showSuccessToast('Unable to save notify request', 'error');
-    } finally {
-      setNotifyBusyId('');
-    }
-  }, [notifyBusyId]);
-
   const list = useMemo(() => {
     const source = Array.isArray(data) ? data : [];
     if (typeof limit === 'number' && limit > 0) {
@@ -244,7 +257,6 @@ const TopDoctorsCard = ({
           <TopDoctorGridCard
             item={item}
             navigation={navigation}
-            onNotifyMe={handleNotifyMe}
           />
         </View>
       ))}

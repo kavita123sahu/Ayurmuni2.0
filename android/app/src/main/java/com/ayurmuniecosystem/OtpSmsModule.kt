@@ -8,9 +8,13 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.facebook.react.bridge.ActivityEventListener
 import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.LifecycleEventListener
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -22,10 +26,15 @@ import com.google.android.gms.common.api.Status
 
 class OtpSmsModule(
   private val reactContext: ReactApplicationContext,
-) : ReactContextBaseJavaModule(reactContext), ActivityEventListener {
+) : ReactContextBaseJavaModule(reactContext),
+  ActivityEventListener,
+  LifecycleEventListener {
 
   private var receiverRegistered = false
   private var pendingConsentIntent: Intent? = null
+  private var lastCode: String? = null
+  private var consentLauncher: ActivityResultLauncher<Intent>? = null
+  private var launcherActivity: ComponentActivity? = null
   private val mainHandler = Handler(Looper.getMainLooper())
 
   private val smsReceiver = object : BroadcastReceiver() {
@@ -53,6 +62,7 @@ class OtpSmsModule(
 
   init {
     reactContext.addActivityEventListener(this)
+    reactContext.addLifecycleEventListener(this)
   }
 
   override fun getName(): String = "OtpSms"
@@ -74,6 +84,13 @@ class OtpSmsModule(
   }
 
   @ReactMethod
+  fun getLastCode(promise: Promise) {
+    val code = lastCode ?: ""
+    lastCode = null
+    promise.resolve(code)
+  }
+
+  @ReactMethod
   fun addListener(eventName: String) {
     // Required for NativeEventEmitter.
   }
@@ -89,24 +106,33 @@ class OtpSmsModule(
     resultCode: Int,
     data: Intent?,
   ) {
-    if (requestCode != SMS_CONSENT_REQUEST || resultCode != Activity.RESULT_OK) {
+    if (requestCode != SMS_CONSENT_REQUEST) {
       return
     }
-    val message = data?.getStringExtra(SmsRetriever.EXTRA_SMS_MESSAGE).orEmpty()
-    val code = OTP_REGEX.find(message)?.value ?: return
-    val payload = Arguments.createMap()
-    payload.putString("code", code)
-    reactContext
-      .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
-      .emit(EVENT_OTP, payload)
+    handleConsentResult(resultCode, data)
   }
 
   override fun onNewIntent(intent: Intent) {
     // Unused.
   }
 
+  override fun onHostResume() {
+    pendingConsentIntent?.let { launchConsent(it) }
+  }
+
+  override fun onHostPause() {
+    // Unused.
+  }
+
+  override fun onHostDestroy() {
+    pendingConsentIntent = null
+    unregisterLauncher()
+  }
+
   override fun invalidate() {
     pendingConsentIntent = null
+    lastCode = null
+    unregisterLauncher()
     unregisterReceiver()
     super.invalidate()
   }
@@ -132,11 +158,62 @@ class OtpSmsModule(
     pendingConsentIntent = null
     mainHandler.post {
       try {
+        val componentActivity = activity as? ComponentActivity
+        if (componentActivity != null) {
+          ensureLauncher(componentActivity)
+          consentLauncher?.launch(consentIntent)
+          return@post
+        }
+        @Suppress("DEPRECATION")
         activity.startActivityForResult(consentIntent, SMS_CONSENT_REQUEST)
       } catch (_: Exception) {
         pendingConsentIntent = consentIntent
       }
     }
+  }
+
+  private fun ensureLauncher(activity: ComponentActivity) {
+    if (consentLauncher != null && launcherActivity === activity) {
+      return
+    }
+    unregisterLauncher()
+    launcherActivity = activity
+    consentLauncher =
+      activity.activityResultRegistry.register(
+        LAUNCHER_KEY,
+        ActivityResultContracts.StartActivityForResult(),
+      ) { result ->
+        handleConsentResult(result.resultCode, result.data)
+      }
+  }
+
+  private fun unregisterLauncher() {
+    try {
+      consentLauncher?.unregister()
+    } catch (_: Exception) {
+      // Launcher already gone.
+    }
+    consentLauncher = null
+    launcherActivity = null
+  }
+
+  private fun handleConsentResult(resultCode: Int, data: Intent?) {
+    if (resultCode != Activity.RESULT_OK) {
+      startConsentListener()
+      return
+    }
+    val message = data?.getStringExtra(SmsRetriever.EXTRA_SMS_MESSAGE).orEmpty()
+    val code = OTP_REGEX.find(message)?.value ?: return
+    lastCode = code
+    emitCode(code)
+  }
+
+  private fun emitCode(code: String) {
+    val payload = Arguments.createMap()
+    payload.putString("code", code)
+    reactContext
+      .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+      .emit(EVENT_OTP, payload)
   }
 
   private fun registerReceiver() {
@@ -170,6 +247,7 @@ class OtpSmsModule(
   companion object {
     private const val SMS_CONSENT_REQUEST = 48151
     private const val EVENT_OTP = "otpSmsReceived"
+    private const val LAUNCHER_KEY = "ayurmuni-otp-sms-consent"
     private val OTP_REGEX = Regex("(?<!\\d)\\d{4}(?!\\d)")
   }
 }

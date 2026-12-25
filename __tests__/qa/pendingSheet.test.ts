@@ -15,7 +15,7 @@ import { notificationMatchesType } from '../../src/utils/notificationFilters';
 import { isWithinConsultPeriod } from '../../src/utils/consultPeriod';
 import { yogaCardSubtitle } from '../../src/utils/yogaUtils';
 import { itemMatchesHealthConcern } from '../../src/utils/healthConcernMatch';
-import { isDoctorVerified, resolveFollowupRemaining, sortDoctorsByAvailability } from '../../src/utils/doctorUtils';
+import { getDoctorNotifyState, isDoctorVerified, resolveFollowupRemaining, sortDoctorsByAvailability } from '../../src/utils/doctorUtils';
 import { buildIosFcmDeviceBody } from '../../src/utils/applePushPayload';
 import { isProductInfoStickyVisible } from '../../src/utils/productStickyBar';
 import { extractOtpDigits } from '../../src/utils/otpAutofill';
@@ -261,6 +261,15 @@ describe('doctor verified flag', () => {
     expect(isDoctorVerified({ doctor: { is_verified: true } })).toBe(true);
     expect(isDoctorVerified({ is_verified: false })).toBe(false);
     expect(isDoctorVerified({})).toBe(false);
+  });
+});
+
+describe('doctor notify flag', () => {
+  it('reads is_notify from the doctors list payload', () => {
+    expect(getDoctorNotifyState({ is_notify: true })).toBe(true);
+    expect(getDoctorNotifyState({ is_notify: false })).toBe(false);
+    expect(getDoctorNotifyState({ is_notified: true })).toBe(true);
+    expect(getDoctorNotifyState({})).toBe(false);
   });
 });
 

@@ -11,6 +11,7 @@ import {
   Pressable,
   BackHandler,
   Animated,
+  Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
@@ -464,7 +465,7 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: 88 + footerBottomPad },
+          { paddingBottom: (Platform.OS === 'ios' ? 112 : 88) + footerBottomPad },
         ]}
       >
         {/* Compact success */}
@@ -561,30 +562,63 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
         )}
 
         {showAssessmentPrompt ? (
-          <LinearGradient
-            colors={['#0D614E', '#14937A']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.assessCard}
-          >
-            <View style={styles.assessIcon}>
-              <TablerIcon name="leaf" size={18} color="#0D614E" />
+          Platform.OS === 'ios' ? (
+            <View style={[styles.assessCard, styles.assessCardIos]}>
+              <LinearGradient
+                colors={['#0D614E', '#14937A']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                pointerEvents="none"
+                style={styles.assessCardGradientFill}
+              />
+              <View style={styles.assessCardInner}>
+                <View style={styles.assessIcon}>
+                  <TablerIcon name="leaf" size={18} color="#0D614E" />
+                </View>
+                <Text style={styles.assessTitle}>Know your Health Better</Text>
+                <Text style={styles.assessNote}>
+                Complete your Prakriti and Vikriti assessments to help your doctor understand your body type and current health condition..
+                </Text>
+                <TouchableOpacity
+                  activeOpacity={0.9}
+                  onPress={() =>
+                    navigation.navigate('AssessmentType', { form: 'all' })
+                  }
+                  style={styles.assessBtn}
+                >
+                  <Text style={styles.assessBtnText}>Complete both assessments</Text>
+                  <TablerIcon name="arrow-right" size={16} color={Colors.primaryColor} />
+                </TouchableOpacity>
+              </View>
             </View>
-            <Text style={styles.assessTitle}>Know your Health Better</Text>
-            <Text style={styles.assessNote}>
-            Complete your Prakriti and Vikriti assessments to help your doctor understand your body type and current health condition..
-            </Text>
-            <TouchableOpacity
-              activeOpacity={0.9}
-              onPress={() =>
-                navigation.navigate('AssessmentType', { form: 'all' })
-              }
-              style={styles.assessBtn}
+          ) : (
+            <LinearGradient
+              colors={['#0D614E', '#14937A']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.assessCard}
             >
-              <Text style={styles.assessBtnText}>Complete both assessments</Text>
-              <TablerIcon name="arrow-right" size={16} color={Colors.primaryColor} />
-            </TouchableOpacity>
-          </LinearGradient>
+              <View style={styles.assessCardInner}>
+                <View style={styles.assessIcon}>
+                  <TablerIcon name="leaf" size={18} color="#0D614E" />
+                </View>
+                <Text style={styles.assessTitle}>Know your Health Better</Text>
+                <Text style={styles.assessNote}>
+                Complete your Prakriti and Vikriti assessments to help your doctor understand your body type and current health condition..
+                </Text>
+                <TouchableOpacity
+                  activeOpacity={0.9}
+                  onPress={() =>
+                    navigation.navigate('AssessmentType', { form: 'all' })
+                  }
+                  style={styles.assessBtn}
+                >
+                  <Text style={styles.assessBtnText}>Complete both assessments</Text>
+                  <TablerIcon name="arrow-right" size={16} color={Colors.primaryColor} />
+                </TouchableOpacity>
+              </View>
+            </LinearGradient>
+          )
         ) : null}
 
         {/* Quick actions */}
@@ -628,7 +662,7 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
       </ScrollView>
 
       {/* Sticky home CTA */}
-      <View style={styles.stickyBar}>
+      <View style={[styles.stickyBar, Platform.OS === 'ios' && styles.stickyBarIos]}>
         <TouchableOpacity
           activeOpacity={0.9}
           onPress={goHome}
@@ -961,6 +995,22 @@ const styles = StyleSheet.create({
     paddingBottom: 18,
     marginBottom: 12,
     overflow: 'visible',
+    ...Platform.select({
+      ios: {
+        paddingBottom: 20,
+      },
+    }),
+  },
+  assessCardIos: {
+    overflow: 'hidden',
+    backgroundColor: '#0D614E',
+  },
+  assessCardGradientFill: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 16,
+  },
+  assessCardInner: {
+    width: '100%',
   },
   assessIcon: {
     width: 34,
@@ -976,6 +1026,11 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#FFFFFF',
+    ...Platform.select({
+      ios: {
+        lineHeight: 24,
+      },
+    }),
   },
   assessNote: {
     marginTop: 6,
@@ -983,6 +1038,12 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     fontFamily: Fonts.PoppinsMedium,
     color: '#E7F6F1',
+    ...Platform.select({
+      ios: {
+        lineHeight: 21,
+        paddingBottom: 2,
+      },
+    }),
   },
   assessBtn: {
     marginTop: 14,
@@ -993,12 +1054,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+    ...Platform.select({
+      ios: {
+        minHeight: 48,
+        paddingVertical: 12,
+      },
+    }),
   },
   assessBtnText: {
     fontSize: 15,
     lineHeight: 20,
     fontFamily: Fonts.PoppinsSemiBold,
     color: Colors.primaryColor,
+    ...Platform.select({
+      ios: {
+        lineHeight: 22,
+      },
+    }),
   },
 
   actionRow: {
@@ -1044,6 +1116,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 8,
+  },
+  stickyBarIos: {
+    paddingBottom: 16,
   },
   primaryBtnWrap: {
     borderRadius: 12,

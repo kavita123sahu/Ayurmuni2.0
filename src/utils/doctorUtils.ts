@@ -39,6 +39,33 @@ export const getFavoriteStateFromToggleResponse = (
 
 const isTrueFlag = (v: unknown) => v === true || v === 'true' || v === 1 || v === '1';
 
+/** `is_notify` from GET /customers/doctors/ list and nested doctor payloads. */
+export const getDoctorNotifyState = (item: any): boolean => {
+  if (!item) return false;
+  const raw =
+    item?.is_notify ??
+    item?.is_notified ??
+    item?.doctor?.is_notify ??
+    item?.doctor?.is_notified ??
+    item?.doctor_details?.is_notify ??
+    item?.doctor_details?.is_notified;
+  return isTrueFlag(raw);
+};
+
+/** Read notify state from POST favorites/doctor-notify-me/ response. */
+export const getNotifyStateFromNotifyResponse = (
+  response: any,
+): boolean | undefined => {
+  if (!response) return undefined;
+  const raw =
+    response?.is_notify ??
+    response?.is_notified ??
+    response?.data?.is_notify ??
+    response?.data?.is_notified;
+  if (raw === undefined || raw === null) return undefined;
+  return isTrueFlag(raw);
+};
+
 /** `is_verified` from doctor list / profile / slot / appointment payloads. */
 export const isDoctorVerified = (item: any): boolean => {
   if (!item) return false;
