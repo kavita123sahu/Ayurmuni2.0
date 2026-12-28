@@ -138,9 +138,9 @@ export const getHorizontalScrollBleedStyle = (
   Platform.OS === 'ios'
     ? { alignSelf: 'stretch' as const }
     : {
-        marginHorizontal: -paddingH,
-        alignSelf: 'stretch' as const,
-      };
+      marginHorizontal: -paddingH,
+      alignSelf: 'stretch' as const,
+    };
 
 /** Standard horizontal list insets — flush left, breathing room on the right. */
 export const HORIZONTAL_SCROLL_CONTENT = {
