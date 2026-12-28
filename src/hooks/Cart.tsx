@@ -52,12 +52,20 @@ type UseCartActionsReturn = {
   addToCart: (
     variantId: string | number,
     quantity: number,
-    options?: { currentQuantity?: number; prescriptionRequired?: boolean },
+    options?: {
+      currentQuantity?: number;
+      prescriptionRequired?: boolean;
+      clickSource?: string;
+    },
   ) => Promise<boolean>;
   updateCartQuantity: (
     variantId: string | number,
     quantity: number,
-    options?: { currentQuantity?: number; prescriptionRequired?: boolean },
+    options?: {
+      currentQuantity?: number;
+      prescriptionRequired?: boolean;
+      clickSource?: string;
+    },
   ) => Promise<boolean>;
   cartCount: number;
 };
@@ -70,7 +78,11 @@ export const useCartActions = (): UseCartActionsReturn => {
     async (
       variantId: string | number,
       quantity: number,
-      options?: { currentQuantity?: number; prescriptionRequired?: boolean },
+      options?: {
+        currentQuantity?: number;
+        prescriptionRequired?: boolean;
+        clickSource?: string;
+      },
     ): Promise<boolean> => {
       if (!variantId) {
         return false;
@@ -85,6 +97,7 @@ export const useCartActions = (): UseCartActionsReturn => {
           quantity,
           currentQuantity: options?.currentQuantity,
           prescriptionRequired: options?.prescriptionRequired,
+          clickSource: options?.clickSource,
         }),
       );
       if (syncCartQuantity.rejected.match(result)) {
@@ -102,7 +115,11 @@ export const useCartActions = (): UseCartActionsReturn => {
     async (
       variantId: string | number,
       quantity: number,
-      options?: { currentQuantity?: number; prescriptionRequired?: boolean },
+      options?: {
+        currentQuantity?: number;
+        prescriptionRequired?: boolean;
+        clickSource?: string;
+      },
     ): Promise<boolean> => {
       if (!variantId) {
         return false;
@@ -117,6 +134,7 @@ export const useCartActions = (): UseCartActionsReturn => {
           quantity,
           currentQuantity: options?.currentQuantity,
           prescriptionRequired: options?.prescriptionRequired,
+          clickSource: options?.clickSource,
         }),
       );
       console.log('addToCartresult', result);

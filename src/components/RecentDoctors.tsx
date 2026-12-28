@@ -128,7 +128,7 @@ const RecentDoctors: React.FC<Props> = ({
               >
                 <Text
                   style={[styles.statusText, { color: statusStyle.color }]}
-                  numberOfLines={1}
+                // numberOfLines={1}
                 >
                   {statusLabel}
                 </Text>
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   statusChip: {
-    maxWidth: 92,
+    // maxWidth: 100,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 8,

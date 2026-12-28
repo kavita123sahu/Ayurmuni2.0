@@ -11,7 +11,11 @@ import {
   Image,
   Platform,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  SafeAreaProvider,
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { Colors } from '../../common/Colors';
 import { Fonts } from '../../common/Fonts';
 import TablerIcon from '../../components/TablerIcon';
@@ -32,6 +36,22 @@ type Props = {
   onSelectRecord: React.Dispatch<React.SetStateAction<string[]>>;
   CameraUpload: () => void;
   onUpload: () => void;
+};
+
+const formatRecordName = (description?: string, fileType?: string) => {
+  const raw = String(description || '').trim();
+  if (!raw) {
+    return String(fileType || '').toLowerCase() === 'pdf'
+      ? 'PDF document'
+      : 'Medical record';
+  }
+  const pickerTemp = raw.match(
+    /^rn_image_picker_lib_temp[_-]?([a-z0-9-]{4,})/i,
+  );
+  if (pickerTemp) {
+    return `Photo ${pickerTemp[1].slice(0, 8)}`;
+  }
+  return raw.replace(/\.(png|jpe?g|webp|gif|pdf)$/i, '');
 };
 
 const PrescriptionUpload: React.FC<Props> = ({
@@ -128,10 +148,21 @@ const PrescriptionUpload: React.FC<Props> = ({
         )}
       </View>
 
-      <Modal visible={showRecordModal} animationType="slide">
-        <SafeAreaView style={styles.recordModalContainer} edges={['top', 'left', 'right']}>
+      <Modal
+        visible={showRecordModal}
+        animationType="slide"
+        presentationStyle="fullScreen"
+      >
+        <SafeAreaProvider>
+        <SafeAreaView
+          style={[
+            styles.recordModalContainer,
+            Platform.OS === 'ios' ? { paddingTop: insets.top } : null,
+          ]}
+          edges={Platform.OS === 'ios' ? ['left', 'right'] : ['top', 'left', 'right']}
+        >
           <View style={styles.recordModalHeader}>
-            <View>
+            <View style={styles.recordHeaderText}>
               <Text style={styles.recordTitle}>Existing records</Text>
               <Text style={styles.recordSubtitle}>
                 Tap a card to select • {selectedRecords?.length || 0} selected
@@ -190,10 +221,14 @@ const PrescriptionUpload: React.FC<Props> = ({
                       </View>
                     ) : null}
                   </View>
-                  <Text style={styles.recordName} numberOfLines={2}>
-                    {item.description || 'Medical record'}
+                  <Text
+                    style={styles.recordName}
+                    numberOfLines={2}
+                    ellipsizeMode="tail"
+                  >
+                    {formatRecordName(item.description, item.file_type)}
                   </Text>
-                  <Text style={styles.recordType}>
+                  <Text style={styles.recordType} numberOfLines={1}>
                     {String(item.file_type || 'file').toUpperCase()}
                   </Text>
                 </TouchableOpacity>
@@ -215,6 +250,7 @@ const PrescriptionUpload: React.FC<Props> = ({
             />
           </View>
         </SafeAreaView>
+        </SafeAreaProvider>
       </Modal>
 
       <Modal visible={showUploadOptions} transparent animationType="fade">
@@ -455,10 +491,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingVertical: 14,
+    paddingTop: 12,
+    paddingBottom: 14,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: '#E5E7EB',
+    gap: 12,
+  },
+  recordHeaderText: {
+    flex: 1,
+    minWidth: 0,
   },
   recordCloseBtn: {
     width: 34,
@@ -551,13 +593,14 @@ const styles = StyleSheet.create({
   },
   recordName: {
     fontSize: 13,
+    lineHeight: 18,
     fontFamily: Fonts.PoppinsSemiBold,
-    color: '#111827',
-    minHeight: 34,
+    color: '#0F172A',
+    minHeight: 36,
   },
   recordType: {
-    fontSize: 10,
-    color: '#94A3B8',
+    fontSize: 11,
+    color: '#64748B',
     fontFamily: Fonts.PoppinsMedium,
     marginTop: 2,
     letterSpacing: 0.3,

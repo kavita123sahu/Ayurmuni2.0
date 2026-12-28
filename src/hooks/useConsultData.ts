@@ -283,6 +283,8 @@ export type DoctorListFilters = {
     health_category_id?: string;
     /** Filter doctors by disease subcategory */
     health_disease_id?: string;
+    /** Only general consultation doctors */
+    is_general_consultation?: boolean;
 };
 
 export const useAllDoctors = (selectedFilters: DoctorListFilters = {}) => {
@@ -341,6 +343,9 @@ export const useAllDoctors = (selectedFilters: DoctorListFilters = {}) => {
             if (selectedFilters.suggested) {
                 payload.suggested = selectedFilters.suggested;
             }
+            if (selectedFilters.is_general_consultation) {
+                payload.is_general_consultation = true;
+            }
 
             const res = await _CONSULT_SERVICES.getFilterTopDoctor(payload);
 
@@ -371,6 +376,7 @@ export const useAllDoctors = (selectedFilters: DoctorListFilters = {}) => {
         selectedFilters.page,
         selectedFilters.page_size,
         selectedFilters.suggested,
+        selectedFilters.is_general_consultation,
     ]);
 
     useEffect(() => {

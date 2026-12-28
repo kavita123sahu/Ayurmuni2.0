@@ -20,6 +20,7 @@ export const Images = {
     journeyDelivery: require('../assets/images/login/delivery.jpg'),
     journeyDiet: require('../assets/images/login/14.jpg'),
     journeyYoga: require('../assets/images/login/8.jpg'),
+    welcomePoster: require('../assets/images/welcomePoster.jpg'),
 
     BackgroundImage: require('../assets/images/BGImage.png'),
     FAQImage: require('../assets/images/FAQImage.png'),

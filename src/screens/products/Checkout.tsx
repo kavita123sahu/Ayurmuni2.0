@@ -39,6 +39,7 @@ import {
     type FeeQuoteConfig,
 } from '../../utils/feeQuote';
 import { useCheckoutCoupons } from '../../hooks/useCheckoutCoupons';
+import { logMetaInitiateCheckout } from '../../utils/metaEvents';
 import { ADDRESS_UPDATED, AddressEvents } from '../../common/Utils';
 import {
     resolveDefaultGateway,
@@ -437,6 +438,24 @@ const Checkout: React.FC = (props: any) => {
         isLoading || (feeQuoteLoading && !feeConfig);
 
     const itemCount = cartItems.length;
+    const checkoutTrackedRef = useRef(false);
+
+    useEffect(() => {
+        if (checkoutTrackedRef.current || !cartItems.length) return;
+        checkoutTrackedRef.current = true;
+        logMetaInitiateCheckout({
+            value: Number(total) || Number(subtotal) || 0,
+            numItems: cartItems.reduce(
+                (sum: number, item: any) => sum + (Number(item.quantity) || 0),
+                0,
+            ),
+            source: 'checkout',
+            contentIds: cartItems
+                .map((item: any) => String(item.variant_id || '').trim())
+                .filter(Boolean)
+                .join(','),
+        });
+    }, [cartItems, subtotal, total]);
 
     const addressLine = useMemo(() => {
         if (!defaultAddress) return '';

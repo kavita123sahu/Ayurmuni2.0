@@ -425,6 +425,17 @@ export const mapProductCategory = (item: any) => ({
   service_category_name: item?.service_category_name
     ? String(item.service_category_name)
     : undefined,
+  service_category_id: (() => {
+    const raw =
+      item?.service_category_id ??
+      item?.service_category?.id ??
+      (typeof item?.service_category === 'string' ||
+      typeof item?.service_category === 'number'
+        ? item.service_category
+        : null);
+    if (raw == null || String(raw).trim() === '') return undefined;
+    return String(raw);
+  })(),
 });
 
 export const getProduct = async (params: ProductQuery = {}) => {

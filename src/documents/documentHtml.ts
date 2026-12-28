@@ -75,8 +75,9 @@ html, body { margin: 0; padding: 0; background: #fff; color: #000; }
 body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; line-height: 1.35; }
 .doc { width: 100%; }
 .doc-brand { margin: 0 0 8px; text-align: center; }
-.doc-brand__logo { display: block; width: 38px; height: 38px; margin: 0 auto 4px; }
-.doc-brand__name { margin: 0; font-size: 14pt; font-weight: 700; letter-spacing: 0.14em; }
+.doc-brand__row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.doc-brand__logo { display: block; width: 44px; height: 44px; margin: 0; }
+.doc-brand__name { margin: 0; font-size: 16pt; font-weight: 700; letter-spacing: 0.08em; }
 .doc-heading { margin: 0 0 8px; font-size: 12pt; font-weight: 700; letter-spacing: 0.08em; }
 .doc-brand .doc-heading { margin: 2px 0 0; font-size: 11pt; }
 .doc-box { border: 0.8pt solid #000; padding: 6px; }
@@ -165,7 +166,9 @@ export const renderDocumentHtml = (input, title = 'Document') => {
   const brand = String(input.brand || (invoice ? 'AyurMuni' : '')).trim();
   const heading = String(input.documentHeading || (invoice ? 'INVOICE' : '')).trim();
   const masthead = invoice
-    ? `<header class="doc-brand"><img class="doc-brand__logo" src="data:image/png;base64,${INVOICE_LOGO_PNG_BASE64}" alt="${escapeHtml(brand || 'AyurMuni')}" />${
+    ? `<header class="doc-brand"><div class="doc-brand__row"><img class="doc-brand__logo" src="data:image/png;base64,${INVOICE_LOGO_PNG_BASE64}" alt="${escapeHtml(brand || 'AyurMuni')}" />${
+        brand ? `<span class="doc-brand__name">${escapeHtml(brand)}</span>` : ''
+      }</div>${
         heading ? `<h1 class="doc-heading">${escapeHtml(heading)}</h1>` : ''
       }</header>`
     : heading

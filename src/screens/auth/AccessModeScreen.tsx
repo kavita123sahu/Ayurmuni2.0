@@ -28,6 +28,7 @@ import {
   signOutToChangeNumber,
 } from '../../services/guestAuth';
 import { resetRootToHomeStack } from '../../navigation/navigationUtils';
+import { resumeDeepLinkAfterAuth } from '../../navigation/deepLinkHandler';
 import TablerIcon, { TablerIconName } from '../../components/TablerIcon';
 import { store } from '../../store/store';
 import { fetchHomeData } from '../../store/slices/homeSlice';
@@ -128,6 +129,7 @@ const AccessModeScreen = ({ navigation }: any) => {
         if (isComplete || isProfileComplete(cached)) {
           await store.dispatch(fetchHomeData(true));
           resetRootToHomeStack(navigation, 'TabStack', { screen: 'Home' });
+          void resumeDeepLinkAfterAuth();
           return;
         }
       } catch {
@@ -147,6 +149,7 @@ const AccessModeScreen = ({ navigation }: any) => {
       await markAsGuest();
       await store.dispatch(fetchHomeData(true));
       resetRootToHomeStack(navigation, 'TabStack', { screen: 'Home' });
+      void resumeDeepLinkAfterAuth();
     } finally {
       setLoading(null);
     }

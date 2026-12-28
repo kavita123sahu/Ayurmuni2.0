@@ -513,45 +513,6 @@ const HomeHeader = ({
         <View style={styles.container}>
             <View style={styles.topRow}>
                 <View style={styles.leftSection}>
-                    <TouchableOpacity
-                        style={styles.avatarPress}
-                        onPress={openAvatar}
-                        activeOpacity={0.85}
-                    >
-                        <ProgressRing progress={prakritiProgress} color={ringColor}>
-                            {profileImage ? (
-                                <Image
-                                    source={{ uri: profileImage }}
-                                    style={styles.profileImage}
-                                />
-                            ) : isGuest ? (
-                                <Image
-                                    source={Images.logoRound}
-                                    style={styles.profileImage}
-                                />
-                            ) : (
-                                <View
-                                    style={[
-                                        styles.profileFallback,
-                                        isPrakritiComplete && {
-                                            backgroundColor: theme.color,
-                                        },
-                                    ]}
-                                >
-                                    <Text style={styles.profileText}>
-                                        {firstLetter || ''}
-                                    </Text>
-                                </View>
-                            )}
-                        </ProgressRing>
-
-            {!isPrakritiComplete ? (
-              <View style={styles.percentBadge}>
-                <Text style={styles.percentText}>{prakritiProgress}%</Text>
-              </View>
-            ) : null}
-          </TouchableOpacity>
-
                     <View style={styles.locationContainer}>
                         <TouchableOpacity
                             onPress={
@@ -626,8 +587,44 @@ const HomeHeader = ({
             <CartBadge count={unreadCount} style={styles.notifyBadge} />
           </TouchableOpacity>
 
+          <TouchableOpacity
+            style={styles.avatarPress}
+            onPress={openAvatar}
+            activeOpacity={0.85}
+          >
+            <ProgressRing progress={prakritiProgress} color={ringColor}>
+              {profileImage ? (
+                <Image
+                  source={{ uri: profileImage }}
+                  style={styles.profileImage}
+                />
+              ) : isGuest ? (
+                <Image
+                  source={Images.logoRound}
+                  style={styles.profileImage}
+                />
+              ) : (
+                <View
+                  style={[
+                    styles.profileFallback,
+                    isPrakritiComplete && {
+                      backgroundColor: theme.color,
+                    },
+                  ]}
+                >
+                  <Text style={styles.profileText}>
+                    {firstLetter || ''}
+                  </Text>
+                </View>
+              )}
+            </ProgressRing>
 
-          
+            {!isPrakritiComplete ? (
+              <View style={styles.percentBadge}>
+                <Text style={styles.percentText}>{prakritiProgress}%</Text>
+              </View>
+            ) : null}
+          </TouchableOpacity>
         </View>
       </View>
 
@@ -786,7 +783,7 @@ const styles = StyleSheet.create({
   },
   percentBadge: {
     position: 'absolute',
-    right: -4,
+    left: -4,
     bottom: -1,
     minWidth: 24,
     height: 16,
@@ -808,7 +805,6 @@ const styles = StyleSheet.create({
   locationContainer: {
     flex: 1,
     minWidth: 0,
-    marginLeft: 8,
     justifyContent: 'center',
   },
   locationLabel: {
@@ -842,6 +838,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     overflow: 'visible',
+    marginLeft: 8,
   },
   notifyBadge: {
     top: 0,

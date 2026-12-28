@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useState, useCallback, useMemo } from 'react';
+import React, { memo, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import {
     View,
     Text,
@@ -43,6 +43,7 @@ import {
     isDoctorAvailable,
 } from '../../utils/doctorUtils';
 import DietitianBadge from '../../components/DietitianBadge';
+import { logMetaViewContent } from '../../utils/metaEvents';
 import DoctorAvatar from '../../components/DoctorAvatar';
 
 /* -------------------------------------------------------------------------- */
@@ -621,6 +622,22 @@ const DoctorProfile = ({ navigation, route }: any) => {
         }
     }, [doctorData, getDoctorDetails, fetchDoctorReviews, fetchAvailabilityPreview]);
 
+    const doctorViewTrackedRef = useRef('');
+    useEffect(() => {
+        const id = String(
+            getDoctorId(doctor) || doctor?.id || doctor?.doctor_id || '',
+        ).trim();
+        if (!id || doctorViewTrackedRef.current === id) return;
+        doctorViewTrackedRef.current = id;
+        logMetaViewContent({
+            contentId: id,
+            contentType: 'doctor',
+            name: getDoctorDisplayName(doctor),
+            price: Number(resolveConsultationFee(doctor) || 0),
+            source: 'doctor_profile',
+        });
+    }, [doctor, doctor?.id, doctor?.doctor_id]);
+
     const handleFavourite = async () => {
         const doctorId = getDoctorId(doctor);
         if (!doctorId) {
@@ -792,12 +809,20 @@ const DoctorProfile = ({ navigation, route }: any) => {
                             </View>
 
                             {!!qualification && (
-                                <Text style={styles.qualification} numberOfLines={1}>
+                                <Text
+                                    style={styles.qualification}
+                                    numberOfLines={2}
+                                    ellipsizeMode="tail"
+                                >
                                     {qualification}
                                 </Text>
                             )}
                             {specializations.length > 0 ? (
-                                <Text style={styles.qualification} numberOfLines={1}>
+                                <Text
+                                    style={styles.qualification}
+                                    numberOfLines={2}
+                                    ellipsizeMode="tail"
+                                >
                                     {specializations.slice(0, 2).join(' · ')}
                                 </Text>
                             ) : null}
@@ -812,13 +837,17 @@ const DoctorProfile = ({ navigation, route }: any) => {
                                     <Text style={styles.expChipText}>{experienceLabel}</Text>
                                 </View>
                                 {!!locationLabel && (
-                                    <View style={styles.expChip}>
+                                    <View style={[styles.expChip, styles.locChipFlex]}>
                                         <TablerIcon
                                             name="map-pin"
                                             size={11}
                                             color={Colors.primaryColor}
                                         />
-                                        <Text style={styles.expChipText} numberOfLines={1}>
+                                        <Text
+                                            style={styles.expChipText}
+                                            numberOfLines={1}
+                                            ellipsizeMode="tail"
+                                        >
                                             {locationLabel}
                                         </Text>
                                     </View>
@@ -1238,6 +1267,7 @@ const styles = StyleSheet.create({
         minWidth: 0,
         paddingTop: 0,
         gap: 4,
+        overflow: 'hidden',
     },
     nameMetaRow: {
         flexDirection: 'row',
@@ -1275,6 +1305,7 @@ const styles = StyleSheet.create({
         color: '#0F172A',
         lineHeight: 22,
         includeFontPadding: false,
+        flexShrink: 1,
     },
     qualification: {
         fontSize: 12,
@@ -1282,6 +1313,7 @@ const styles = StyleSheet.create({
         color: '#64748B',
         lineHeight: 16,
         includeFontPadding: false,
+        flexShrink: 1,
     },
     heroChipRow: {
         flexDirection: 'row',
@@ -1299,6 +1331,11 @@ const styles = StyleSheet.create({
         borderRadius: 6,
         maxWidth: '100%',
         flexShrink: 1,
+    },
+    locChipFlex: {
+        flexShrink: 1,
+        minWidth: 0,
+        maxWidth: '100%',
     },
     expChipText: {
         fontSize: 11,

@@ -91,6 +91,7 @@ const YogaVideoPlayer = ({
 
   const progress = duration > 0 ? Math.min(1, current / duration) : 0;
   const showControls = controlsVisible;
+  const showPoster = Boolean(posterUri) && paused && current <= 0.05;
 
   const toggleControls = () => {
     setControlsVisible(visible => !visible);
@@ -147,11 +148,33 @@ const YogaVideoPlayer = ({
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         {renderVideo(isFull)}
       </View>
+      {showPoster ? (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Image
+            source={{ uri: posterUri }}
+            style={styles.video}
+            resizeMode="cover"
+          />
+        </View>
+      ) : null}
       <Pressable
         style={[StyleSheet.absoluteFill, styles.tapLayer]}
         onPress={toggleControls}
       />
-      {showControls ? renderControls(isFull) : null}
+      {showPoster ? (
+        <Pressable
+          style={styles.posterPlay}
+          onPress={() => {
+            setPaused(false);
+            setControlsVisible(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Play yoga session"
+        >
+          <TablerIcon name="play" size={22} color="#FFFFFF" />
+        </Pressable>
+      ) : null}
+      {showControls && !showPoster ? renderControls(isFull) : null}
     </View>
   );
 
@@ -346,6 +369,20 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     backgroundColor: '#34D399',
+  },
+  posterPlay: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    marginTop: -26,
+    marginLeft: -26,
+    zIndex: 3,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(13,97,78,0.88)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   fallback: {
     ...StyleSheet.absoluteFillObject,

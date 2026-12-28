@@ -66,6 +66,7 @@ import CustomNotification from './src/components/CustomNotification';
 import { registerInAppNotificationRef } from './src/services/inAppNotificationService';
 import { handleNotificationNavigation } from './src/screens/notifications/notificationRouter';
 import { navigationRef } from './src/navigation/navigationRef';
+import { startDeepLinkListener } from './src/navigation/deepLinkHandler';
 
 import CartAddedToastBar from './src/components/CartAddedToastBar';
 
@@ -78,7 +79,7 @@ import * as Sentry from '@sentry/react-native';
 import {
   initializeOneSignal,
 } from './src/services/pushNotificationService';
-import { initMetaAppEvents } from './src/services/metaAppEvents';
+import { initMetaAppEvents } from './src/utils/metaEvents';
 
 import {
   setupOneSignalInAppListeners,
@@ -170,6 +171,7 @@ const App = () => {
       setupOneSignalInAppListeners();
     });
     initMetaAppEvents();
+    startDeepLinkListener();
   }, []);
 
 

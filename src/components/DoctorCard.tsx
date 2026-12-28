@@ -1,13 +1,25 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Colors } from '../common/Colors';
 import { Fonts } from '../common/Fonts';
 import TablerIcon from '../components/TablerIcon';
 import DoctorAvatar from './DoctorAvatar';
 import DietitianBadge from './DietitianBadge';
+import FavouriteButton from './FavouriteButton';
+import { requireAuth } from '../services/guestAuth';
+import { ToggleFavDoctor } from '../services/ConsultServce';
+import { showSuccessToast } from '../config/Key';
+import {
+  getDoctorFavoriteState,
+  getDoctorId,
+  getFavoriteStateFromToggleResponse,
+  isDoctorVerified,
+} from '../utils/doctorUtils';
 
 type DoctorCardProps = {
   data: {
+    id?: string | number;
+    doctor_id?: string | number;
     name: string;
     speciality: string;
     exp: number;
@@ -17,6 +29,9 @@ type DoctorCardProps = {
     doctor_image?: string;
     available?: boolean;
     is_dietitian?: boolean;
+    is_verified?: boolean;
+    is_favorite?: boolean;
+    is_favourite?: boolean;
   };
 
   showConsultBtn?: boolean;
@@ -32,17 +47,49 @@ export default function DoctorCard({
   data,
   showConsultBtn = false,
   showChatBtn = false,
-  showFav = false,
+  showFav = true,
   onConsult,
   onChat,
   onFav,
 }: DoctorCardProps) {
-  const [fav, setFav] = useState(false);
+  const [fav, setFav] = useState(getDoctorFavoriteState(data));
+  const doctorId = getDoctorId(data);
+  const verified = isDoctorVerified(data);
 
-  const handleFav = () => {
+  useEffect(() => {
+    setFav(getDoctorFavoriteState(data));
+  }, [data?.is_favorite, data?.is_favourite, data?.id, data?.doctor_id]);
+
+  const handleFav = useCallback(async () => {
+    if (doctorId) {
+      if (!(await requireAuth('Please log in to save favourite doctors'))) {
+        return;
+      }
+      const previous = fav;
+      setFav(!previous);
+      try {
+        const response = await ToggleFavDoctor(doctorId, 'POST');
+        if (!response?.success) {
+          setFav(previous);
+          showSuccessToast(
+            response?.message || 'Failed to update favourite',
+            'error',
+          );
+          return;
+        }
+        const next = getFavoriteStateFromToggleResponse(response);
+        const resolved = next !== undefined ? next : !previous;
+        setFav(resolved);
+        onFav && onFav(resolved);
+      } catch {
+        setFav(previous);
+        showSuccessToast('Failed to update favourite', 'error');
+      }
+      return;
+    }
     setFav(!fav);
     onFav && onFav(!fav);
-  };
+  }, [doctorId, fav, onFav]);
 
   return (
     <View style={styles.card}>
@@ -70,9 +117,17 @@ export default function DoctorCard({
 
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.available}>Oct 24 • 10:00 AM</Text>
-          <Text style={styles.name} numberOfLines={1}>
-            {data.name}
-          </Text>
+          <View style={styles.nameRow}>
+            <Text style={styles.name} numberOfLines={1}>
+              {data.name}
+            </Text>
+            {verified ? (
+              <View style={styles.verifiedBadge}>
+                <TablerIcon name="shield" size={10} color="#FFFFFF" />
+                <Text style={styles.verifiedBadgeText}>Verified</Text>
+              </View>
+            ) : null}
+          </View>
           <DietitianBadge doctor={data} />
           <Text style={styles.speciality} numberOfLines={1}>
             {data.speciality}
@@ -88,9 +143,12 @@ export default function DoctorCard({
         </View>
 
         {showFav && (
-          <TouchableOpacity onPress={handleFav} style={{ bottom: 40 }}>
-            <Text style={{ fontSize: 18 }}>{fav ? '❤️' : '🤍'}</Text>
-          </TouchableOpacity>
+          <FavouriteButton
+            isFavourite={fav}
+            onPress={handleFav}
+            size={20}
+            style={styles.favBtn}
+          />
         )}
       </View>
 
@@ -135,10 +193,37 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     alignSelf: 'flex-start',
   },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minWidth: 0,
+  },
   name: {
+    flexShrink: 1,
     fontFamily: Fonts.PoppinsSemiBold,
     fontSize: 16,
     marginBottom: -5,
+  },
+  verifiedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: Colors.primaryColor,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    flexShrink: 0,
+  },
+  verifiedBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    lineHeight: 12,
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  favBtn: {
+    alignSelf: 'flex-start',
+    padding: 4,
   },
   speciality: {
     fontSize: 12,

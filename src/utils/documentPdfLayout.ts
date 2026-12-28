@@ -362,15 +362,29 @@ export async function createStructuredDocumentPdf(
   if (invoice && (brand || heading)) {
     const logo = await loadInvoiceLogo(pdfDoc);
     if (logo) {
-      const logoH = 38;
-      const logoW = 38;
+      const logoH = 44;
+      const logoW = 44;
+      const brandSize = 16;
+      const brandText = brand ? sanitizePdfText(brand) : '';
+      const brandWidth = brandText ? bold.widthOfTextAtSize(brandText, brandSize) : 0;
+      const gap = brandText ? 8 : 0;
+      const rowW = logoW + gap + brandWidth;
+      const rowX = MARGIN + Math.max(0, (contentW - rowW) / 2);
       ctx.page.drawImage(logo, {
-        x: MARGIN + Math.max(0, (contentW - logoW) / 2),
+        x: rowX,
         y: ctx.cursorY - logoH,
         width: logoW,
         height: logoH,
       });
-      ctx.cursorY -= logoH + 4;
+      if (brandText) {
+        ctx.page.drawText(brandText, {
+          x: rowX + logoW + gap,
+          y: ctx.cursorY - logoH / 2 - brandSize / 2 + 1,
+          size: brandSize,
+          font: bold,
+        });
+      }
+      ctx.cursorY -= logoH + 6;
     } else if (brand) {
       const brandSize = 14;
       const brandText = sanitizePdfText(brand);

@@ -133,6 +133,7 @@ const ProductDetailDiscoverySection = ({
           quantity: newQty,
           currentQuantity: currentQty,
           prescriptionRequired: item?.prescription_required,
+          clickSource: 'product_details_related',
         }),
       );
       if (syncCartQuantity.rejected.match(result)) {

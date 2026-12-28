@@ -171,6 +171,7 @@ const ProductsScreen = () => {
           quantity: newQty,
           currentQuantity: currentQty,
           prescriptionRequired: isPrescriptionRequired(item),
+          clickSource: 'shop_all',
         }),
       );
       if (syncCartQuantity.rejected.match(result)) {

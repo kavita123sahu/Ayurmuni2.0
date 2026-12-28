@@ -19,6 +19,7 @@ class MainApplication : Application(), ReactApplication {
           add(KeepAwakePackage())
           add(CallAudioPackage())
           add(AppVersionPackage())
+          add(OtpSmsPackage())
         },
     )
   }

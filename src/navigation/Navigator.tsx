@@ -77,6 +77,7 @@ import ExchangeScreen from "../screens/mentor/ExchangeScreen";
 import MedicalReceipt from "../screens/consult/MedicalReceipt";
 import ConsultHistory from "../screens/consult/ConsultHistory";
 import AllDoctors from "../screens/consult/AllDoctors";
+import GeneralConsultationScreen from "../screens/consult/GeneralConsultationScreen";
 import DoctorSlot from "../screens/consult/DoctorSlot";
 import DoctorProfile from "../screens/consult/DoctorProfile";
 import BookingConfrimScreen from "../screens/consult/BookingConfirmScreen";
@@ -102,6 +103,10 @@ import ConsultHome from "../screens/consult/ConsultHome";
 import ReviewGalleryScreen from "../components/ReviewGalleryScreen";
 import { navigationRef } from "./navigationRef";
 import { flushPendingNotificationNavigation } from "../screens/notifications/notificationRouter";
+import {
+  flushPendingDeepLink,
+  startDeepLinkListener,
+} from "./deepLinkHandler";
 import PatientVideoCall from "../screens/consult/PatientVideoCall";
 import { ScrollHideProvider } from "../context/ScrollHideContext";
 import { useHomeExitBackHandler } from "../hooks/useHomeExitBackHandler";
@@ -226,6 +231,7 @@ const HomeStackNavigator = () => (
     <Stack.Screen name="MedicalReceipt" component={MedicalReceipt} options={{ headerShown: false, animation: 'slide_from_right' }} />
     <Stack.Screen name="ConsultHistory" component={ConsultHistory} options={{ headerShown: false, animation: 'slide_from_right' }} />
     <Stack.Screen name="AllDoctors" component={AllDoctors} options={{ headerShown: false, animation: 'slide_from_right' }} />
+    <Stack.Screen name="generalconsultationScreen" component={GeneralConsultationScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
     <Stack.Screen name="DoctorSlot" component={DoctorSlot} options={{ headerShown: false, animation: 'slide_from_right' }} />
     <Stack.Screen name="DoctorProfile" component={DoctorProfile} options={{ headerShown: false, animation: 'slide_from_right' }} />
     <Stack.Screen name="BookingConfrimScreen" component={BookingConfrimScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
@@ -320,7 +326,9 @@ const Navigator = () => {
     <NavigationContainer
       ref={navigationRef}
       onReady={() => {
+        startDeepLinkListener();
         flushPendingNotificationNavigation();
+        void flushPendingDeepLink();
       }}
     >
       {/* Keep MainNavigator mounted so Wi‑Fi/cellular flaps never wipe app state */}

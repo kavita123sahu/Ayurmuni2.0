@@ -165,12 +165,44 @@ export const getTopDoctor = async () => {
     }
 }
 
+/** GET /customers/doctors/?is_general_consultation=true */
+export const getGeneralConsultationDoctors = async (
+    payload: Record<string, any> = {},
+) => {
+    try {
+        const query = buildDoctorsQueryString({
+            ...payload,
+            is_general_consultation: true,
+        });
+        const response = await apiClient(
+            query ? `customers/doctors/?${query}` : 'customers/doctors/?is_general_consultation=true',
+            { method: 'GET' },
+        );
+        return applyDoctorFeesToResponse(response);
+    } catch (error) {
+        throw error;
+    }
+}
+
 export const ToggleFavDoctor = async (doctorID: string, method: 'POST') => {
     try {
         const response = await apiClient(`favorites/doctors/?doctor_id=${doctorID}`, {
             method: method
         });
 
+        return response;
+    } catch (error) {
+        throw error;
+    }
+}
+
+/** POST favorites/doctor-notify-me/?doctor_id=  (authenticated) */
+export const notifyMeDoctor = async (doctorID: string) => {
+    try {
+        const response = await apiClient(
+            `favorites/doctor-notify-me/?doctor_id=${encodeURIComponent(String(doctorID))}`,
+            { method: 'POST' },
+        );
         return response;
     } catch (error) {
         throw error;

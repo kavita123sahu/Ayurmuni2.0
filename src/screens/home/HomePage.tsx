@@ -628,7 +628,7 @@ const HomePage: React.FC = (props: any) => {
               <View style={styles.bannerSection}>
                 <Detailimages
                   images={homeBannerImages}
-                  DynamicResize="contain"
+                  DynamicResize="cover"
                   aspectRatio={2.05}
                   autoSlide
                   embedded
@@ -823,6 +823,7 @@ const HomePage: React.FC = (props: any) => {
                   setProductData={setMedicineProducts}
                   nested
                   home
+                  clickSource="home_medicines"
                 />
               </View>
             )}
@@ -848,6 +849,7 @@ const HomePage: React.FC = (props: any) => {
                   setProductData={setStoreProducts}
                   nested
                   home
+                  clickSource="home_products"
                 />
               </View>
             )}

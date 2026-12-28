@@ -88,6 +88,35 @@ describe('product invoice', () => {
     expect(ship).not.toContain('Old billing street');
   });
 
+  it('prints the logged-in user name in Ship To when the address has no recipient', () => {
+    const doc = buildOrderInvoiceDocument({
+      order_code: 'ORD-2',
+      created_at: '2026-11-12',
+      total_amount: 100,
+      payment_status: 'paid',
+      user: { first_name: 'Kavita', last_name: 'Sahu' },
+      delivery_address: {
+        address_type: 'home',
+        name: 'Home',
+        address_line_1: 'House 12',
+        city: 'Gurugram',
+        state: 'Haryana',
+        zipcode: '122003',
+        phone_number: '9999999999',
+      },
+      items: [{ product_name: 'Triphala', quantity: 1, selling_price: 100 }],
+    });
+    const ship = (doc.shipTo?.lines || []).join(' ');
+    expect(doc.shipTo?.lines?.[0]).toBe('Kavita Sahu');
+    expect(ship).toContain('Kavita Sahu');
+    expect(ship).toContain('House 12');
+    expect(ship).not.toMatch(/\bHome\b/);
+    const html = renderDocumentHtml(doc, 'Invoice');
+    expect(html).toContain('doc-brand__logo');
+    expect(html).toContain('AyurMuni');
+    expect(html).toContain('INVOICE');
+  });
+
   it('omits Invoice Code when API did not send one', () => {
     const doc = buildOrderInvoiceDocument({
       order_code: 'ORD-1',

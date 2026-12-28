@@ -36,6 +36,7 @@ import {
   navigateToProductDetails,
 } from '../../navigation/productNavigation';
 import { useDebounce } from '../../hooks/useDebaunce';
+import { logMetaSearch } from '../../utils/metaEvents';
 import { useCategoryProducts } from '../../hooks/useCategoryProducts';
 import {
   getAddQtyBlockMessage,
@@ -180,6 +181,7 @@ const ProductSearchScreen = (props: any) => {
     const q = searchText.trim();
     if (!q) return;
     setSearchSource('live');
+    logMetaSearch(q, 'product_search');
   }, [searchText]);
 
   const onClearRecent = useCallback(async () => {
@@ -218,6 +220,7 @@ const ProductSearchScreen = (props: any) => {
     async (item: { id: string; query: string }) => {
       const reqId = ++recentRequestRef.current;
       const chipQuery = String(item.query || '').trim();
+      if (chipQuery) logMetaSearch(chipQuery, 'product_search_recent');
 
       // Lock to recent mode BEFORE updating text so live search never races
       setSearchSource('recent');
@@ -304,7 +307,11 @@ const ProductSearchScreen = (props: any) => {
       }
 
       const result = await dispatch(
-        syncCartQuantity({ variantId, quantity: newQty }),
+        syncCartQuantity({
+          variantId,
+          quantity: newQty,
+          clickSource: 'product_search',
+        }),
       );
       if (syncCartQuantity.rejected.match(result)) {
         showSuccessToast(

@@ -58,6 +58,7 @@ export const LIST_STACK_SCREENS = new Set([
   'OrderHistory',
   'History',
   'AllDoctors',
+  'generalconsultationScreen',
   'FavDoctors',
   'ConsultHistory',
   'CategoryDoctor',

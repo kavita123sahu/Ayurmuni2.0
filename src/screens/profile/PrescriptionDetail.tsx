@@ -46,6 +46,9 @@ import {
   getPastIllnessText,
   getPaymentAmount,
   getRecommendedDietPlans,
+  getRecommendedCarePlans,
+  normalizeRecommendedCarePlan,
+  carePlanId,
   getSuggestionList,
   buildPrescriptionDownloadText,
   getSymptomDescription,
@@ -68,6 +71,12 @@ import { formatAppointmentTimeLabel } from '../../utils/appointmentUtils';
 import { downloadPdfToDevice } from '../../utils/fileDownloadUtils';
 import { createPrescriptionPdfBytes } from '../../utils/buildConsultationDocumentPdf';
 import { createPlainTextPdfBytes } from '../../utils/pdfPlainTextFallback';
+import PackagePlanDetailSheet from '../../components/packages/PackagePlanDetailSheet';
+import PlanTransferConfirmModal from '../../components/packages/PlanTransferConfirmModal';
+import PackagePaymentGatewaySheet from '../../components/packages/PackagePaymentGatewaySheet';
+import { usePackagePurchase } from '../../hooks/usePackagePurchase';
+import { useActivePlans } from '../../hooks/useActivePlans';
+import { getPackagePlans, type PackagePlan } from '../../services/PackageServices';
 
 const C = {
   primary: Colors.primaryColor,
@@ -401,6 +410,19 @@ const PrescriptionDetail = (props: any) => {
     return unit != null ? sum + unit * getMedicineQuantity(medicine) : sum;
   }, 0);
   const dietPlans = getRecommendedDietPlans(payload);
+  const recommendedCarePlans = getRecommendedCarePlans(payload);
+  const {
+    startPlan,
+    processingId,
+    transferPrompt,
+    confirmTransfer,
+    cancelTransfer,
+    payPlan,
+    confirmGatewayPay,
+    cancelGatewayPay,
+  } = usePackagePurchase(props.navigation);
+  const { ownsPackage } = useActivePlans();
+  const [selectedCarePlan, setSelectedCarePlan] = useState<PackagePlan | null>(null);
   const doItems = getDoList(prescription);
   const dontItems = getDontList(prescription);
   const suggestions = getSuggestionList(prescription);
@@ -512,6 +534,48 @@ const PrescriptionDetail = (props: any) => {
       navigateToProductDetails(props.navigation, variantId);
     },
     [props.navigation],
+  );
+
+  const openCarePlan = useCallback(
+    async (plan: any) => {
+      const mapped = normalizeRecommendedCarePlan(plan) as PackagePlan | null;
+      const planId = carePlanId(plan) || mapped?.id || '';
+      if (!mapped && !planId) {
+        showSuccessToast('Care plan unavailable', 'error');
+        return;
+      }
+      let next = mapped;
+      if (planId) {
+        try {
+          const res: any = await getPackagePlans(1);
+          const list =
+            res?.data?.results ||
+            res?.data ||
+            res?.results ||
+            [];
+          const match = (Array.isArray(list) ? list : []).find(
+            (item: any) => String(item?.id) === String(planId),
+          );
+          if (match) next = match;
+        } catch {
+          // Keep the recommended snapshot when the catalog cannot be loaded.
+        }
+      }
+      if (!next) {
+        showSuccessToast('Care plan unavailable', 'error');
+        return;
+      }
+      setSelectedCarePlan(next);
+    },
+    [],
+  );
+
+  const buyCarePlan = useCallback(
+    (plan: PackagePlan) => {
+      setSelectedCarePlan(null);
+      startPlan(plan);
+    },
+    [startPlan],
   );
 
   const openDietPlan = useCallback(
@@ -936,7 +1000,7 @@ const PrescriptionDetail = (props: any) => {
                 ) : null}
                 <Text style={styles.editNoticeText}>
                   {prescriptionUpdated
-                    ? 'This prescription has been updated. You are viewing the latest version.'
+                    ? 'This prescription has been updated. You are viewing the updated prescription.'
                     : editView.notice}
                 </Text>
                 {editView.versions.length > 0 ? (
@@ -1248,6 +1312,74 @@ const PrescriptionDetail = (props: any) => {
               </View>
             )}
 
+            {/* Doctor-recommended care plans — viewing is enough; purchase is optional. */}
+            {recommendedCarePlans.length > 0 && (
+              <View style={styles.card}>
+                <SectionLabel title="Recommended Care Plan" icon="package" />
+                <Text style={styles.carePlanNote}>
+                  Optional. You can book future consultations without buying this plan.
+                </Text>
+                {recommendedCarePlans.map((plan: any, index: number) => {
+                  const mapped = normalizeRecommendedCarePlan(plan);
+                  const planKey = carePlanId(plan) || mapped?.id || index;
+                  const price = mapped?.selling_price;
+                  const validity = mapped?.validity_days;
+                  return (
+                    <TouchableOpacity
+                      key={String(planKey)}
+                      style={styles.dietRow}
+                      activeOpacity={0.85}
+                      onPress={() => openCarePlan(plan)}
+                    >
+                      <View style={styles.dietIcon}>
+                        {mapped?.image_url ? (
+                          <Image
+                            source={{ uri: mapped.image_url }}
+                            style={styles.dietImage}
+                            resizeMode="cover"
+                          />
+                        ) : (
+                          <TablerIcon name="package" size={20} color={C.primary} />
+                        )}
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={styles.dietName} numberOfLines={2}>
+                          {mapped?.name || 'Care Plan'}
+                        </Text>
+                        {price ? (
+                          <View style={styles.carePlanPriceRow}>
+                            <RupeeAmount
+                              value={price}
+                              decimals={2}
+                              style={styles.dietMeta}
+                              iconColor={C.primary}
+                            />
+                            {validity ? (
+                              <Text style={styles.dietMeta}>
+                                {` · ${validity} days validity`}
+                              </Text>
+                            ) : null}
+                          </View>
+                        ) : (
+                          <Text style={styles.dietMeta}>
+                            {validity ? `${validity} days validity` : 'Tap to view'}
+                          </Text>
+                        )}
+                      </View>
+                      <View style={styles.dietCta}>
+                        <Text style={styles.dietCtaText}>Open</Text>
+                        <TablerIcon
+                          name="chevron-right"
+                          size={16}
+                          color={C.primary}
+                        />
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+
             {/* Lifestyle */}
             {(doItems.length > 0 || dontItems.length > 0) && (
               <View style={styles.card}>
@@ -1364,6 +1496,26 @@ const PrescriptionDetail = (props: any) => {
           </View>
         </>
       )}
+
+      <PackagePlanDetailSheet
+        plan={selectedCarePlan}
+        processing={!!selectedCarePlan && processingId === selectedCarePlan.id}
+        owned={!!selectedCarePlan && ownsPackage(selectedCarePlan.id)}
+        onClose={() => setSelectedCarePlan(null)}
+        onCta={buyCarePlan}
+      />
+      <PlanTransferConfirmModal
+        prompt={transferPrompt}
+        onYes={confirmTransfer}
+        onNo={cancelTransfer}
+      />
+      <PackagePaymentGatewaySheet
+        visible={!!payPlan}
+        plan={payPlan}
+        processing={!!payPlan && processingId === payPlan.id}
+        onClose={cancelGatewayPay}
+        onConfirm={confirmGatewayPay}
+      />
     </SafeAreaView>
   );
 };
@@ -2033,6 +2185,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: C.primary,
     fontFamily: Fonts.PoppinsSemiBold,
+  },
+  carePlanNote: {
+    marginBottom: 10,
+    fontSize: 12,
+    lineHeight: 16,
+    color: C.muted,
+    fontFamily: Fonts.PoppinsRegular,
+  },
+  carePlanPriceRow: {
+    marginTop: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
   },
 
   lifestyleStack: {

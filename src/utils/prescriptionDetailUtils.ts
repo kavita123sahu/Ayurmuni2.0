@@ -567,6 +567,107 @@ export const getRecommendedDietPlans = (payload: any): any[] => {
   return [];
 };
 
+const asPlanList = (value: any): any[] => {
+  if (Array.isArray(value)) return value.filter(item => item != null && item !== '');
+  if (value && typeof value === 'object') return [value];
+  return [];
+};
+
+/** Care plans recommended on the consultation / prescription payload. */
+export const getRecommendedCarePlans = (payload: any): any[] => {
+  if (!payload || typeof payload !== 'object') return [];
+  const lists = [
+    payload.prescribe_package,
+    payload.prescribe_packages,
+    payload.packages,
+    payload.care_plans,
+    payload.recommended_packages,
+    payload.recommended_care_plans,
+    payload.appointment?.prescribe_package,
+    payload.appointment?.prescribe_packages,
+    payload.appointment?.packages,
+    payload.appointment?.care_plans,
+    payload.appointment?.recommended_packages,
+    payload.appointment?.prescription?.prescribe_package,
+    payload.appointment?.prescription?.prescribe_packages,
+    payload.prescription?.prescribe_package,
+    payload.prescription?.prescribe_packages,
+    payload.prescription?.packages,
+    payload.prescription?.care_plans,
+    payload.prescription?.recommended_packages,
+    payload.prescription?.recommended_care_plans,
+  ];
+  for (const list of lists) {
+    const items = asPlanList(list);
+    if (items.length) return items;
+  }
+  return [];
+};
+
+export const carePlanId = (plan: any): string => {
+  if (plan == null) return '';
+  if (typeof plan === 'string' || typeof plan === 'number') {
+    return String(plan).trim();
+  }
+  return String(
+    plan?.id ||
+      plan?.package_id ||
+      plan?.package?.id ||
+      plan?.plan?.id ||
+      plan?.plan_id ||
+      '',
+  ).trim();
+};
+
+/** Shape a recommended care-plan row so the existing plan sheet can open it. */
+export const normalizeRecommendedCarePlan = (raw: any) => {
+  if (raw == null || raw === '') return null;
+  const nested =
+    raw && typeof raw === 'object'
+      ? raw.package && typeof raw.package === 'object'
+        ? { ...raw, ...raw.package }
+        : raw.plan && typeof raw.plan === 'object'
+          ? { ...raw, ...raw.plan }
+          : raw
+      : {};
+  const id = carePlanId(raw) || carePlanId(nested);
+  const name = String(
+    nested?.name || nested?.package_name || nested?.title || 'Care Plan',
+  ).trim();
+  if (!id && !name) return null;
+  const includes = Array.isArray(nested?.benefits?.includes)
+    ? nested.benefits.includes
+    : Array.isArray(nested?.benefits)
+      ? nested.benefits
+      : [];
+  return {
+    id: id || name,
+    name: name || 'Care Plan',
+    description: String(nested?.description || ''),
+    category_code: String(nested?.category_code || ''),
+    category_name: String(nested?.category_name || ''),
+    image_url: String(nested?.image_url || nested?.image || ''),
+    purchase_type: nested?.purchase_type || 'prepaid_package',
+    button_action: nested?.button_action || 'purchase_package',
+    can_be_purchased: nested?.can_be_purchased !== false,
+    available_to_all_users: nested?.available_to_all_users !== false,
+    original_price: String(nested?.original_price ?? nested?.mrp ?? ''),
+    selling_price: String(nested?.selling_price ?? nested?.price ?? ''),
+    validity_days: nested?.validity_days ?? null,
+    billing_mode: nested?.billing_mode || 'one_time',
+    billing_period: nested?.billing_period ?? null,
+    billing_interval: nested?.billing_interval ?? null,
+    billing_cycle_count: nested?.billing_cycle_count ?? null,
+    benefits: { includes },
+    fees: nested?.fees ?? null,
+    gst_percent: nested?.gst_percent ?? null,
+    gst_amount: nested?.gst_amount ?? null,
+    platform_fee_percent: nested?.platform_fee_percent ?? null,
+    platform_fee: nested?.platform_fee ?? null,
+    total_payable_amount: nested?.total_payable_amount ?? null,
+  };
+};
+
 export const getPaymentAmount = (payload: any): string | number | null => {
   const payment =
     payload?.payment ||
@@ -881,6 +982,9 @@ export const consultationHasPrescription = (payload: any): boolean => {
     return true;
   }
   if (getRecommendedDietPlans(payload).length > 0) {
+    return true;
+  }
+  if (getRecommendedCarePlans(payload).length > 0) {
     return true;
   }
   return (

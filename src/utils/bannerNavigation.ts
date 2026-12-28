@@ -16,6 +16,9 @@ const ROUTE_ALIASES: Record<string, string> = {
   doctorprofilescreen: 'DoctorProfile',
   alldoctors: 'AllDoctors',
   doctors: 'AllDoctors',
+  generalconsultation: 'generalconsultationScreen',
+  generalconsultationscreen: 'generalconsultationScreen',
+  generalconsult: 'generalconsultationScreen',
   consult: 'Consult',
   consulthome: 'Consult',
   consultscreen: 'ConsultScreen',
@@ -418,6 +421,7 @@ export const resolveBannerNavigation = (
       };
     }
     case 'AllDoctors':
+    case 'generalconsultationScreen':
     case 'Rewards':
     case 'Home':
       return { screen };
