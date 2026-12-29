@@ -54,11 +54,11 @@ export const logMetaLogin = (method = 'phone_otp') => {
 export const logMetaSearch = (query: string, source: string) => {
   const search = String(query || '').trim();
   if (!search) return;
+  // The typed words can be a condition, symptom, or medicine name, so only
+  // the fact that a search happened is sent.
   trackMetaEvent(
     standardName('Searched', 'fb_mobile_search'),
     withPlatform({
-      fb_search_string: search,
-      search_string: search,
       click_source: source,
       screen: source,
     }),
@@ -83,10 +83,6 @@ export const logMetaViewContent = (details: {
     click_source: details.source,
     screen: details.source,
   });
-  if (details.name) {
-    params.fb_description = details.name;
-    params.content_name = details.name;
-  }
   if (Number.isFinite(price) && price > 0) {
     params.fb_currency = 'INR';
     params.price = price;
@@ -109,9 +105,6 @@ export const logMetaAddToWishlist = (details: {
     click_source: details.source,
     screen: details.source,
   });
-  if (details.name) {
-    params.content_name = details.name;
-  }
   trackMetaEvent(
     standardName('AddedToWishlist', 'fb_mobile_add_to_wishlist'),
     params,

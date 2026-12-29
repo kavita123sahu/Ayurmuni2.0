@@ -186,6 +186,18 @@ export const getPackagePlans = async (page: number = 1) => {
   }
 };
 
+/** GET packages/plans/?id= — one catalog plan with its fee summary. */
+export const getPackagePlanById = async (id: string): Promise<PackagePlan | null> => {
+  if (!id) return null;
+  const response: any = await apiClient(`packages/plans/?id=${encodeURIComponent(id)}`, {
+    method: 'GET',
+  });
+  const data = response?.data ?? response;
+  const list = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : null;
+  const plan = list ? list.find((item: any) => String(item?.id) === String(id)) : data;
+  return plan && String(plan.id) === String(id) ? plan : null;
+};
+
 /** POST packages/purchase/  { package_id, patient_id? } */
 export const purchasePackage = async (payload: PurchasePackagePayload) => {
   try {

@@ -3,6 +3,8 @@ import { formatRupee } from './currencyUtils';
 import {
   getMedicineDiscountPercent,
   getMedicineGstPercent,
+  getPrescribedPackagePricing,
+  getPrescribedPackages,
   getPrescriptionConsultationFee,
   getPrescriptionPaidTotal,
   getPrescriptionPaymentLines,
@@ -137,6 +139,67 @@ const buildMedicineTableRow = (med: any, index: number) => {
   };
 };
 
+const rupee = (value: number) => formatRupee(value, { decimals: 2 });
+
+const signedRupee = (value: number | string) => {
+  const n = Number(value);
+  return n < 0 ? `- ${rupee(Math.abs(n))}` : formatRupee(value, { decimals: 2 });
+};
+
+const buildPackageTableRow = (
+  pkg: ReturnType<typeof getPrescribedPackagePricing>,
+  index: number,
+) => {
+  const discountPercent =
+    pkg.discount > 0 && pkg.original ? (pkg.discount / pkg.original) * 100 : 0;
+  const description = [
+    `Package Plan: ${pkg.name}`,
+    pkg.category,
+    pkg.validityDays ? `Validity: ${pkg.validityDays} days` : '',
+    pkg.discount > 0 ? `MRP ${money(pkg.original)}` : '',
+    discountPercent > 0 ? `${Number(discountPercent.toFixed(2))}% off` : '',
+    pkg.gst > 0 && pkg.gstPercent > 0 ? `GST ${Number(pkg.gstPercent.toFixed(2))}%` : '',
+  ]
+    .filter(Boolean)
+    .join(' | ');
+  const planTotal = pkg.total != null ? pkg.total - pkg.platformFee : null;
+  const rows = [
+    {
+      sno: index + 1,
+      description,
+      qty: '1',
+      rate: pkg.selling != null ? money(pkg.selling) : '-',
+      taxableValue: pkg.selling != null ? money(pkg.selling) : '-',
+      tax: planTotal != null ? money(pkg.gst) : '-',
+      total: planTotal != null ? money(planTotal) : '-',
+      qtyNum: 1,
+      lineTotalNum: planTotal ?? 0,
+      lineMrpNum: planTotal != null ? (pkg.original ?? pkg.selling ?? 0) : 0,
+      lineTaxableNum: planTotal != null ? pkg.selling ?? 0 : 0,
+      lineTaxNum: planTotal != null ? pkg.gst : 0,
+      gstPercent: pkg.gstPercent,
+    },
+  ];
+  if (pkg.platformFee > 0 && planTotal != null) {
+    rows.push({
+      sno: index + 2,
+      description: `Platform fee (${pkg.name})`,
+      qty: '1',
+      rate: money(pkg.platformFee),
+      taxableValue: money(pkg.platformFee),
+      tax: money(0),
+      total: money(pkg.platformFee),
+      qtyNum: 0,
+      lineTotalNum: pkg.platformFee,
+      lineMrpNum: 0,
+      lineTaxableNum: pkg.platformFee,
+      lineTaxNum: 0,
+      gstPercent: 0,
+    });
+  }
+  return rows;
+};
+
 const buildPatientBillTo = (data: any, patient: any) => {
   const block = buildBillToBlock({
     ...data,
@@ -256,9 +319,20 @@ export async function buildPrescriptionPdfFromData(
     medicineTotalSum,
   });
 
+  const packages = getPrescribedPackages(data, prescription).map(getPrescribedPackagePricing);
+  const packageRows = packages.reduce<ReturnType<typeof buildPackageTableRow>>(
+    (rows, pkg) => [...rows, ...buildPackageTableRow(pkg, medicineRows.length + rows.length)],
+    [],
+  );
+  const tableRows = [...medicineRows, ...packageRows];
+  const tableTotalSum = tableRows.reduce((sum, row) => sum + row.lineTotalNum, 0);
+  const tableTaxableSum = tableRows.reduce((sum, row) => sum + row.lineTaxableNum, 0);
+  const tableTaxSum = tableRows.reduce((sum, row) => sum + row.lineTaxNum, 0);
+  const tableQty = tableRows.reduce((sum, row) => sum + row.qtyNum, 0);
+
   const lineItems =
-    medicineRows.length > 0
-      ? medicineRows.map(
+    tableRows.length > 0
+      ? tableRows.map(
           ({
             lineTotalNum: _t,
             lineMrpNum: _m,
@@ -412,6 +486,30 @@ export async function buildPrescriptionPdfFromData(
     ]);
   }
 
+  const pricedPackages = packages.filter(pkg => pkg.total != null && pkg.total > 0);
+  if (pricedPackages.length) {
+    const sumOf = (read: (pkg: (typeof pricedPackages)[number]) => number) =>
+      pricedPackages.reduce((sum, pkg) => sum + read(pkg), 0);
+    const originalSum = sumOf(pkg => (pkg.discount > 0 ? pkg.original ?? 0 : pkg.selling ?? 0));
+    const discountSum = sumOf(pkg => pkg.discount);
+    const platformSum = sumOf(pkg => pkg.platformFee);
+    const gstSum = sumOf(pkg => pkg.gst);
+    const gstRates = [...new Set(pricedPackages.filter(pkg => pkg.gst > 0).map(pkg => pkg.gstPercent))];
+    pushSection(sections, 'Package Plan Price Summary', [
+      `Total quantity: ${pricedPackages.length}`,
+      `Total MRP: ${rupee(originalSum)}`,
+      discountSum > 0 ? `Discount: ${signedRupee(-discountSum)}` : '',
+      gstSum > 0 || platformSum > 0
+        ? `Taxable amount: ${rupee(sumOf(pkg => pkg.selling ?? 0))}`
+        : '',
+      platformSum > 0 ? `Platform fee: ${rupee(platformSum)}` : '',
+      gstSum > 0
+        ? `${gstRates.length === 1 && gstRates[0] > 0 ? `GST (${gstRates[0]}%)` : 'GST'}: ${rupee(gstSum)}`
+        : '',
+      `Total amount: ${rupee(sumOf(pkg => pkg.total ?? 0))}`,
+    ]);
+  }
+
   const paymentLines = getPrescriptionPaymentLines({
     ...data,
     appointment,
@@ -421,7 +519,7 @@ export async function buildPrescriptionPdfFromData(
     pushSection(
       sections,
       'Payment Breakdown',
-      paymentLines.map(line => `${line.label}: ${formatRupee(line.value, { decimals: 2 })}`),
+      paymentLines.map(line => `${line.label}: ${signedRupee(line.value)}`),
     );
   }
 
@@ -440,14 +538,14 @@ export async function buildPrescriptionPdfFromData(
   });
   const paymentAmount = parseAmount(getPaymentAmount(data));
   const grandTotal =
-    medicineTotalSum > 0
-      ? money(medicineTotalSum)
+    tableTotalSum > 0
+      ? money(tableTotalSum)
       : paymentAmount != null
         ? money(paymentAmount)
         : '-';
   const taxableTotal =
-    medicineTotalSum > 0 ? money(medicineTaxableSum) : grandTotal;
-  const taxTotal = medicineTotalSum > 0 ? money(medicineTaxSum) : '0.00';
+    tableTotalSum > 0 ? money(tableTaxableSum) : grandTotal;
+  const taxTotal = tableTotalSum > 0 ? money(tableTaxSum) : '0.00';
 
   const input: StructuredDocumentPdfInput = {
     documentHeading: 'PRESCRIPTION',
@@ -513,7 +611,7 @@ export async function buildPrescriptionPdfFromData(
     ],
     lineItems,
     totals: [
-      { label: 'Qty', value: medicineRows.length ? String(totalQty) : '-' },
+      { label: 'Qty', value: tableRows.length ? String(tableQty) : '-' },
       { label: 'Rate', value: '-' },
       {
         label: 'Taxable',

@@ -1,4 +1,12 @@
 import { getPaymentBreakdown } from './paymentHistoryUtils';
+import {
+  isSummaryBlock,
+  isSummaryTax,
+  isSummaryTotal,
+  readSummaryLines,
+  summaryAmount,
+  summaryLineLabel,
+} from '../documents/invoiceSummary';
 
 const round2 = (value: number) => Math.round((Number(value) || 0) * 100) / 100;
 
@@ -102,11 +110,152 @@ export const getPrescriptionPaymentLines = (
     data?.consultation,
   );
   if (!breakdown?.lines?.length) return [];
-  return breakdown.lines.map(line => ({
+  const rows = breakdown.lines.map(line => ({
+    key: line.key,
     label: line.label,
-    value: round2(line.amount).toFixed(2),
+    amount: line.amount,
     emphasize: Boolean(line.emphasize),
   }));
+
+  const payment = paymentRoot(data);
+  const summary = isSummaryBlock(payment?.summary) ? payment.summary : payment || {};
+  const code = breakdown.couponCode || '';
+  const known = new Set([
+    'consultation_fee',
+    'coupon_discount',
+    'platform_fee',
+    'gst',
+    'gst_amount',
+    'taxable_consultation_fee',
+  ]);
+  const extras: typeof rows = [];
+  const apiLines = readSummaryLines(summary);
+  if (!rows.some(row => row.key.startsWith('api-'))) {
+    apiLines.forEach(line => {
+      if (known.has(line.key) || isSummaryTotal(line.key) || isSummaryTax(line.key, line.label)) return;
+      if (Math.abs(line.amount) < 0.005) return;
+      known.add(line.key);
+      extras.push({
+        key: line.key,
+        label: summaryLineLabel(line, code),
+        amount: line.amount,
+        emphasize: false,
+      });
+    });
+    const addField = (keys: string[], label: string, deduct = false) => {
+      if (keys.some(key => known.has(key) || apiLines.some(line => line.key === key))) return;
+      const value = keys
+        .map(key => summaryAmount(summary[key] ?? payment?.[key]))
+        .find(amount => amount != null);
+      if (value == null || Math.abs(value) < 0.005) return;
+      extras.push({
+        key: keys[0],
+        label,
+        amount: deduct ? -Math.abs(value) : value,
+        emphasize: false,
+      });
+    };
+    addField(['package_credit'], 'Package credit', true);
+    addField(['convenience', 'convenience_fee'], 'Convenience fee');
+    if (breakdown.gst == null) {
+      addField(['gst_amount'], breakdown.gstPercent ? `GST (${breakdown.gstPercent}%)` : 'GST');
+    }
+  }
+
+  let covered = rows
+    .filter(row => !row.emphasize)
+    .reduce((sum, row) => sum + row.amount, 0);
+  const accepted = extras.filter(extra => {
+    if (breakdown.total == null) return true;
+    const missing = breakdown.total - covered;
+    if (Math.abs(missing - extra.amount) >= Math.abs(missing) - 0.005) return false;
+    covered += extra.amount;
+    return true;
+  });
+
+  const totalIndex = rows.findIndex(row => row.emphasize);
+  const gstIndex = rows.findIndex(row => row.key === 'gst');
+  const insertAt = gstIndex >= 0 ? gstIndex : totalIndex >= 0 ? totalIndex : rows.length;
+  rows.splice(insertAt, 0, ...accepted);
+
+  return rows.map(line => ({
+    label: line.label,
+    value: round2(line.amount).toFixed(2),
+    emphasize: line.emphasize,
+  }));
+};
+
+const paymentRoot = (data: any) => {
+  for (const source of [data, data?.payment, data?.appointment, data?.consultation]) {
+    if (!source) continue;
+    if (source.payment && typeof source.payment === 'object') return source.payment;
+    if (source.summary && typeof source.summary === 'object' && source.amount != null) return source;
+  }
+  return null;
+};
+
+/** Package plans the doctor prescribed. */
+export const getPrescribedPackages = (data: any, prescription?: any): any[] => {
+  const candidates = [
+    prescription?.prescribe_package,
+    prescription?.prescribed_packages,
+    data?.prescription?.prescribe_package,
+    data?.prescribe_package,
+    data?.appointment?.prescription?.prescribe_package,
+  ];
+  for (const value of candidates) {
+    const list = Array.isArray(value) ? value : isSummaryBlock(value) ? [value] : [];
+    const packages = list.filter(isSummaryBlock);
+    if (packages.length) return packages;
+  }
+  return [];
+};
+
+export type PrescribedPackagePricing = {
+  name: string;
+  category: string;
+  validityDays: number | null;
+  original: number | null;
+  selling: number | null;
+  discount: number;
+  platformFee: number;
+  platformFeePercent: number;
+  gst: number;
+  gstPercent: number;
+  total: number | null;
+};
+
+/** Package plan price summary. Catalog fees apply only when they match the prescribed price. */
+export const getPrescribedPackagePricing = (pkg: any): PrescribedPackagePricing => {
+  const selling = summaryAmount(pkg?.selling_price ?? pkg?.fees?.selling_price ?? pkg?.price);
+  const original = summaryAmount(pkg?.original_price ?? pkg?.mrp);
+  const ownFees = isSummaryBlock(pkg?.fees) ? pkg.fees : null;
+  const catalogFees = isSummaryBlock(pkg?.catalog_fees) ? pkg.catalog_fees : null;
+  const catalogSelling = summaryAmount(catalogFees?.selling_price);
+  const fees =
+    ownFees ||
+    (catalogFees && (selling == null || catalogSelling == null || Math.abs(catalogSelling - selling) < 0.05)
+      ? catalogFees
+      : {});
+  const price = selling ?? summaryAmount(fees.selling_price);
+  const platformFee = round2(summaryAmount(fees.platform_fee ?? pkg?.platform_fee) || 0);
+  const gst = round2(summaryAmount(fees.gst_amount ?? fees.gst ?? pkg?.gst_amount) || 0);
+  const payable = summaryAmount(fees.total_payable_amount ?? pkg?.total_payable_amount);
+  const total = payable ?? (price != null ? round2(price + platformFee + gst) : null);
+  const validity = summaryAmount(pkg?.validity_days);
+  return {
+    name: String(pkg?.name || pkg?.package_name || pkg?.title || 'Package plan').trim(),
+    category: String(pkg?.category_name || '').trim(),
+    validityDays: validity != null && validity > 0 ? validity : null,
+    original,
+    selling: price,
+    discount: original != null && price != null && original > price ? round2(original - price) : 0,
+    platformFee,
+    platformFeePercent: summaryAmount(fees.platform_fee_percent ?? pkg?.platform_fee_percent) || 0,
+    gst,
+    gstPercent: summaryAmount(fees.gst_percent ?? pkg?.gst_percent) || 0,
+    total,
+  };
 };
 
 export const getPrescriptionConsultationFee = (data: any): number | null => {

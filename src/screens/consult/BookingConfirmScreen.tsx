@@ -13,7 +13,11 @@ import {
   Animated,
   Platform,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  initialWindowMetrics,
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import { Fonts } from '../../common/Fonts';
 import { Colors } from '../../common/Colors';
@@ -189,7 +193,11 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
   }, [rawSlotsDetail]);
   const fundedByPackage = SlotsDetail?.funded_by_package === true;
   const insets = useSafeAreaInsets();
-  const footerBottomPad = Math.max(insets.bottom, 8);
+  const bottomInset = Math.max(
+    insets.bottom || 0,
+    initialWindowMetrics?.insets.bottom || 0,
+  );
+  const footerBottomPad = bottomInset + 12;
   const [visible, setVisible] = useState(false);
 
   const slideAnim = useRef(new Animated.Value(SHEET_HEIGHT)).current;
@@ -479,10 +487,7 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
       <ScrollView
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: (Platform.OS === 'ios' ? 112 : 88) + footerBottomPad },
-        ]}
+        contentContainerStyle={styles.scrollContent}
       >
         {/* Compact success */}
         <LinearGradient
@@ -669,7 +674,7 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
               size={15}
               color={Colors.primaryColor}
             />
-            <Text style={styles.actionChipText} numberOfLines={1}>
+            <Text style={styles.actionChipText} numberOfLines={2}>
               Appointments
             </Text>
           </TouchableOpacity>
@@ -790,6 +795,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 8,
+    paddingBottom: 16,
   },
 
   hero: {
@@ -1096,7 +1102,7 @@ const styles = StyleSheet.create({
   },
   actionChip: {
     flex: 1,
-    minWidth: 0,
+    // minWidth: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1117,16 +1123,12 @@ const styles = StyleSheet.create({
   },
 
   stickyBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+    flexShrink: 0,
     backgroundColor: '#FFFFFF',
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: '#E8F2EE',
-    paddingTop: 8,
-    paddingBottom: 12,
-    paddingHorizontal: 12,
+    paddingTop: 12,
+    paddingHorizontal: 16,
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.06,
@@ -1139,9 +1141,12 @@ const styles = StyleSheet.create({
   primaryBtnWrap: {
     borderRadius: 12,
     overflow: 'hidden',
+    backgroundColor: '#0D614E',
   },
   primaryBtn: {
     minHeight: 48,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',

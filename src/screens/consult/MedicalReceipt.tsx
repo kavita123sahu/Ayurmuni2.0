@@ -22,7 +22,11 @@ import { createMedicalReceiptPdfBytes } from '../../utils/buildConsultationDocum
 import { formatDate } from '../../common/DataInterface';
 import { RupeeAmount } from '../../utils/currencyUtils';
 import { formatDisplayIdHash, formatReceiptId } from '../../utils/formatDisplayId';
-import { parseConsultationReceiptBreakdown } from '../../utils/consultationReceiptUtils';
+import {
+    mergeReceiptPayment,
+    parseConsultationReceiptBreakdown,
+    receiptFromConsultationDetail,
+} from '../../utils/consultationReceiptUtils';
 import { formatDoctorSpecialization } from '../../utils/doctorUtils';
 import { resolveDocumentAccess } from '../../payment/documentAccess';
 import {
@@ -92,9 +96,29 @@ const MedicalReceipt = (props: any) => {
                 const response = await _CONSULT_SERVICE.getMedicalReceipt(consultationId);
 
                 console.log("Receipt Response", response);
-                setReceipt(
-                    response?.data,
-                );
+                let nextReceipt = response?.success ? response?.data : null;
+                const detail = await _CONSULT_SERVICE.getAppointmentDetail(consultationId);
+                const fromDetail = detail?.success
+                    ? receiptFromConsultationDetail(detail?.data ?? detail)
+                    : null;
+                if (fromDetail?.payment) {
+                    nextReceipt = nextReceipt
+                        ? {
+                            ...fromDetail,
+                            ...nextReceipt,
+                            ...mergeReceiptPayment(nextReceipt, fromDetail.payment),
+                            payment: {
+                                ...(nextReceipt?.payment || {}),
+                                ...fromDetail.payment,
+                            },
+                            summary: fromDetail.summary || nextReceipt?.summary,
+                            info: nextReceipt?.info || fromDetail.info,
+                            patient: nextReceipt?.patient || fromDetail.patient,
+                            patient_name: nextReceipt?.patient_name || fromDetail.patient_name,
+                        }
+                        : fromDetail;
+                }
+                setReceipt(nextReceipt);
 
             } catch (error) {
 

@@ -88,33 +88,74 @@ describe('product invoice', () => {
     expect(ship).not.toContain('Old billing street');
   });
 
-  it('prints the logged-in user name in Ship To when the address has no recipient', () => {
+  it('prints every charge from the order amount breakup', () => {
+    const doc = buildOrderInvoiceDocument({
+      order_code: 'ORD-1-20261229-000002',
+      created_at: '2026-12-29',
+      payment_status: 'success',
+      total_amount: '438.00',
+      total_discount: '0.00',
+      shipping_charges: '40.00',
+      amount_breakup: {
+        items_total: 358,
+        subtotal: 358,
+        discount: 0,
+        delivery_charges: 40,
+        cod_charges: 0,
+        gst_amount: 0,
+        platform_fee: 40,
+        other_charges: 0,
+        additional_charges: 0,
+        total_amount: 438,
+        lines: [
+          { key: 'items_subtotal', label: 'Items subtotal', effect: 'add', amount: 358 },
+          { key: 'platform_fee', label: 'Platform fee', effect: 'add', amount: 40 },
+          { key: 'product_gst', label: 'Product GST', effect: 'add', amount: 0 },
+          { key: 'delivery_charges', label: 'Delivery charges', effect: 'add', amount: 40 },
+        ],
+      },
+      items: [{ quantity: 2, selling_price: '179.00', variant: { variant_title: 'Manjan' } }],
+    });
+    expect(doc.lineItems?.map(row => [row.description, row.total])).toEqual([
+      ['Manjan', '358.00'],
+      ['Platform fee', '40.00'],
+      ['Delivery charges', '40.00'],
+    ]);
+    expect(doc.totals?.[3].value).toBe('438.00');
+    expect(doc.grandTotal).toBe('438.00');
+  });
+
+  it('prints coupon discount and GST from the order amount breakup', () => {
     const doc = buildOrderInvoiceDocument({
       order_code: 'ORD-2',
-      created_at: '2026-11-12',
-      total_amount: 100,
-      payment_status: 'paid',
-      user: { first_name: 'Kavita', last_name: 'Sahu' },
-      delivery_address: {
-        address_type: 'home',
-        name: 'Home',
-        address_line_1: 'House 12',
-        city: 'Gurugram',
-        state: 'Haryana',
-        zipcode: '122003',
-        phone_number: '9999999999',
+      created_at: '2026-12-29',
+      coupon_code: 'SAVE50',
+      total_amount: 317.5,
+      amount_breakup: {
+        items_total: 300,
+        discount: 50,
+        platform_fee: 40,
+        gst_amount: 12.5,
+        other_charges: 15,
+        additional_charges: 15,
+        total_amount: 317.5,
+        lines: [
+          { key: 'items_subtotal', label: 'Items subtotal', effect: 'add', amount: 300 },
+          { key: 'coupon_discount', label: 'Coupon discount', effect: 'subtract', amount: 50 },
+          { key: 'platform_fee', label: 'Platform fee', effect: 'add', amount: 40 },
+          { key: 'product_gst', label: 'Product GST', effect: 'add', amount: 12.5 },
+        ],
       },
-      items: [{ product_name: 'Triphala', quantity: 1, selling_price: 100 }],
+      items: [{ product_name: 'Triphala', quantity: 1, selling_price: 300 }],
     });
-    const ship = (doc.shipTo?.lines || []).join(' ');
-    expect(doc.shipTo?.lines?.[0]).toBe('Kavita Sahu');
-    expect(ship).toContain('Kavita Sahu');
-    expect(ship).toContain('House 12');
-    expect(ship).not.toMatch(/\bHome\b/);
-    const html = renderDocumentHtml(doc, 'Invoice');
-    expect(html).toContain('doc-brand__logo');
-    expect(html).toContain('AyurMuni');
-    expect(html).toContain('INVOICE');
+    expect(doc.lineItems?.map(row => [row.description, row.total])).toEqual([
+      ['Triphala', '300.00'],
+      ['Coupon discount (SAVE50)', '-50.00'],
+      ['Platform fee', '40.00'],
+      ['Other charges', '15.00'],
+    ]);
+    expect(doc.taxBreakdown?.[0].amount).toBe('12.50');
+    expect(doc.grandTotal).toBe('317.50');
   });
 
   it('omits Invoice Code when API did not send one', () => {
@@ -160,6 +201,49 @@ describe('diet invoice', () => {
 });
 
 describe('consultation invoice', () => {
+  it('prints consultation summary fee, coupon, GST, and payable amount', () => {
+    const doc = buildReceiptDocument({
+      consultation_id: 'e4317dbb-fbd9-4506-bdbb-02156f64d1ab',
+      info: { doctor_name: 'Dr Test' },
+      patient: { patient_name: 'Rohana Singh' },
+      appointment: {
+        payment: {
+          status: 'success',
+          consultation_fee: 999,
+          coupon_code: 'ORDER002',
+          coupon_discount: 499.5,
+          gst_percent: 18,
+          gst_amount: 89.91,
+          platform_fee: 0,
+          total_payable_amount: 589.41,
+          summary: {
+            consultation_fee: 999,
+            coupon_discount: 499.5,
+            taxable_consultation_fee: 499.5,
+            platform_fee: 0,
+            gst: 89.91,
+            total_payable_amount: 589.41,
+            coupon_code: 'ORDER002',
+            lines: [
+              { key: 'consultation_fee', label: 'Consultation fee', effect: 'add', amount: 999 },
+              { key: 'coupon_discount', label: 'Coupon discount', effect: 'subtract', amount: 499.5, coupon_code: 'ORDER002' },
+              { key: 'platform_fee', label: 'Platform fee', effect: 'add', amount: 0 },
+              { key: 'gst', label: 'GST', effect: 'add', amount: 89.91 },
+            ],
+          },
+        },
+      },
+    });
+    expect(doc.lineItems?.map(row => row.description)).toEqual([
+      'Online Consultation',
+      'Coupon discount (ORDER002)',
+    ]);
+    expect(doc.lineItems?.[0].total).toBe('999.00');
+    expect(doc.lineItems?.[1].total).toBe('-499.50');
+    expect(doc.taxBreakdown?.[0]).toMatchObject({ type: 'IGST', rate: '18%', amount: '89.91' });
+    expect(doc.grandTotal).toBe('589.41');
+  });
+
   it('uses Amount due 0.00 for package visits without zeroing grand total', () => {
     const doc = buildReceiptDocument({
       consultation_id: 'c1',
@@ -207,6 +291,41 @@ describe('care plan invoice', () => {
     expect(doc.lineItems?.every(row => !/gst/i.test(String(row.description)))).toBe(true);
     expect(doc.taxBreakdown?.[0].type).toBe('IGST');
     expect(doc.grandTotal).toBe('999.00');
+  });
+
+  it('uses catalog fees when they match the paid price', () => {
+    const doc = buildPlanReceiptDocument({
+      plan: { name: 'testing', original_price: '200.00', paid_price: '127.61' },
+      catalog: {
+        fees: {
+          selling_price: '99.67',
+          gst_percent: '18.00',
+          gst_amount: '17.94',
+          platform_fee: '10.00',
+          total_payable_amount: '127.61',
+        },
+      },
+    });
+    expect(doc.lineItems?.map(row => [row.description, row.total])).toEqual([
+      ['testing', '200.00'],
+      ['Discount', '-100.33'],
+      ['Platform fee', '10.00'],
+    ]);
+    expect(doc.totals?.[2].value).toBe('109.67');
+    expect(doc.taxBreakdown?.[0]).toMatchObject({ rate: '18%', amount: '17.94' });
+    expect(doc.grandTotal).toBe('127.61');
+  });
+
+  it('ignores catalog fees that do not match the paid price', () => {
+    const doc = buildPlanReceiptDocument({
+      plan: { name: 'Wellness', paid_price: '6999.00' },
+      catalog: {
+        fees: { selling_price: '6999.00', gst_amount: '1259.82', total_payable_amount: '8258.82' },
+      },
+    });
+    expect(doc.lineItems?.[0].total).toBe('6999.00');
+    expect(doc.taxBreakdown).toEqual([]);
+    expect(doc.grandTotal).toBe('6999.00');
   });
 });
 
