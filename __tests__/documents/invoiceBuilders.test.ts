@@ -1,4 +1,5 @@
 import { readInvoiceCode } from '../../src/documents/invoiceCode';
+import { buildOrderSummaryRows } from '../../src/documents/orderFees';
 import { buildOrderInvoiceDocument, orderItemName } from '../../src/documents/orderInvoice';
 import { buildDietInvoiceDocument } from '../../src/documents/dietInvoice';
 import { buildReceiptDocument } from '../../src/documents/documentData';
@@ -153,9 +154,57 @@ describe('product invoice', () => {
       ['Coupon discount (SAVE50)', '-50.00'],
       ['Platform fee', '40.00'],
       ['Other charges', '15.00'],
+      ['Delivery', 'Free'],
     ]);
     expect(doc.taxBreakdown?.[0].amount).toBe('12.50');
     expect(doc.grandTotal).toBe('317.50');
+  });
+
+  it('shows platform fee in order details and invoice after a full coupon', () => {
+    const order = {
+      order_code: 'ORD-1-20261229-000005',
+      created_at: '2026-12-29',
+      total_amount: '40.00',
+      total_discount: '599.00',
+      coupon_code: 'AYU1226',
+      shipping_charges: '0.00',
+      amount_breakup: {
+        items_total: 599,
+        subtotal: 0,
+        discount: 599,
+        delivery_charges: 0,
+        gst_amount: 0,
+        platform_fee: 40,
+        total_amount: 40,
+        lines: [
+          { key: 'items_subtotal', label: 'Items subtotal', effect: 'add', amount: 599 },
+          { key: 'coupon_discount', label: 'Coupon discount', effect: 'subtract', amount: 599 },
+          { key: 'platform_fee', label: 'Platform fee', effect: 'add', amount: 40 },
+          { key: 'product_gst', label: 'Product GST', effect: 'add', amount: 0 },
+          { key: 'delivery_charges', label: 'Delivery charges', effect: 'add', amount: 0 },
+        ],
+      },
+      items: [{ product_name: 'Gulkand', quantity: 1, selling_price: '599.00', total_price: '0.00' }],
+    };
+    expect(buildOrderSummaryRows(order, value => value.toFixed(2))).toEqual([
+      { label: 'Items subtotal', value: '599.00' },
+      { label: 'Coupon discount (AYU1226)', value: '- 599.00' },
+      { label: 'Platform fee', value: '40.00' },
+      { label: 'Delivery charges', value: 'Free' },
+    ]);
+    const doc = buildOrderInvoiceDocument(order);
+    expect(doc.lineItems?.map(row => [row.description, row.total])).toEqual([
+      ['Gulkand', '599.00'],
+      ['Coupon discount (AYU1226)', '-599.00'],
+      ['Platform fee', '40.00'],
+      ['Delivery charges', 'Free'],
+    ]);
+    expect(doc.grandTotal).toBe('40.00');
+    const billed = buildOrderInvoiceDocument({
+      ...order,
+      user: { first_name: 'Kavita', last_name: 'Sahu' },
+    });
+    expect(billed.billTo?.lines?.[0]).toBe('Kavita Sahu');
   });
 
   it('omits Invoice Code when API did not send one', () => {

@@ -50,8 +50,10 @@ import { formatOrderId } from '../../utils/formatDisplayId';
 import { buildOrderInvoiceDocument } from '../../documents/orderInvoice';
 import { createDocumentPdfBytes } from '../../documents/createInvoicePdf';
 import {
+  buildOrderSummaryRows,
   formatInvoiceDeliveryAddress,
   orderDeliveryAddressId,
+  readOrderSummary,
   resolveOrderDeliveryAddress,
 } from '../../documents/orderFees';
 import { resolveDocumentAccess } from '../../payment/documentAccess';
@@ -92,15 +94,21 @@ type OrderItemRow = {
 
 // ─── Status enums ────────────────────────────────────────────────────────────
 
-const invoiceProfileName = (info: any) => {
+const invoiceProfileName = (info: any): string => {
+  if (!info || typeof info !== 'object') return '';
   const joined = [info?.first_name, info?.last_name]
     .map((part: any) => String(part ?? '').trim())
     .filter(Boolean)
     .join(' ');
-  return (
+  const name =
     joined ||
-    String(info?.full_name || info?.name || info?.customer_name || '').trim()
-  );
+    String(info?.full_name || info?.name || info?.customer_name || info?.user_name || '').trim();
+  if (name) return name;
+  for (const nested of [info.data, info.profile, info.customer, info.user]) {
+    const found = invoiceProfileName(nested);
+    if (found) return found;
+  }
+  return '';
 };
 
 const ORDER_STATUS = {
@@ -350,6 +358,13 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
   ) || formatDeliveryAddress(order?.delivery_address);
 
   const paymentRows = useMemo(() => {
+    const summaryRows = buildOrderSummaryRows(
+      order,
+      formatCurrency,
+      resolveOrderItemsTotal(order),
+    );
+    if (summaryRows) return summaryRows;
+
     const num = (...keys: string[]) => {
       for (const key of keys) {
         const n = Number(order?.[key]);
@@ -587,6 +602,16 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
     try {
       setInvoiceLoading(true);
       let invoiceOrder = order;
+      if (!readOrderSummary(order) && order?.id) {
+        try {
+          const detail = extractOrderDetail(await getOrderById(order.id));
+          if (detail && readOrderSummary(detail)) {
+            invoiceOrder = { ...order, ...detail };
+          }
+        } catch {
+          // Keep the order snapshot when the full order cannot be loaded.
+        }
+      }
       const addressId = orderDeliveryAddressId(order);
       if (addressId) {
         try {
@@ -601,7 +626,7 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
           );
           if (match) {
             invoiceOrder = {
-              ...order,
+              ...invoiceOrder,
               delivery_address: {
                 ...(typeof order?.delivery_address === 'object'
                   ? order.delivery_address
@@ -623,24 +648,26 @@ const OrderDetailsScreen = ({ route, navigation }: any) => {
         } catch {
           // Keep the cached profile when the live profile cannot be loaded.
         }
-        const profileName = invoiceProfileName(profile);
+        const profileName = invoiceProfileName(profile) || invoiceProfileName(cached);
         if (profileName || profile) {
+          const orderUser =
+            invoiceOrder?.user && typeof invoiceOrder.user === 'object' ? invoiceOrder.user : {};
           invoiceOrder = {
             ...invoiceOrder,
             customer_name: profileName || invoiceOrder?.customer_name,
-            user: invoiceOrder?.user || profile || undefined,
+            user: profile ? { ...cached, ...profile, ...orderUser } : invoiceOrder?.user,
           };
         }
       } catch {
         // Keep the order snapshot when the profile name cannot be loaded.
       }
-      const pdfBytes = await createDocumentPdfBytes(
-        buildOrderInvoiceDocument(invoiceOrder),
-      );
+      const invoice = buildOrderInvoiceDocument(invoiceOrder);
+      const pdfBytes = await createDocumentPdfBytes(invoice);
       const fileName = `Invoice_${formatOrderId(order?.order_code ?? order.id).replace(/[^a-zA-Z0-9._-]/g, '_')}.pdf`;
       await downloadPdfToDevice({
         fileName,
         pdfBytes,
+        contentKey: JSON.stringify(invoice),
       });
     } catch (err: any) {
       Toast.show({

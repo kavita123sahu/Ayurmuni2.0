@@ -4,6 +4,7 @@ import { formatOrderId } from '../utils/formatDisplayId';
 import {
   buildPaymentRows,
   formatInvoiceDeliveryAddress as formatDeliveryAddress,
+  isDeliveryKey,
   readOrderSummary,
   resolveOrderDeliveryAddress,
 } from './orderFees';
@@ -482,6 +483,16 @@ export const buildOrderInvoiceDocument = (order = {}) => {
       rows.push(chargeRow(sno, charge.label, round2(charge.amount)));
       sno += 1;
     });
+    if (!summaryCharges.some((charge) => isDeliveryKey(charge.key))) {
+      rows.push({
+        ...chargeRow(sno, summary.deliveryLabel, 0),
+        qty: '1',
+        rate: '0.00',
+        taxableValue: '0.00',
+        total: 'Free',
+      });
+      sno += 1;
+    }
   } else if (discount > 0) {
     const code = discountCode(order);
     rows.push(chargeRow(sno, code ? `Discount (${code})` : 'Discount', -discount));

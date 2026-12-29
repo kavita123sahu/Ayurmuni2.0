@@ -196,17 +196,36 @@ const paymentRoot = (data: any) => {
 
 /** Package plans the doctor prescribed. */
 export const getPrescribedPackages = (data: any, prescription?: any): any[] => {
-  const candidates = [
-    prescription?.prescribe_package,
-    prescription?.prescribed_packages,
-    data?.prescription?.prescribe_package,
-    data?.prescribe_package,
-    data?.appointment?.prescription?.prescribe_package,
+  const keys = [
+    'prescribe_package',
+    'prescribe_packages',
+    'prescribed_packages',
+    'packages',
+    'care_plans',
+    'recommended_packages',
+    'recommended_care_plans',
   ];
-  for (const value of candidates) {
-    const list = Array.isArray(value) ? value : isSummaryBlock(value) ? [value] : [];
-    const packages = list.filter(isSummaryBlock);
-    if (packages.length) return packages;
+  const sources = [
+    prescription,
+    data?.prescription,
+    data,
+    data?.appointment,
+    data?.appointment?.prescription,
+  ].filter(isSummaryBlock);
+  for (const source of sources) {
+    for (const key of keys) {
+      const value = source[key];
+      const list = Array.isArray(value) ? value : isSummaryBlock(value) ? [value] : [];
+      const packages = list.filter(isSummaryBlock).map(pkg => {
+        const nested = isSummaryBlock(pkg.package)
+          ? pkg.package
+          : isSummaryBlock(pkg.plan)
+            ? pkg.plan
+            : null;
+        return nested ? { ...pkg, ...nested, catalog_fees: pkg.catalog_fees ?? nested.catalog_fees } : pkg;
+      });
+      if (packages.length) return packages;
+    }
   }
   return [];
 };

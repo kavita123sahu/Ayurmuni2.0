@@ -433,6 +433,24 @@ export async function buildPrescriptionPdfFromData(
     );
   }
 
+  if (packages.length) {
+    pushSection(
+      sections,
+      'Recommended Care Plans',
+      packages.map(pkg =>
+        [
+          pkg.name,
+          pkg.category,
+          pkg.selling != null ? rupee(pkg.selling) : '',
+          pkg.validityDays ? `${pkg.validityDays} days validity` : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      ),
+      true,
+    );
+  }
+
   if (dietItems.length) {
     pushSection(sections, 'Diet Advice', dietItems, true);
   }
@@ -604,10 +622,10 @@ export async function buildPrescriptionPdfFromData(
         ),
       },
       { label: 'Doctor', value: doctorName || '-' },
-      {
-        label: 'Specialization',
-        value: specialization || '-',
-      },
+      // {
+      //   label: 'Specialization',
+      //   value: specialization || '-',
+      // },
     ],
     lineItems,
     totals: [

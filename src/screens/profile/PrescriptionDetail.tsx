@@ -764,17 +764,28 @@ const PrescriptionDetail = (props: any) => {
             payload?.appointment?.diets,
         };
         const prescribedPackages = getPrescribedPackages(mergedPayload, mergedPayload.prescription);
+        const screenPackages = getPrescribedPackages(payload, screenRx);
         const packages = prescribedPackages.length
-          ? prescribedPackages
-          : getPrescribedPackages(payload, screenRx);
+          ? prescribedPackages.map(pkg => {
+              const match = screenPackages.find(item => carePlanId(item) && carePlanId(item) === carePlanId(pkg));
+              return match ? { ...match, ...pkg } : pkg;
+            })
+          : screenPackages;
         if (packages.length) {
           mergedPayload.prescription.prescribe_package = await Promise.all(
             packages.map(async pkg => {
               if (pkg.fees) return pkg;
-              const catalog = await getPackagePlanById(String(pkg.package_id || pkg.id || '')).catch(
-                () => null,
-              );
-              return catalog?.fees ? { ...pkg, catalog_fees: catalog.fees } : pkg;
+              const catalog = await getPackagePlanById(carePlanId(pkg)).catch(() => null);
+              if (!catalog) return pkg;
+              return {
+                ...pkg,
+                name: pkg.name || catalog.name,
+                category_name: pkg.category_name || catalog.category_name,
+                original_price: pkg.original_price ?? catalog.original_price,
+                selling_price: pkg.selling_price ?? catalog.selling_price,
+                validity_days: pkg.validity_days ?? catalog.validity_days,
+                catalog_fees: catalog.fees ?? pkg.catalog_fees,
+              };
             }),
           );
         }

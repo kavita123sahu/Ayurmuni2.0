@@ -63,6 +63,9 @@ describe('prescription invoice summary', () => {
     expect(input.totals.find((row: any) => row.label === 'Grand Total').value).toBe('8298.82');
 
     const section = (title: string) => input.sections.find((s: any) => s.title === title).lines.join('\n');
+    expect(section('Recommended Care Plans')).toBe(
+      'Wellness Journey · Long-Term · ₹6,999.00 · 45 days validity',
+    );
     expect(section('Package Plan Price Summary')).toContain('Platform fee: ₹40.00');
     expect(section('Package Plan Price Summary')).toContain('GST (18%): ₹1,259.82');
     expect(section('Payment Breakdown')).toContain('Coupon (ORDER002): - ₹499.50');

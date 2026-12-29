@@ -156,12 +156,26 @@ export type SavedFileResult = {
   alreadyExisted: boolean;
 };
 
+const contentKeyPath = (fileName: string) =>
+  `${RNFS.DocumentDirectoryPath}/${APP_DOWNLOADS_SUBDIR}/${fileName}.key`;
+
+async function isSavedContentStale(fileName: string, contentKey?: string) {
+  if (!contentKey) return false;
+  try {
+    const saved = await RNFS.readFile(contentKeyPath(fileName), 'utf8');
+    return saved !== contentKey;
+  } catch {
+    return true;
+  }
+}
+
 async function persistPdfBytes(
   fileName: string,
   pdfBytes: Uint8Array,
+  overwrite = false,
 ): Promise<SavedFileResult> {
   const safeName = ensurePdfFileName(fileName);
-  const existing = await getAppSavedFilePath(safeName);
+  const existing = overwrite ? null : await getAppSavedFilePath(safeName);
   if (existing) {
     await notifyDownloadComplete(safeName, existing);
     return {
@@ -205,6 +219,8 @@ export type DownloadPdfInput = {
   base64?: string;
   plainText?: string;
   pdfBytes?: Uint8Array;
+  /** Replace a previously saved PDF when this content fingerprint changes. */
+  contentKey?: string;
 };
 
 /**
@@ -217,7 +233,8 @@ export async function downloadPdfToDevice(
 ): Promise<SavedFileResult> {
   const safeName = ensurePdfFileName(input.fileName);
   const existing = await getAppSavedFilePath(safeName);
-  if (existing) {
+  const stale = existing ? await isSavedContentStale(safeName, input.contentKey) : false;
+  if (existing && !stale) {
     await notifyDownloadComplete(safeName, existing);
     const result = {
       filePath: existing,
@@ -245,7 +262,14 @@ export async function downloadPdfToDevice(
     throw new Error('No download data found');
   }
 
-  const result = await persistPdfBytes(safeName, pdfBytes);
+  const result = await persistPdfBytes(safeName, pdfBytes, stale);
+  if (input.contentKey) {
+    try {
+      await RNFS.writeFile(contentKeyPath(safeName), input.contentKey, 'utf8');
+    } catch {
+      // The PDF is saved; the next download will simply refresh it again.
+    }
+  }
   acknowledgeDownload(
     safeName,
     result.savedLabel,

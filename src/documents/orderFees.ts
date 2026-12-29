@@ -209,8 +209,9 @@ export const readOrderSummary = (order: any) => {
 
   // Charges the API reports only as top-level summary fields.
   const seen = new Set(lines.map(line => line.key));
+  const charged = new Set(charges.map(charge => charge.key));
   ORDER_CHARGE_GROUPS.forEach(group => {
-    if (group.keys.some(key => seen.has(key))) return;
+    if (group.keys.some(key => charged.has(key))) return;
     const value = firstIn(block, group.keys);
     if (value == null || Math.abs(value) < 0.005) return;
     const amount = group.deduct ? -Math.abs(value) : value;
@@ -247,7 +248,39 @@ export const readOrderSummary = (order: any) => {
     gstPercent: gstPercent != null && gstPercent > 0 ? gstPercent : 0,
     charges,
     total,
+    itemsLabel: baseLine?.label || 'Items total',
+    gstLabel: taxLines.length === 1 ? taxLines[0].label : 'GST / Tax',
+    deliveryLabel:
+      lines.find(line => ORDER_CHARGE_GROUPS[1].keys.includes(line.key))?.label || 'Delivery',
   };
+};
+
+export const isDeliveryKey = (key: string) => ORDER_CHARGE_GROUPS[1].keys.includes(key);
+
+/** Order Details payment summary rows from amount_breakup. Null when the order has none. */
+export const buildOrderSummaryRows = (
+  order: any,
+  format: (value: number) => string,
+  fallbackItemsTotal = 0,
+): { label: string; value: string }[] | null => {
+  const summary = readOrderSummary(order);
+  if (!summary) return null;
+  const rows = [
+    { label: summary.itemsLabel, value: format(summary.itemsTotal ?? fallbackItemsTotal) },
+  ];
+  summary.charges.forEach(charge => {
+    rows.push({
+      label: charge.label,
+      value: charge.amount < 0 ? `- ${format(Math.abs(charge.amount))}` : format(charge.amount),
+    });
+  });
+  if (summary.gst != null && summary.gst > 0) {
+    rows.push({ label: summary.gstLabel, value: format(summary.gst) });
+  }
+  if (!summary.charges.some(charge => isDeliveryKey(charge.key))) {
+    rows.push({ label: summary.deliveryLabel, value: 'Free' });
+  }
+  return rows;
 };
 
 const addressField = (value: any) => {
