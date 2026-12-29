@@ -10,6 +10,8 @@ import {
     ActivityIndicator,
     Modal,
     Pressable,
+    UIManager,
+    findNodeHandle,
     type LayoutChangeEvent,
     type NativeScrollEvent,
     type NativeSyntheticEvent,
@@ -74,6 +76,27 @@ import { SCREEN } from '../../constants/responsive';
 import LinearGradient from 'react-native-linear-gradient';
 
 const GALLERY_H = Math.round(Math.min(SCREEN.width * 0.7, 290));
+
+const measureNodeInWindow = (
+    node: unknown,
+    callback: (x: number, y: number, width: number, height: number) => void,
+) => {
+    const host = node as {
+        measureInWindow?: (
+            cb: (x: number, y: number, width: number, height: number) => void,
+        ) => void;
+    } | null;
+    if (host?.measureInWindow) {
+        host.measureInWindow(callback);
+        return true;
+    }
+    const handle = findNodeHandle(node as never);
+    if (!handle) {
+        return false;
+    }
+    UIManager.measureInWindow(handle, callback);
+    return true;
+};
 
 const SectionHeader = ({ title }: { title: string }) => (
     <Text style={styles.sectionHeader}>{title}</Text>
@@ -344,6 +367,8 @@ const ProductDetails = (props: any) => {
     const scrollYRef = useRef(0);
     const viewportHRef = useRef(0);
     const stickyBarHeightRef = useRef(72);
+    const discoveryRef = useRef<View>(null);
+    const purchaseAnchorRef = useRef<View>(null);
 
     const syncStickyBar = useCallback(() => {
         const next = isProductInfoStickyVisible({
@@ -354,6 +379,33 @@ const ProductDetails = (props: any) => {
         });
         setStickyBarVisible(prev => (prev === next ? prev : next));
     }, []);
+
+    const measureProductInfoEnd = useCallback(() => {
+        const scrollNode = scrollRef.current;
+        const anchorNode = purchaseAnchorRef.current || discoveryRef.current;
+        if (!scrollNode || !anchorNode) {
+            syncStickyBar();
+            return;
+        }
+        const measuredScroll = measureNodeInWindow(scrollNode, (_sx, sy, _sw, sh) => {
+            if (sh > 0) {
+                viewportHRef.current = sh;
+            }
+            const measuredAnchor = measureNodeInWindow(anchorNode, (_ax, ay) => {
+                const y = ay - sy + scrollYRef.current;
+                if (y > 0) {
+                    productInfoEndYRef.current = y;
+                }
+                syncStickyBar();
+            });
+            if (!measuredAnchor) {
+                syncStickyBar();
+            }
+        });
+        if (!measuredScroll) {
+            syncStickyBar();
+        }
+    }, [syncStickyBar]);
 
     // Related / trending / best: reset UI + jump to top while skeleton loads
     useEffect(() => {
@@ -885,12 +937,18 @@ const ProductDetails = (props: any) => {
     const buyBusy = pendingCta === 'buy';
     const stickyPad = Math.max(insets.bottom, 8);
 
-    const renderPurchaseBar = () => (
+    const renderPurchaseBar = (mode: 'sticky' | 'inline' = 'sticky') => (
         <View
-            style={[styles.stickyBar, { paddingBottom: stickyPad }]}
+            style={
+                mode === 'sticky'
+                    ? [styles.stickyBar, { paddingBottom: stickyPad }]
+                    : styles.inlinePurchaseBar
+            }
             onLayout={(event: LayoutChangeEvent) => {
-                stickyBarHeightRef.current = event.nativeEvent.layout.height;
-                syncStickyBar();
+                if (mode === 'sticky') {
+                    stickyBarHeightRef.current = event.nativeEvent.layout.height;
+                    syncStickyBar();
+                }
             }}
         >
             <View style={styles.stickyRow}>
@@ -1038,12 +1096,12 @@ const ProductDetails = (props: any) => {
                 scrollEventThrottle={16}
                 onLayout={(event: LayoutChangeEvent) => {
                     viewportHRef.current = event.nativeEvent.layout.height;
-                    syncStickyBar();
+                    measureProductInfoEnd();
                 }}
                 onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
                     scrollYRef.current = event.nativeEvent.contentOffset.y;
                     viewportHRef.current = event.nativeEvent.layoutMeasurement.height;
-                    syncStickyBar();
+                    measureProductInfoEnd();
                 }}
             >
                 <View style={styles.galleryWrap}>
@@ -1564,12 +1622,22 @@ const ProductDetails = (props: any) => {
 
                 {!!discoveryProductId && (
                     <>
-                        <View style={{ height: 16 }} />
                         <View
-                            style={styles.discoveryWrap}
+                            ref={purchaseAnchorRef}
                             onLayout={(event: LayoutChangeEvent) => {
-                                productInfoEndYRef.current = event.nativeEvent.layout.y;
-                                syncStickyBar();
+                                if (event.nativeEvent.layout.y > 0) {
+                                    productInfoEndYRef.current = event.nativeEvent.layout.y;
+                                }
+                                measureProductInfoEnd();
+                            }}
+                        >
+                            {renderPurchaseBar('inline')}
+                        </View>
+                        <View
+                            ref={discoveryRef}
+                            style={styles.discoveryWrap}
+                            onLayout={() => {
+                                measureProductInfoEnd();
                             }}
                         >
                             <ProductDetailsDiscovery
@@ -1586,7 +1654,7 @@ const ProductDetails = (props: any) => {
                 <View style={{ height: stickyBarVisible || !discoveryProductId ? 108 : 16 }} />
             </ScrollView>
 
-            {stickyBarVisible ? renderPurchaseBar() : null}
+            {stickyBarVisible ? renderPurchaseBar('sticky') : null}
 
             <Modal
                 visible={priceInfoVisible}
@@ -2497,6 +2565,17 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.06,
         shadowRadius: 6,
         elevation: 10,
+    },
+    inlinePurchaseBar: {
+        backgroundColor: '#FFFFFF',
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderColor: '#E2E8F0',
+        paddingHorizontal: 12,
+        paddingTop: 10,
+        paddingBottom: 10,
+        marginTop: 8,
+        marginBottom: 4,
     },
     stickyRow: {
         flexDirection: 'row',

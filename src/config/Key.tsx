@@ -19,9 +19,10 @@ export const BaseUrl = {
     base_url: 'https://ayurmuni.aimantra.info/'
 
     //"https://ayurmuni-backend.onrender.com/"
+
     //"https://ayurmunistaging.aimantra.info"
-    // base_url: "https://ranged-reimburse-pentagram.ngrok-free.dev/",
-    // base_url: "https://ayurmuniproduction.aimantra.info/",
+    // base_url: "https://scarce-derby-voice.ngrok-free.dev/",
+    // base_url: "https://ayurmuniproduction.aimantra.info/", 
     //https://ranged-reimburse-pentagram.ngrok-free.dev
 };
 

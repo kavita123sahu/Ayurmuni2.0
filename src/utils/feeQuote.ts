@@ -596,40 +596,39 @@ export const calculateOrderFees = ({
       ? roundMoney(Math.max(0, quote.summaryPlatformFee))
       : chargeFromRate(quote?.platformFee, itemsAfterDiscount);
 
-  const freeDeliveryMinimum = quote?.freeDeliveryMinimum ?? 0;
+  const freeDeliveryMinimum =
+    (quote?.freeDeliveryMinimum ?? 0) > 0
+      ? quote!.freeDeliveryMinimum
+      : 499;
   const slabCharge = (quote?.variationFactors ?? [])
     .map(factor => chargeFromVariation(factor, itemsAfterDiscount))
     .find((charge): charge is number => charge != null);
   const listDeliveryCharge =
     slabCharge != null ? slabCharge : quote?.deliveryCharge ?? 0;
 
-  const meetsMinimum =
-    freeDeliveryMinimum > 0 && itemsAfterDiscount >= freeDeliveryMinimum;
+  const meetsMinimum = itemsAfterDiscount >= freeDeliveryMinimum;
   const meetsCondition = (quote?.freeDeliveryConditions ?? []).some(condition =>
     matchesFreeDeliveryCondition(condition, itemsAfterDiscount),
   );
-  const freeFromSlab = slabCharge === 0;
+  // Free delivery only after the eligible cart amount reaches the minimum.
+  // A ₹0 coupon cart stays free so a fully discounted order is not charged.
   const freeDelivery =
-    quote?.summaryFreeDelivery != null
-      ? quote.summaryFreeDelivery
-      : meetsMinimum || meetsCondition || freeFromSlab;
+    itemsAfterDiscount <= 0 ? true : meetsMinimum || meetsCondition;
 
-  // Prefer summary.delivery_amount (actual charged) when present
-  const shipping =
-    quote?.summaryDeliveryAmount != null
-      ? roundMoney(Math.max(0, quote.summaryDeliveryAmount))
-      : freeDelivery
-        ? 0
-        : roundMoney(listDeliveryCharge);
+  const rateDelivery = chargeFromRate(quote?.shipping, itemsAfterDiscount);
+  const chargedDelivery =
+    quote?.summaryDeliveryAmount != null && quote.summaryDeliveryAmount > 0
+      ? roundMoney(quote.summaryDeliveryAmount)
+      : roundMoney(Math.max(0, listDeliveryCharge || rateDelivery));
+  const shipping = freeDelivery ? 0 : chargedDelivery;
 
   const configuredCod = chargeFromRate(quote?.cod, itemsAfterDiscount);
   const cod = includeCod
     ? roundMoney(configuredCod > 0 ? configuredCod : quote?.summaryCod ?? 0)
     : 0;
 
-  const freeDeliveryNote = freeDelivery && freeDeliveryMinimum > 0
-    ? `Free delivery on orders of ₹${freeDeliveryMinimum}+`
-    : freeDeliveryMinimum > 0 && itemsAfterDiscount < freeDeliveryMinimum
+  const freeDeliveryNote =
+    !freeDelivery && itemsAfterDiscount < freeDeliveryMinimum
       ? `Add ₹${roundMoney(freeDeliveryMinimum - itemsAfterDiscount)} more for free delivery`
       : '';
 
@@ -638,8 +637,14 @@ export const calculateOrderFees = ({
   );
   // Prefer API total_payable_amount when it matches the same coupon context
   // summary.total_payable_amount includes summary.cod_charges; swap in the COD the user actually chose.
+  const summaryShipping =
+    quote?.summaryDeliveryAmount != null
+      ? roundMoney(Math.max(0, quote.summaryDeliveryAmount))
+      : null;
   const total =
-    quote?.summaryTotalPayable != null && quoteMatchesCoupon
+    quote?.summaryTotalPayable != null &&
+    quoteMatchesCoupon &&
+    (summaryShipping == null || summaryShipping === shipping)
       ? roundMoney(
           Math.max(0, quote.summaryTotalPayable - (quote.summaryCod ?? 0) + cod),
         )

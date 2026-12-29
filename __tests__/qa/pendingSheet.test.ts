@@ -310,6 +310,17 @@ describe('product details sticky purchase bar', () => {
       }),
     ).toBe(false);
   });
+
+  it('hides the overlay once the inline bar above Trending reaches the screen', () => {
+    expect(
+      isProductInfoStickyVisible({
+        scrollY: 880,
+        viewportHeight: 800,
+        productInfoEndY: 1600,
+        stickyBarHeight: 80,
+      }),
+    ).toBe(false);
+  });
 });
 
 describe('OTP autofill digits', () => {

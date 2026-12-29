@@ -428,7 +428,7 @@ const Checkout: React.FC = (props: any) => {
     const codFee = feeBreakdown.cod;
     const total = feeBreakdown.total;
     const onlineOrderIsFree = selectedMethod !== 'cod' && Number(total) <= 0;
-    const isFreeShip = shippingFee === 0;
+    const isFreeShip = feeBreakdown.freeDelivery;
     const isLoading = isPlacing || isPaying || isVerifyingPayment;
     // Allow place when we have fees (or quote failed → local fallback). Don't block
     // Pay while a background fee revalidation is in flight.
@@ -1030,13 +1030,7 @@ const Checkout: React.FC = (props: any) => {
 
                     {feesReady ? (
                         <SummaryRow
-                            label={
-                                feeBreakdown.freeDelivery
-                                    ? `Delivery · free above ${formatRupee(
-                                        feeBreakdown.freeDeliveryMinimum,
-                                    )}`
-                                    : 'Delivery'
-                            }
+                            label="Delivery"
                             value={
                                 isFreeShip
                                     ? 'FREE'
