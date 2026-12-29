@@ -76,8 +76,15 @@ const firstText = (sources, keys) => {
 };
 
 const collectFeeSources = (receipt, notes, entity, info) => {
-  const payment = asObject(receipt?.payment) || asObject(receipt?.payment_details);
-  const summary = asObject(receipt?.summary) || asObject(payment?.summary);
+  const appointment = asObject(receipt?.appointment);
+  const payment =
+    asObject(receipt?.payment) ||
+    asObject(receipt?.payment_details) ||
+    asObject(appointment?.payment);
+  const summary =
+    asObject(receipt?.summary) ||
+    asObject(payment?.summary) ||
+    asObject(appointment?.summary);
   const infoNotes = asObject(info?.notes) || asObject(info?.data?.notes) || asObject(info?.order?.notes);
   const snapshot =
     asObject(receipt?.fee_snapshot) ||
@@ -125,11 +132,51 @@ export const extractConsultationPayment = (payload) => {
 
 export const mergeReceiptPayment = (receipt, payment) => {
   if (!receipt || !payment) return receipt;
+  const existingPayment = asObject(receipt.payment);
+  const existingSummary = asObject(receipt.summary) || asObject(existingPayment?.summary);
+  const incomingSummary = asObject(payment.summary);
   return {
     ...receipt,
     package: asObject(receipt.package) || asObject(payment.package),
-    payment: asObject(receipt.payment) || payment,
-    summary: asObject(receipt.summary) || asObject(payment.summary),
+    payment: existingPayment
+      ? { ...payment, ...existingPayment, summary: existingSummary || incomingSummary }
+      : payment,
+    summary: existingSummary || incomingSummary,
+  };
+};
+
+/** Shape the patient consultation response so the invoice can read its payment summary. */
+export const receiptFromConsultationDetail = (payload) => {
+  const root =
+    payload?.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+      ? payload.data
+      : payload;
+  if (!root || typeof root !== 'object') return null;
+  const appointment = asObject(root.appointment) || root;
+  const payment = asObject(appointment.payment) || asObject(root.payment);
+  if (!payment) return null;
+  const doctor = asObject(root.doctor) || asObject(appointment.doctor) || {};
+  const patient = asObject(appointment.patient) || asObject(root.patient) || {};
+  return {
+    ...appointment,
+    consultation_id: appointment.consultation_id || root.consultation_id,
+    doctor_name: doctor.doctor_name || appointment.doctor_name,
+    info: {
+      doctor_name: doctor.doctor_name || appointment.doctor_name,
+      doctor_id: doctor.doctor_id || doctor.id,
+      doctor_image: doctor.doctor_image || doctor.image || null,
+      doctor_specialization:
+        doctor.doctor_specialization || doctor.specialization || null,
+    },
+    patient,
+    patient_name: patient.patient_name || patient.name || appointment.patient_name,
+    payment,
+    summary: asObject(payment.summary) || asObject(appointment.summary),
+    payment_status: payment.status || payment.payment_status,
+    paid_at: payment.paid_at,
+    consultation_fees: payment.consultation_fee ?? payment.consultation_fees,
+    amount: payment.total_payable_amount ?? payment.amount,
+    appointment,
   };
 };
 
@@ -234,8 +281,15 @@ export const parseConsultationReceiptBreakdown = (receipt) => {
   const notes = getConsultationPaymentNotes(receipt);
   const entity = getConsultationPaymentEntity(receipt);
   const info = asObject(receipt?.payment_information) || {};
-  const payment = asObject(receipt?.payment) || asObject(receipt?.payment_details);
-  const summary = asObject(receipt?.summary) || asObject(payment?.summary);
+  const appointment = asObject(receipt?.appointment);
+  const payment =
+    asObject(receipt?.payment) ||
+    asObject(receipt?.payment_details) ||
+    asObject(appointment?.payment);
+  const summary =
+    asObject(receipt?.summary) ||
+    asObject(payment?.summary) ||
+    asObject(appointment?.summary);
   const sources = collectFeeSources(receipt, notes, entity, info);
 
   const consultationFee = firstFinite(sources, [
@@ -296,8 +350,8 @@ export const parseConsultationReceiptBreakdown = (receipt) => {
   ]);
 
   const apiAmount = firstPresentNumber(
-    [summary, payment, receipt],
-    ['total_payable_amount', 'total_amount', 'amount', 'totalPaid', 'grand_total'],
+    [summary, payment, receipt, appointment],
+    ['total_payable_amount', 'amount_paid', 'total_amount', 'amount', 'totalPaid', 'grand_total'],
   );
   const totalFromParts =
     consultationFee - discount + platformFee + convenienceFee + gstAmount + administrativeCharges + digitalReportAccess;

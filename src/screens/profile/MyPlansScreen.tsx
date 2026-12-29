@@ -21,6 +21,7 @@ import { formatClockTime } from '../../utils/appointmentUtils';
 import { useMyPackages } from '../../hooks/usePackagePlans';
 import { useDebounce } from '../../hooks/useDebaunce';
 import {
+  getPackagePlanById,
   isPlanExpired,
   type MyPlan,
   type MyPlanBenefit,
@@ -561,11 +562,15 @@ export default function MyPlansScreen(props: any) {
     if (!plan?.id || invoicePlanId) return;
     setInvoicePlanId(plan.id);
     try {
-      const profileRes: any = await user_profile().catch(() => null);
+      const [profileRes, catalog]: any[] = await Promise.all([
+        user_profile().catch(() => null),
+        getPackagePlanById(String(plan.package_id || '')).catch(() => null),
+      ]);
       const pdfBytes = await createDocumentPdfBytes(
         buildPlanReceiptDocument({
           plan,
           profile: profileRes?.data ?? profileRes,
+          catalog: catalog || undefined,
         }),
       );
       const stem = String(plan.name || plan.id).replace(/[^a-zA-Z0-9._-]/g, '_');

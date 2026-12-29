@@ -2,6 +2,8 @@ import { formatSlipDate, hasPrescribedData } from './doctorSlipUtils';
 import {
   getMedicineDiscountPercent,
   getMedicineGstPercent,
+  getPrescribedPackagePricing,
+  getPrescribedPackages,
   getPrescriptionPaymentLines,
 } from './prescriptionPricing';
 
@@ -838,6 +840,18 @@ export const buildPrescriptionDownloadText = (data: any): string => {
       return unit != null ? sum + unit * getMedicineQuantity(med) : sum;
     }, 0);
     if (total > 0) sections.push(`  Total amount: Rs ${total.toFixed(2)}`);
+    sections.push('');
+  }
+
+  const packages = getPrescribedPackages(root, prescription).map(getPrescribedPackagePricing);
+  if (packages.length) {
+    sections.push('Package Plans');
+    packages.forEach((pkg, i) => {
+      sections.push(`  ${i + 1}. ${pkg.name}${pkg.selling != null ? ` - Rs ${pkg.selling.toFixed(2)}` : ''}`);
+      if (pkg.platformFee > 0) sections.push(`     Platform fee: Rs ${pkg.platformFee.toFixed(2)}`);
+      if (pkg.gst > 0) sections.push(`     GST: Rs ${pkg.gst.toFixed(2)}`);
+      if (pkg.total != null) sections.push(`     Total amount: Rs ${pkg.total.toFixed(2)}`);
+    });
     sections.push('');
   }
 

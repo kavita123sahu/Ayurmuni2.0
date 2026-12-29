@@ -58,6 +58,7 @@ import { formatDiscountOff, RupeeAmount } from '../../utils/currencyUtils';
 import {
   getMedicineDiscountPercent,
   getMedicineGstPercent,
+  getPrescribedPackages,
 } from '../../utils/prescriptionPricing';
 import { getPaymentBreakdown } from '../../utils/paymentHistoryUtils';
 import PaymentBreakdownCard from '../../components/PaymentBreakdownCard';
@@ -65,6 +66,7 @@ import { bumpGlobalRefresh } from '../../utils/forceRefresh';
 import { formatAppointmentTimeLabel } from '../../utils/appointmentUtils';
 import { downloadPdfToDevice } from '../../utils/fileDownloadUtils';
 import { createPrescriptionPdfBytes } from '../../utils/buildConsultationDocumentPdf';
+import { getPackagePlanById } from '../../services/PackageServices';
 import { createPlainTextPdfBytes } from '../../utils/pdfPlainTextFallback';
 
 const C = {
@@ -656,6 +658,21 @@ const PrescriptionDetail = (props: any) => {
             payload?.diets ??
             payload?.appointment?.diets,
         };
+        const prescribedPackages = getPrescribedPackages(mergedPayload, mergedPayload.prescription);
+        const packages = prescribedPackages.length
+          ? prescribedPackages
+          : getPrescribedPackages(payload, screenRx);
+        if (packages.length) {
+          mergedPayload.prescription.prescribe_package = await Promise.all(
+            packages.map(async pkg => {
+              if (pkg.fees) return pkg;
+              const catalog = await getPackagePlanById(String(pkg.package_id || pkg.id || '')).catch(
+                () => null,
+              );
+              return catalog?.fees ? { ...pkg, catalog_fees: catalog.fees } : pkg;
+            }),
+          );
+        }
         try {
           const pdfBytes = await createPrescriptionPdfBytes(mergedPayload);
           await downloadPdfToDevice({ fileName, pdfBytes });
