@@ -852,15 +852,17 @@ const OtpVerify: React.FC<OTPVerificationProps> = props => {
                   caretHidden
                   autoCorrect={false}
                   spellCheck={false}
-                  textContentType="oneTimeCode"
+                  textContentType={Platform.OS === 'ios' ? 'oneTimeCode' : 'none'}
                   autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
                   importantForAutofill="yes"
                   autoCapitalize="none"
                   underlineColorAndroid="transparent"
                   selectionColor="transparent"
                   cursorColor="transparent"
+                  placeholderTextColor="transparent"
                   accessibilityLabel="One time password"
                   showSoftInputOnFocus
+                  contextMenuHidden
                 />
               </Animated.View>
 
@@ -1105,9 +1107,11 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     color: 'transparent',
     backgroundColor: 'transparent',
-    opacity: 1,
+    opacity: 0.02,
     fontSize: 16,
     zIndex: 2,
+    padding: 0,
+    margin: 0,
   },
   otpFilled: {
     borderColor: C.primary,

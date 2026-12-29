@@ -34,8 +34,10 @@ const TITLE_H = 18;
 const TITLE_LINES = 2;
 const TITLE_BLOCK_H = TITLE_H * TITLE_LINES;
 const SUBTITLE_H = 14;
-const STOCK_NOTE_MAX_LINES = 2;
 const SUBTITLE_STACK_H = SUBTITLE_H * 2 + 2;
+/** Longest low-stock note, measured on every card so all cards share one height. */
+const STOCK_NOTE_SAMPLE = `Selling fast! Only ${LOW_STOCK_THRESHOLD} items left.`;
+const stockNoteLinesByWidth = new Map<number, number>();
 const PRICE_H = 20;
 const MRP_H = 14;
 const INFO_PAD_TOP = 8;
@@ -80,7 +82,7 @@ type Props = {
   gridWidth?: number;
   /** Kept so existing callers stay valid. Titles always use up to 2 lines. */
   wrapTitle?: boolean;
-  /** TopSellingList only: wrap low-stock note when it does not fit one line. */
+  /** Kept so existing callers stay valid. Low-stock notes always wrap to fit. */
   fitLowStockNote?: boolean;
   onPress: () => void;
   onAdd: () => void;
@@ -97,7 +99,6 @@ const ProductCard: React.FC<Props> = ({
   showWishlist = true,
   actionsLocked = false,
   gridWidth,
-  fitLowStockNote = false,
   onPress,
   onAdd,
   onIncrement,
@@ -144,18 +145,12 @@ const ProductCard: React.FC<Props> = ({
         ? 'Hurry! Only 1 item left in stock.'
         : `Selling fast! Only ${maxQuantity} items left.`
       : '';
-  const [stockNoteLines, setStockNoteLines] = useState(1);
-  useEffect(() => {
-    setStockNoteLines(1);
-  }, [lowStockNote, cardWidth, fitLowStockNote]);
-  const wrapStockNote = Boolean(fitLowStockNote && lowStockNote);
-  const stockNoteLineCount = wrapStockNote ? stockNoteLines : 1;
-  const subtitleStackH = lowStockNote
-    ? SUBTITLE_H + 2 + SUBTITLE_H * stockNoteLineCount
-    : SUBTITLE_H;
-  // Card height stays fixed. Short titles and missing stock notes only pull the lines below upward.
-  const infoHeight =
-    INFO_HEIGHT + (wrapStockNote && stockNoteLines > 1 ? SUBTITLE_H : 0);
+  const widthKey = Math.round(cardWidth);
+  const [stockNoteLines, setStockNoteLines] = useState(
+    () => stockNoteLinesByWidth.get(widthKey) ?? 1,
+  );
+  // Every card of this width gets the same height. Shorter content stays at the top.
+  const infoHeight = INFO_HEIGHT + SUBTITLE_H * (stockNoteLines - 1);
   const cardHeight =
     (isGrid ? IMAGE_HEIGHT_GRID : IMAGE_HEIGHT_HORIZONTAL) + infoHeight;
 
@@ -262,6 +257,27 @@ const ProductCard: React.FC<Props> = ({
       <View
         style={[styles.infoZone, { height: infoHeight }]}
       >
+        <View
+          style={styles.stockNoteMeasure}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+        >
+          <Text
+            style={[styles.subtitle, styles.stockNote]}
+            allowFontScaling={false}
+            onLayout={event => {
+              const next = Math.max(
+                1,
+                Math.round(event.nativeEvent.layout.height / SUBTITLE_H),
+              );
+              stockNoteLinesByWidth.set(widthKey, next);
+              setStockNoteLines(prev => (prev === next ? prev : next));
+            }}
+          >
+            {STOCK_NOTE_SAMPLE}
+          </Text>
+        </View>
         <Text
           numberOfLines={TITLE_LINES}
           ellipsizeMode="clip"
@@ -273,7 +289,7 @@ const ProductCard: React.FC<Props> = ({
         <View
           style={[
             styles.subtitleCol,
-            { height: subtitleStackH },
+            lowStockNote ? { height: undefined } : { height: SUBTITLE_H },
           ]}
         >
           <Text
@@ -284,30 +300,12 @@ const ProductCard: React.FC<Props> = ({
             {item.brand_name || ' '}
           </Text>
           {!!lowStockNote && (
-            <>
-              {wrapStockNote ? (
-                <Text
-                  style={[styles.subtitle, styles.stockNote, styles.stockNoteMeasure]}
-                  allowFontScaling={false}
-                  onTextLayout={event => {
-                    const next = Math.min(
-                      STOCK_NOTE_MAX_LINES,
-                      Math.max(1, event.nativeEvent.lines?.length || 1),
-                    );
-                    setStockNoteLines(prev => (prev === next ? prev : next));
-                  }}
-                >
-                  {lowStockNote}
-                </Text>
-              ) : null}
-              <Text
-                numberOfLines={stockNoteLineCount}
-                style={[styles.subtitle, styles.stockNote]}
-                allowFontScaling={false}
-              >
-                {lowStockNote}
-              </Text>
-            </>
+            <Text
+              style={[styles.subtitle, styles.stockNote]}
+              allowFontScaling={false}
+            >
+              {lowStockNote}
+            </Text>
           )}
         </View>
 
@@ -450,10 +448,10 @@ const styles = StyleSheet.create({
   },
   stockNoteMeasure: {
     position: 'absolute',
+    top: 0,
+    left: 10,
+    right: 10,
     opacity: 0,
-    left: 0,
-    right: 0,
-    zIndex: -1,
   },
   outOfStockText: {
     color: '#FFF',

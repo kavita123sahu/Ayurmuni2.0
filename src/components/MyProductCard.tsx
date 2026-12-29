@@ -20,7 +20,7 @@ import {
     resolveCartItemMrp,
     resolveCartItemSellingPrice,
 } from '../utils/cartPriceUtils';
-import { formatDiscountOff, RupeeAmount } from '../utils/currencyUtils';
+import { formatDiscountOff, formatRupee, RupeeAmount } from '../utils/currencyUtils';
 import {
     getCartInventoryQty,
     LOW_STOCK_THRESHOLD,
@@ -48,7 +48,9 @@ const MyProductCard = ({
 
     const unitSelling = resolveCartItemSellingPrice(item) || Number(item.price) || 0;
     const unitMrp = resolveCartItemMrp(item);
-    const sellingLineTotal = Math.round(unitSelling * displayQty);
+    const priceQty = Math.max(1, displayQty);
+    const sellingLineTotal = Math.round(unitSelling * priceQty);
+    const mrpLineTotal = Math.round(unitMrp * priceQty);
     const showMrp =
         unitMrp > 0 && unitSelling > 0 && unitMrp > unitSelling;
     const discountLabel = formatDiscountOff(
@@ -183,12 +185,21 @@ const MyProductCard = ({
 
                     <View style={styles.priceRow}>
                         <RupeeAmount
-                            value={Math.round(unitSelling)}
+                            value={sellingLineTotal}
                             style={styles.sellingPrice}
                         />
+                        {displayQty > 1 ? (
+                            <Text
+                                style={styles.lineTotal}
+                                numberOfLines={1}
+                                allowFontScaling={false}
+                            >
+                                {`${formatRupee(Math.round(unitSelling))} × ${displayQty}`}
+                            </Text>
+                        ) : null}
                         {showMrp ? (
                             <RupeeAmount
-                                value={Math.round(unitMrp)}
+                                value={mrpLineTotal}
                                 style={styles.mrpStrike}
                             />
                         ) : null}
@@ -196,13 +207,6 @@ const MyProductCard = ({
                             <Text style={styles.discountBadge}>{discountLabel}</Text>
                         ) : null}
                     </View>
-                    {displayQty > 1 ? (
-                        <RupeeAmount
-                            value={sellingLineTotal}
-                            style={styles.lineTotal}
-                            prefix=""
-                        />
-                    ) : null}
 
                     {isPrescribed ? (
                         <View style={styles.rxMetaBlock}>

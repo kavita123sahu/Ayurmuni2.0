@@ -801,6 +801,8 @@ const MyCart = ({ navigation, route }: any) => {
             itemsAfterDiscount: null,
             couponDiscount: null,
             summaryTotalPayable: null,
+            summaryDeliveryAmount: null,
+            summaryFreeDelivery: null,
             // Keep API GST / platform / delivery. Do not invent GST from a
             // config percent — website payable follows the fee-quote summary.
             gstPresent: summaryGst != null ? summaryGst > 0 : false,
@@ -1282,19 +1284,18 @@ const MyCart = ({ navigation, route }: any) => {
                                     </View>
                                 </View>
 
-                                {feeBreakdown.freeDeliveryMinimum > 0 ? (
+                                {feeBreakdown.freeDeliveryMinimum > 0 &&
+                                !feeBreakdown.freeDelivery ? (
                                     <View style={styles.deliveryCard}>
                                         <View style={styles.deliveryTitleRow}>
                                             <Text style={styles.deliveryTitle}>
-                                                {feeBreakdown.freeDelivery
-                                                    ? 'You have'
-                                                    : `Add ${formatRupee(
-                                                        Math.max(
-                                                            0,
-                                                            feeBreakdown.freeDeliveryMinimum -
-                                                            feeBreakdown.itemsAfterDiscount,
-                                                        ),
-                                                    )} more to get`}
+                                                {`Add ${formatRupee(
+                                                    Math.max(
+                                                        0,
+                                                        feeBreakdown.freeDeliveryMinimum -
+                                                        feeBreakdown.itemsAfterDiscount,
+                                                    ),
+                                                )} more to get`}
                                             </Text>
                                             <View style={styles.deliveryBadge}>
                                                 <LinearGradient
@@ -1463,8 +1464,7 @@ const MyCart = ({ navigation, route }: any) => {
                                     <BillRow
                                         label="Delivery"
                                         value={
-                                            feeBreakdown.freeDelivery ||
-                                                feeBreakdown.shipping <= 0
+                                            feeBreakdown.freeDelivery
                                                 ? 'Free'
                                                 : formatRupee(feeBreakdown.shipping, {
                                                     decimals: cartMoneyDecimals(
@@ -1472,10 +1472,7 @@ const MyCart = ({ navigation, route }: any) => {
                                                     ),
                                                 })
                                         }
-                                        success={
-                                            feeBreakdown.freeDelivery ||
-                                            feeBreakdown.shipping <= 0
-                                        }
+                                        success={feeBreakdown.freeDelivery}
                                     />
                                     {feeBreakdown.freeDeliveryNote ? (
                                         <Text style={styles.feeNote}>
