@@ -1287,7 +1287,7 @@ const MyCart = ({ navigation, route }: any) => {
                                 </View>
 
                                 {feeBreakdown.freeDeliveryMinimum > 0 &&
-                                !feeBreakdown.freeDelivery ? (
+                                    !feeBreakdown.freeDelivery ? (
                                     <View style={styles.deliveryCard}>
                                         <View style={styles.deliveryTitleRow}>
                                             <Text style={styles.deliveryTitle}>
@@ -1455,112 +1455,112 @@ const MyCart = ({ navigation, route }: any) => {
                                 )}
 
                                 {hasPurchasableProducts ? (
-                                <View style={styles.billBox}>
-                                    <View style={styles.orderHeader}>
-                                        <Text style={styles.orderTitle}>
-                                            Order summary
-                                        </Text>
-                                        <Text style={styles.orderCount}>
-                                            {totalItems}{' '}
-                                            {totalItems === 1 ? 'item' : 'items'}
-                                        </Text>
-                                        <TouchableOpacity
-                                            onPress={() => setShowDetails(!showDetails)}
-                                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                                        >
-                                            <Text style={styles.viewDetails}>
-                                                {showDetails
-                                                    ? 'Hide Details'
-                                                    : 'View Details'}
+                                    <View style={styles.billBox}>
+                                        <View style={styles.orderHeader}>
+                                            <Text style={styles.orderTitle}>
+                                                Order summary
                                             </Text>
-                                        </TouchableOpacity>
-                                    </View>
+                                            <Text style={styles.orderCount}>
+                                                {totalItems}{' '}
+                                                {totalItems === 1 ? 'item' : 'items'}
+                                            </Text>
+                                            <TouchableOpacity
+                                                onPress={() => setShowDetails(!showDetails)}
+                                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                            >
+                                                <Text style={styles.viewDetails}>
+                                                    {showDetails
+                                                        ? 'Hide Details'
+                                                        : 'View Details'}
+                                                </Text>
+                                            </TouchableOpacity>
+                                        </View>
 
-                                    {showDetails ? (
-                                        <>
-                                    <BillRow
-                                        label="Item total"
-                                        value={formatRupee(feeBreakdown.baseAmount || subtotal, {
-                                            decimals: cartMoneyDecimals(
-                                                feeBreakdown.baseAmount || subtotal,
-                                            ),
-                                        })}
-                                    />
-
-                                    <BillRow
-                                        label="Delivery"
-                                        value={
-                                            feeBreakdown.freeDelivery
-                                                ? 'Free'
-                                                : formatRupee(feeBreakdown.shipping, {
-                                                    decimals: cartMoneyDecimals(
-                                                        feeBreakdown.shipping,
-                                                    ),
-                                                })
-                                        }
-                                        success={feeBreakdown.freeDelivery}
-                                    />
-                                    {feeBreakdown.freeDeliveryNote ? (
-                                        <Text style={styles.feeNote}>
-                                            {feeBreakdown.freeDeliveryNote}
-                                        </Text>
-                                    ) : null}
-
-                                    {feeConfig ? (
-                                        <BillRow
-                                            label={feeRateLabel(
-                                                'Platform fee',
-                                                feeBreakdown.platformRate,
-                                            )}
-                                            value={formatRupee(feeBreakdown.platformFee, {
-                                                decimals: cartMoneyDecimals(
-                                                    feeBreakdown.platformFee,
-                                                ),
-                                            })}
-                                        />
-                                    ) : null}
-
-                                            {feeBreakdown.gstPresent &&
-                                                feeBreakdown.gst > 0 ? (
+                                        {showDetails ? (
+                                            <>
                                                 <BillRow
-                                                    label={feeRateLabel(
-                                                        'GST',
-                                                        feeBreakdown.gstRate,
-                                                    )}
-                                                    value={formatRupee(feeBreakdown.gst, {
+                                                    label="Item total"
+                                                    value={formatRupee(feeBreakdown.baseAmount || subtotal, {
                                                         decimals: cartMoneyDecimals(
-                                                            feeBreakdown.gst,
+                                                            feeBreakdown.baseAmount || subtotal,
                                                         ),
                                                     })}
                                                 />
-                                            ) : null}
-                                            {feeBreakdown.discount > 0 ? (
-                                                <BillRow
-                                                    label="Discount"
-                                                    value={`− ${formatRupee(feeBreakdown.discount, {
-                                                        decimals: cartMoneyDecimals(
-                                                            feeBreakdown.discount,
-                                                        ),
-                                                    })}`}
-                                                    success
-                                                />
-                                            ) : null}
-                                        </>
-                                    ) : null}
 
-                                    <BillRow
-                                        label="To pay"
-                                        value={formatRupee(total, {
-                                            decimals: cartMoneyDecimals(total),
-                                        })}
-                                        isTotal
-                                    />
-                                    {mrpSavings > 0 ? (
-                                        <Text style={styles.mrpSaveNote}>
-                                            You save {formatRupee(mrpSavings)} on MRP
-                                        </Text>
-                                    ) : null}
-                                </View>
+                                                <BillRow
+                                                    label="Delivery"
+                                                    value={
+                                                        feeBreakdown.freeDelivery
+                                                            ? 'Free'
+                                                            : formatRupee(feeBreakdown.shipping, {
+                                                                decimals: cartMoneyDecimals(
+                                                                    feeBreakdown.shipping,
+                                                                ),
+                                                            })
+                                                    }
+                                                    success={feeBreakdown.freeDelivery}
+                                                />
+                                                {feeBreakdown.freeDeliveryNote ? (
+                                                    <Text style={styles.feeNote}>
+                                                        {feeBreakdown.freeDeliveryNote}
+                                                    </Text>
+                                                ) : null}
+
+                                                {feeConfig ? (
+                                                    <BillRow
+                                                        label={feeRateLabel(
+                                                            'Platform fee',
+                                                            feeBreakdown.platformRate,
+                                                        )}
+                                                        value={formatRupee(feeBreakdown.platformFee, {
+                                                            decimals: cartMoneyDecimals(
+                                                                feeBreakdown.platformFee,
+                                                            ),
+                                                        })}
+                                                    />
+                                                ) : null}
+
+                                                {feeBreakdown.gstPresent &&
+                                                    feeBreakdown.gst > 0 ? (
+                                                    <BillRow
+                                                        label={feeRateLabel(
+                                                            'GST',
+                                                            feeBreakdown.gstRate,
+                                                        )}
+                                                        value={formatRupee(feeBreakdown.gst, {
+                                                            decimals: cartMoneyDecimals(
+                                                                feeBreakdown.gst,
+                                                            ),
+                                                        })}
+                                                    />
+                                                ) : null}
+                                                {feeBreakdown.discount > 0 ? (
+                                                    <BillRow
+                                                        label="Discount"
+                                                        value={`− ${formatRupee(feeBreakdown.discount, {
+                                                            decimals: cartMoneyDecimals(
+                                                                feeBreakdown.discount,
+                                                            ),
+                                                        })}`}
+                                                        success
+                                                    />
+                                                ) : null}
+                                            </>
+                                        ) : null}
+
+                                        <BillRow
+                                            label="To pay"
+                                            value={formatRupee(total, {
+                                                decimals: cartMoneyDecimals(total),
+                                            })}
+                                            isTotal
+                                        />
+                                        {mrpSavings > 0 ? (
+                                            <Text style={styles.mrpSaveNote}>
+                                                You save {formatRupee(mrpSavings)} on MRP
+                                            </Text>
+                                        ) : null}
+                                    </View>
                                 ) : null}
                             </ScrollView>
 
