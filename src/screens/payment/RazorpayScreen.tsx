@@ -894,13 +894,16 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                         verifyPayload,
                     );
                     if (cancelled) return;
-                    if (verifyResponse?.success) {
+                    if (isCashfreePaymentVerified(verifyResponse)) {
                         await clearCashfreePending();
                         await onBookingSuccess(
                             verifyResponse?.data,
                             slotId?.id,
                             'Payment Successful',
                         );
+                    } else {
+                        await clearCashfreePending();
+                        showSuccessToast('Payment not completed', 'error');
                     }
                 } catch (error) {
                     console.warn('[PAY] cashfree pending resume failed', error);
@@ -1345,21 +1348,9 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                 });
                 console.warn('[PAY] cashfree result', cfResult);
 
-                if (cfResult.status === 'cancelled') {
+                if (cfResult.status === 'cancelled' || cfResult.status === 'failed') {
                     await clearCashfreePending();
                     notePaymentCancelled(cfResult);
-                    return;
-                }
-                if (cfResult.status === 'failed') {
-                    await clearCashfreePending();
-                    if (isCancelNotice(cfResult)) {
-                        notePaymentCancelled(cfResult);
-                        return;
-                    }
-                    showSuccessToast(
-                        cfResult.message || 'Cashfree payment failed',
-                        'error',
-                    );
                     return;
                 }
 
@@ -1433,10 +1424,7 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                 logPayStep('5. cashfree verify', verifyResponse);
                 setIsVerifyingPayment(false);
 
-                if (
-                    verifyResponse?.success ||
-                    isCashfreePaymentVerified(verifyResponse)
-                ) {
+                if (isCashfreePaymentVerified(verifyResponse)) {
                     await clearCashfreePending();
                     setIsVerifyingPayment(false);
                     await onBookingSuccess(
@@ -1445,11 +1433,8 @@ const RazorpayScreen = ({ route, navigation }: any) => {
                         'Payment Successful',
                     );
                 } else {
-                    showSuccessToast(
-                        verifyResponse?.message ||
-                        'Payment received. Booking will confirm shortly — check My Appointments.',
-                        verifyResponse?.success === false ? 'error' : 'success',
-                    );
+                    await clearCashfreePending();
+                    showSuccessToast('Payment not completed', 'error');
                 }
                 return;
             }

@@ -60,6 +60,7 @@ import {
   resolveCashfreeCfPaymentId,
   saveCashfreePending,
   verifyCashfreeUntilSettled,
+  isCashfreePaymentVerified,
 } from '../services/CashfreeService';
 import * as _ORDER_SERVICES from '../services/OrderService';
 import {
@@ -714,19 +715,10 @@ export const useProductOnlinePayment = () => {
           });
           console.warn('ONLINE_CASHFREE_RESULT =>', cfResult);
 
-          if (cfResult.status === 'cancelled') {
+          if (cfResult.status === 'cancelled' || cfResult.status === 'failed') {
             await clearCashfreePending();
             stopVerification();
             showSuccessToast('Payment not completed', 'error');
-            return;
-          }
-          if (cfResult.status === 'failed') {
-            await clearCashfreePending();
-            stopVerification();
-            showSuccessToast(
-              cfResult.message || 'Cashfree payment failed',
-              'error',
-            );
             return;
           }
 
@@ -793,7 +785,10 @@ export const useProductOnlinePayment = () => {
             verifyResponse =
               verifyError?.response ?? verifyError?.data ?? verifyError;
           }
-          if (verifySucceeded(verifyResponse)) {
+          if (
+            isCashfreePaymentVerified(verifyResponse) ||
+            isPaymentAlreadyVerified(verifyResponse)
+          ) {
             await clearCashfreePending();
             gatewayOpenRef.current = false;
             leftAppDuringGatewayRef.current = false;
@@ -803,12 +798,9 @@ export const useProductOnlinePayment = () => {
             });
             return;
           }
+          await clearCashfreePending();
           stopVerification();
-          showSuccessToast(
-            verifyResponse?.message ||
-            'Cashfree received the payment. The server still needs to confirm this order.',
-            'error',
-          );
+          showSuccessToast('Payment not completed', 'error');
           return;
         }
 

@@ -341,6 +341,153 @@ export const fetchCashfreeCfPaymentId = async (args: {
   return '';
 };
 
+export type CashfreeCheckoutOutcome =
+  | 'paid'
+  | 'pending'
+  | 'failed'
+  | 'dropped'
+  | 'unknown';
+
+const paymentStatusOf = (row: any) =>
+  String(row?.payment_status ?? row?.status ?? '')
+    .trim()
+    .toUpperCase();
+
+/** Classify Cashfree Get Order / Get Payments payloads. onVerify alone is not paid. */
+export const classifyCashfreeCheckoutOutcome = (
+  orderJson: any,
+  paymentsJson: any,
+): CashfreeCheckoutOutcome => {
+  const orderStatus = String(
+    orderJson?.order_status ?? orderJson?.data?.order_status ?? '',
+  )
+    .trim()
+    .toUpperCase();
+  const payments = Array.isArray(paymentsJson)
+    ? paymentsJson
+    : Array.isArray(paymentsJson?.data)
+      ? paymentsJson.data
+      : Array.isArray(paymentsJson?.payments)
+        ? paymentsJson.payments
+        : [];
+  const statuses = payments.map(paymentStatusOf).filter(Boolean);
+
+  if (orderStatus === 'PAID' || statuses.includes('SUCCESS')) {
+    return 'paid';
+  }
+  if (
+    statuses.some(status =>
+      ['PENDING', 'NOT_ATTEMPTED', 'FLAGGED'].includes(status),
+    )
+  ) {
+    return 'pending';
+  }
+  if (statuses.includes('FAILED')) {
+    return 'failed';
+  }
+  if (
+    statuses.some(status =>
+      ['USER_DROPPED', 'CANCELLED', 'VOID'].includes(status),
+    )
+  ) {
+    return 'dropped';
+  }
+  if (orderStatus === 'ACTIVE' || orderStatus === 'EXPIRED') {
+    return payments.length ? 'pending' : 'dropped';
+  }
+  return 'unknown';
+};
+
+const cashfreeApiBase = (environment?: 'SANDBOX' | 'PRODUCTION') =>
+  (environment || CASHFREE_ENVIRONMENT) === 'PRODUCTION'
+    ? 'https://api.cashfree.com/pg'
+    : 'https://sandbox.cashfree.com/pg';
+
+const cashfreeGet = async (
+  url: string,
+  appId: string,
+  appSecret: string,
+) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'x-api-version': '2023-08-01',
+        'x-client-id': appId,
+        'x-client-secret': appSecret,
+      },
+      signal: controller.signal,
+    });
+    const json: any = await response.json().catch(() => null);
+    return { ok: response.ok, json };
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/**
+ * Cashfree onVerify only means checkout closed. Confirm PAID before success.
+ * Pending / dropped / failed stay unpaid so the app does not treat them as paid.
+ */
+export const fetchCashfreeCheckoutOutcome = async (args: {
+  orderId: string;
+  appId?: string;
+  appSecret?: string;
+  environment?: 'SANDBOX' | 'PRODUCTION';
+}): Promise<CashfreeCheckoutOutcome> => {
+  const cfg = getCashfreeCredentials();
+  const orderId = str(args.orderId);
+  const appId = str(args.appId) || cfg.appId || CASHFREE_APP_ID;
+  const appSecret = str(args.appSecret) || cfg.appSecret;
+  if (!orderId || !appId || !appSecret) {
+    logCf('skip Get Order — missing orderId/appId/appSecret', {
+      hasOrderId: Boolean(orderId),
+      hasAppId: Boolean(appId),
+      hasAppSecret: Boolean(appSecret),
+    });
+    return 'unknown';
+  }
+
+  const base = cashfreeApiBase(args.environment);
+  let last: CashfreeCheckoutOutcome = 'unknown';
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    if (attempt > 0) {
+      await new Promise(r => setTimeout(r, 900));
+    }
+    try {
+      const [orderRes, paymentsRes] = await Promise.all([
+        cashfreeGet(
+          `${base}/orders/${encodeURIComponent(orderId)}`,
+          appId,
+          appSecret,
+        ),
+        cashfreeGet(
+          `${base}/orders/${encodeURIComponent(orderId)}/payments`,
+          appId,
+          appSecret,
+        ),
+      ]);
+      last = classifyCashfreeCheckoutOutcome(orderRes.json, paymentsRes.json);
+      logCf('Get Order outcome', {
+        attempt: attempt + 1,
+        orderHttpOk: orderRes.ok,
+        paymentsHttpOk: paymentsRes.ok,
+        outcome: last,
+      });
+      if (last === 'paid' || last === 'failed' || last === 'dropped') {
+        return last;
+      }
+    } catch (error) {
+      logCf('Get Order error', { error: String(error), attempt: attempt + 1 });
+    }
+  }
+
+  return last;
+};
+
 /** Resolve numeric cf_payment_id after SDK success (events + Cashfree Get Payments). */
 export const resolveCashfreeCfPaymentId = async (args: {
   orderId: string;
@@ -423,9 +570,31 @@ export const openCashfreePayment = (
       if (settled) return;
       settled = true;
 
-      // Tell the app to open the verify screen before the success sheet is gone.
+      const orderId = str(result.orderId) || session.orderId;
+      let nextStatus = result.status;
+      let nextMessage = result.message;
+
+      // onVerify fires for pending / dropped too. Only PAID is success.
+      if (nextStatus === 'success') {
+        const cfg = getCashfreeCredentials();
+        const outcome = await fetchCashfreeCheckoutOutcome({
+          orderId,
+          appId: session.appId || cfg.appId,
+          appSecret: session.appSecret || cfg.appSecret,
+          environment: session.environment,
+        });
+        if (outcome === 'pending' || outcome === 'dropped') {
+          nextStatus = 'cancelled';
+          nextMessage = 'Payment not completed';
+        } else if (outcome === 'failed') {
+          nextStatus = 'failed';
+          nextMessage = 'Payment not completed';
+        }
+      }
+
+      // Tell the app to open the verify screen only after paid is confirmed.
       try {
-        opts?.onReturned?.(result.status);
+        opts?.onReturned?.(nextStatus);
       } catch {
         // ignore
       }
@@ -433,16 +602,15 @@ export const openCashfreePayment = (
       // Cashfree leaves "Payment Successful" on top. Close it, then verify.
       await dismissIosCheckout();
 
-      const orderId = str(result.orderId) || session.orderId;
       let cfPaymentId =
         str(result.gatewayPaymentId) || capturedCfPaymentId || '';
 
-      if (result.status === 'success' && !isCashfreePaymentId(cfPaymentId)) {
+      if (nextStatus === 'success' && !isCashfreePaymentId(cfPaymentId)) {
         await new Promise(r => setTimeout(r, 500));
         cfPaymentId = capturedCfPaymentId || cfPaymentId;
       }
 
-      if (result.status === 'success' && !isCashfreePaymentId(cfPaymentId)) {
+      if (nextStatus === 'success' && !isCashfreePaymentId(cfPaymentId)) {
         const cfg = getCashfreeCredentials();
         cfPaymentId = await fetchCashfreeCfPaymentId({
           orderId,
@@ -455,12 +623,12 @@ export const openCashfreePayment = (
       cleanup();
 
       const finalResult: CashfreePaymentResult = {
-        status: result.status,
+        status: nextStatus,
         orderId,
         gatewayPaymentId: isCashfreePaymentId(cfPaymentId) ? cfPaymentId : '',
         gatewaySignature: isCashfreePaymentId(cfPaymentId) ? cfPaymentId : '',
         paymentSessionId: session.paymentSessionId,
-        message: result.message,
+        message: nextMessage,
         raw: result.raw,
       };
       logCf('checkout finished', {
@@ -526,15 +694,18 @@ export const openCashfreePayment = (
           lower.includes('cancel') ||
           lower.includes('user_dropped') ||
           lower.includes('user dropped') ||
-          str(error?.status).toLowerCase() === 'cancelled';
+          lower.includes('pending') ||
+          lower.includes('not_attempted') ||
+          str(error?.status).toLowerCase() === 'cancelled' ||
+          str(error?.status).toLowerCase() === 'pending';
 
         void finish({
           status: cancelled ? 'cancelled' : 'failed',
           orderId: str(orderID) || session.orderId,
           gatewayPaymentId: '',
-          message:
-            readablePaymentMessage(message) ||
-            (cancelled ? 'Payment cancelled' : 'Payment failed'),
+          message: cancelled
+            ? 'Payment not completed'
+            : readablePaymentMessage(message) || 'Payment not completed',
           raw: error,
         });
       },

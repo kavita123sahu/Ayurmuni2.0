@@ -25,6 +25,7 @@ import {
   markAsGuest,
   syncAccessFromProfile,
 } from '../../services/guestAuth';
+import { getValidAccessToken } from '../../services/APIconfig';
 
 const { width: W, height: H } = Dimensions.get('window');
 /** Auth runs immediately; short brand beat so it still feels like a splash. */
@@ -145,7 +146,7 @@ const Splash = (props: any) => {
     };
     const routeUser = async () => {
       try {
-        const token = await Utils.getData('_TOKEN');
+        let token = await getValidAccessToken();
         if (!token) {
           const pendingLink = await peekPendingDeepLink();
           await finish(() =>

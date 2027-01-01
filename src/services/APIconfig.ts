@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Utils } from "../common/Utils";
 import { BaseUrl, showSuccessToast } from "../config/Key";
 import { navigationRef } from '../navigation/navigationRef';
@@ -22,29 +21,6 @@ const expireSessionAndGoToLogin = async () => {
     if (sessionExpireInFlight) return;
     sessionExpireInFlight = true;
     try {
-        let pendingDeepLink = '';
-        try {
-            pendingDeepLink = String(
-                (await AsyncStorage.getItem('_PENDING_DEEP_LINK')) || '',
-            ).trim();
-        } catch {
-            pendingDeepLink = '';
-        }
-        const { clearAppSession } = await import('./sessionCleanup');
-        await clearAppSession();
-        if (pendingDeepLink) {
-            try {
-                await AsyncStorage.setItem('_PENDING_DEEP_LINK', pendingDeepLink);
-            } catch {
-                // Keep logout moving even if the pending link cannot be restored.
-            }
-        }
-        void import('./pushNotificationService')
-            .then(({ logoutOneSignalUser }) => {
-                logoutOneSignalUser();
-            })
-            .catch(() => undefined);
-
         const root = getRootRouteName();
         if (root && root !== 'SplashStack' && root !== 'Welcome' && root !== 'AuthStack') {
             const { resetRootToLogin } = await import('../navigation/navigationUtils');
@@ -157,23 +133,91 @@ const refreshAccessToken = async (): Promise<string | null> => {
 */
 
 const getFreshToken = async () => {
-    if (
-        isRefreshing &&
-        refreshPromise
-    ) {
+    if (refreshPromise) {
         return refreshPromise;
     }
 
     isRefreshing = true;
-
-    refreshPromise = refreshAccessToken();
-
-    try {
-        return await refreshPromise;
-    } finally {
+    refreshPromise = refreshAccessToken().finally(() => {
         isRefreshing = false;
         refreshPromise = null;
+    });
+
+    return refreshPromise;
+};
+
+const isAccessTokenExpired = (token: string) => {
+    try {
+        const payloadPart = String(token || '').split('.')[1];
+        if (!payloadPart) return false;
+        const normalized = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+        const padded =
+            normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+        const decoded =
+            typeof globalThis.atob === 'function'
+                ? globalThis.atob(padded)
+                : '';
+        if (!decoded) return false;
+        const payload = JSON.parse(decoded);
+        if (!payload?.exp) return false;
+        return Number(payload.exp) * 1000 <= Date.now() + 15000;
+    } catch {
+        return false;
     }
+};
+
+export const refreshSessionToken = () => getFreshToken();
+
+export const getValidAccessToken = async (): Promise<string | null> => {
+    const token = await Utils.getData('_TOKEN');
+    if (token && !isAccessTokenExpired(String(token))) {
+        return String(token);
+    }
+    const refreshed = await getFreshToken();
+    if (refreshed) return refreshed;
+    return token ? String(token) : null;
+};
+
+const expireIfRefreshFailed = async () => {
+    await expireSessionAndGoToLogin();
+    return {
+        success: false,
+        logout: true,
+        message: 'Session expired',
+    };
+};
+
+/** Authenticated fetch that refreshes once on 401 and retries with the new token. */
+export const authorizedFetch = async (
+    url: string,
+    options: RequestInit = {},
+) => {
+    const send = async (token: string | null) =>
+        fetch(url, {
+            ...options,
+            headers: {
+                ...(options.headers || {}),
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+        });
+
+    let token = await getValidAccessToken();
+    let response = await send(token);
+    if (response.status !== 401) {
+        return response;
+    }
+
+    const freshToken = await getFreshToken();
+    if (!freshToken) {
+        await expireSessionAndGoToLogin();
+        return response;
+    }
+
+    response = await send(freshToken);
+    if (response.status === 401) {
+        await expireSessionAndGoToLogin();
+    }
+    return response;
 };
 
 /*
@@ -237,8 +281,7 @@ const performApiRequest = async (
 
         // ✅ Sirf auth wali APIs me token lo
         if (requireAuth) {
-            token = await Utils.getData('_TOKEN');
-            console.log('tokentokentokentokentoken =>', token);
+            token = await getValidAccessToken();
             if (!token) {
                 if (getRootRouteName() === 'HomeStack') {
                     await expireSessionAndGoToLogin();
@@ -259,33 +302,22 @@ const performApiRequest = async (
 
         // Refresh only on 401 — 403 is often "not allowed for this resource", not expired token.
         if (requireAuth && response.status === 401) {
-            // const freshToken =
-            //     await getFreshToken();
+            const freshToken = await getFreshToken();
 
-            // if (!freshToken) {
-            //     await expireSessionAndGoToLogin();
-            //     return {
-            //         success: false,
-            //         logout: true,
-            //         message: 'Session expired',
-            //     };
-            // }
+            if (!freshToken) {
+                return expireIfRefreshFailed();
+            }
 
-            // token = freshToken;
+            token = freshToken;
 
-            // response = await makeRequest(
-            //     endpoint,
-            //     options,
-            //     freshToken,
-            // );
+            response = await makeRequest(
+                endpoint,
+                options,
+                freshToken,
+            );
 
             if (response.status === 401) {
-                await expireSessionAndGoToLogin();
-                return {
-                    success: false,
-                    logout: true,
-                    message: 'Session expired',
-                };
+                return expireIfRefreshFailed();
             }
         }
 

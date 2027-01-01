@@ -11,7 +11,7 @@ import {
   Attachment,
   ChatApiError,
 } from '../types/chat';
-import { Utils } from '../../common/Utils';
+import { getValidAccessToken } from '../../services/APIconfig';
 import {
   isChatSendEnabled,
   getChatDisabledReason,
@@ -400,7 +400,7 @@ export function useChat(
   );
 
   const readAccessToken = useCallback(async () => {
-    const tokenRaw = await Utils.getData('_TOKEN');
+    const tokenRaw = await getValidAccessToken();
     if (!tokenRaw) return null;
     return String(tokenRaw).replace(/^Bearer\s+/i, '');
   }, []);

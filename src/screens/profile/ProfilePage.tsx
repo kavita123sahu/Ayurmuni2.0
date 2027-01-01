@@ -16,6 +16,7 @@ import {
 import ProfileHeader from '../../components/ProfileHeader';
 import { Fonts } from '../../common/Fonts';
 import { Utils } from '../../common/Utils';
+import { getValidAccessToken } from '../../services/APIconfig';
 import Header from '../../components/Header';
 import { Colors } from '../../common/Colors';
 import { Images } from '../../common/Images';
@@ -185,7 +186,7 @@ const ProfilePage = ({ navigation }: any) => {
 
             const loadUser = async () => {
                 try {
-                    const token = await Utils.getData('_TOKEN');
+                    const token = await getValidAccessToken();
                     if (cancelled) return;
                     if (!token) {
                         applyAccess(true, null);

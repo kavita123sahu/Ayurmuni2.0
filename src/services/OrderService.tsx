@@ -1,6 +1,5 @@
-import { apiClient } from "./APIconfig";
+import { apiClient, authorizedFetch, getValidAccessToken } from "./APIconfig";
 import { BaseUrl } from "../config/Key";
-import { Utils } from "../common/Utils";
 
 export const ORDER_PAGE_SIZE = 10;
 
@@ -434,7 +433,7 @@ export const extractLiveTracking = (pollResponse: any): LiveTrackingInfo | null 
 
 export const downloadInvoiceFile = async (orderId: string | number) => {
   // Use the same token storage key as apiClient (_TOKEN, JSON-encoded)
-  const token: string | null = await Utils.getData('_TOKEN');
+  const token: string | null = await getValidAccessToken();
 
   if (!token) {
     throw new Error('Not authenticated');
@@ -442,11 +441,10 @@ export const downloadInvoiceFile = async (orderId: string | number) => {
 
   const url = `${BaseUrl?.base_url}order/${orderId}/invoice/`;
 
-  const response = await fetch(url, {
+  const response = await authorizedFetch(url, {
     method: 'GET',
     headers: {
       Accept: 'application/pdf, application/octet-stream, */*',
-      Authorization: `Bearer ${token}`,
     },
   });
 

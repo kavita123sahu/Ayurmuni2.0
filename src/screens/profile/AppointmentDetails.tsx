@@ -1613,8 +1613,9 @@ import CancelAppointmentModal, {
 } from '../../components/CancelAppointModal';
 import { handleAppointmentAction } from '../../hooks/AppointmentData';
 import { showSuccessToast } from '../../config/Key';
-import { Utils, CallEvents, CALL_ENDED } from '../../common/Utils';
+import { CallEvents, CALL_ENDED } from '../../common/Utils';
 import { apiGetCallStatus } from '../../services/videoCallApi';
+import { getValidAccessToken } from '../../services/APIconfig';
 import FeedbackModal from '../../components/FeedbackModal';
 import TablerIcon from '../../components/TablerIcon';
 import { getAppointmentShareMessage } from '../../utils/shareMessage';
@@ -2137,7 +2138,7 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
 
   useEffect(() => {
     const init = async () => {
-      const userToken = await Utils.getData('_TOKEN');
+      const userToken = await getValidAccessToken();
       setToken(userToken);
     };
     init();

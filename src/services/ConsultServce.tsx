@@ -84,7 +84,7 @@
 
 import { BaseUrl, Method } from "../config/Key";
 import { Utils } from "../common/Utils";
-import { apiClient } from "./APIconfig";
+import { apiClient, authorizedFetch, getValidAccessToken } from "./APIconfig";
 import { formatExperienceParam } from "../utils/searchUtils";
 import { applyDoctorFeesToResponse } from "../utils/doctorUtils";
 import { toApiPaymentGateway } from "../config/paymentGateways";
@@ -267,7 +267,7 @@ export const getAppointmentDetail = async (lookupId: string) => {
 export const downloadPrescriptionFile = async (
   prescriptionID: string | number,
 ) => {
-  const token: string | null = await Utils.getData('_TOKEN');
+  const token: string | null = await getValidAccessToken();
 
   if (!token) {
     throw new Error('Not authenticated');
@@ -277,11 +277,10 @@ export const downloadPrescriptionFile = async (
     `${BaseUrl?.base_url}` +
     `customers/prescription/download/?prescription_id=${prescriptionID}`;
 
-  const response = await fetch(url, {
+  const response = await authorizedFetch(url, {
     method: 'GET',
     headers: {
       Accept: 'application/pdf, application/octet-stream, application/json, */*',
-      Authorization: `Bearer ${token}`,
     },
   });
 

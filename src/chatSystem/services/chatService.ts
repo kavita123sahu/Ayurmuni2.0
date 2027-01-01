@@ -1,7 +1,7 @@
 import { API_BASE } from './api';
 import { Message, SendMessagePayload, MessagesResponse, ChatAccess, ChatApiError } from '../types/chat';
-import { Utils } from '../../common/Utils';
 import { parseApiError } from '../utils/apiError';
+import { authorizedFetch } from '../../services/APIconfig';
 import { UploadProfilePhoto } from '../../services/ProfileServices';
 import { extractUploadUrl } from '../../utils/reviewUtils';
 
@@ -116,18 +116,16 @@ export const chatService = {
     appointmentId: string,
     markRead?: boolean | string | 'all',
   ): Promise<MessagesResponse> => {
-    const token = await Utils.getData('_TOKEN');
     let url = `${API_BASE}/communication/appointments/${appointmentId}/messages/`;
     if (markRead !== undefined) {
       const value = markRead === true ? 'true' : markRead;
       url += `?mark_read=${value}`;
     }
 
-    const response = await fetch(url, {
+    const response = await authorizedFetch(url, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
       },
     });
 
@@ -211,14 +209,12 @@ export const chatService = {
     lastOutboundPost = { fingerprint, at: now };
 
     const request = (async () => {
-      const token = await Utils.getData('_TOKEN');
-      const response = await fetch(
+      const response = await authorizedFetch(
         `${API_BASE}/communication/appointments/${appointmentId}/messages/`,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(payload),
         },

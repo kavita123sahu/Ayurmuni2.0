@@ -5,10 +5,9 @@ import {
   PermissionsAndroid,
   Platform,
 } from 'react-native';
-import { Utils } from '../common/Utils';
 import { BaseUrl } from '../config/Key';
 import { getAgoraAppId } from '../config/thirdParty';
-import { apiClient } from './APIconfig';
+import { apiClient, authorizedFetch, getValidAccessToken } from './APIconfig';
 
 export type CallPermissionStatus = {
   camera: boolean;
@@ -42,7 +41,7 @@ const callUrl = (appointmentId: string, action: string) =>
   `${BaseUrl?.base_url}doctors/appointments/${appointmentId}/call/${action}/`;
 
 async function getAuthHeaders() {
-  const token = await Utils.getData('_TOKEN');
+  const token = await getValidAccessToken();
   return {
     Authorization: `Bearer ${token}`,
     'Content-Type': 'application/json',
@@ -58,7 +57,7 @@ async function apiFetch(
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const response = await fetch(url, {
+    const response = await authorizedFetch(url, {
       ...options,
       signal: controller.signal,
     });

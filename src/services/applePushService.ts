@@ -1,6 +1,5 @@
 import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
-import { apiClient } from './APIconfig';
-import { Utils } from '../common/Utils';
+import { apiClient, getValidAccessToken } from './APIconfig';
 import {
   IOS_FCM_DEVICE_ENDPOINT,
   buildIosFcmDeviceBody,
@@ -28,7 +27,7 @@ export const sendIosFcmToken = async (token: string): Promise<boolean> => {
   if (!body.fcm_token || body.fcm_token === lastSentToken) {
     return Boolean(body.fcm_token);
   }
-  const auth = await Utils.getData('_TOKEN');
+  const auth = await getValidAccessToken();
   if (!auth) {
     return false;
   }
