@@ -42,6 +42,12 @@ import {
 } from '../../utils/appointmentUtils';
 import { useDebounce } from '../../hooks/useDebaunce';
 import { isWithinConsultPeriod } from '../../utils/consultPeriod';
+import { getDoctorReferrals } from '../../services/DoctorReferralService';
+import {
+  extractReferralList,
+  mergeConsultationReferrals,
+  type DoctorReferral,
+} from '../../utils/doctorReferralUtils';
 import { getScreenPaddingH, SPACING } from '../../constants/responsive';
 
 type ActionKey =
@@ -71,6 +77,7 @@ const ConsultHistory = (props: any) => {
     const [refreshing, setRefreshing] = useState(false);
     const [activeTab, setActiveTab] = useState<Tab>('all');
     const [history, setHistory] = useState<any[]>([]);
+    const [listReferrals, setListReferrals] = useState<DoctorReferral[]>([]);
     const [hasMore, setHasMore] = useState(true);
 
     const historyLenRef = useRef(0);
@@ -129,6 +136,34 @@ const ConsultHistory = (props: any) => {
         [],
     );
 
+    const loadListReferrals = useCallback(async () => {
+        try {
+            const [doctorRes, allopathyRes] = await Promise.all([
+                getDoctorReferrals({
+                    referral_type: 'doctor',
+                    page: 1,
+                    page_size: 50,
+                }),
+                getDoctorReferrals({
+                    referral_type: 'allopathy',
+                    page: 1,
+                    page_size: 50,
+                }),
+            ]);
+            const keepType = (rows: DoctorReferral[], wanted: string) =>
+                rows.filter(item => {
+                    const type = String(item?.referral_type || '').trim().toLowerCase();
+                    return !type || type === wanted;
+                });
+            setListReferrals([
+                ...keepType(extractReferralList(doctorRes), 'doctor'),
+                ...keepType(extractReferralList(allopathyRes), 'allopathy'),
+            ]);
+        } catch {
+            setListReferrals([]);
+        }
+    }, []);
+
     const onRefresh = useCallback(() => {
         setRefreshing(true);
         void import('../../utils/forceRefresh').then(({ bumpGlobalRefresh }) => {
@@ -138,7 +173,8 @@ const ConsultHistory = (props: any) => {
         hasMoreRef.current = true;
         setHasMore(true);
         fetchConsultHistory(activeTab, 1, { refresh: true });
-    }, [activeTab, fetchConsultHistory]);
+        loadListReferrals();
+    }, [activeTab, fetchConsultHistory, loadListReferrals]);
 
     const onLoadMore = useCallback(() => {
         if (loadingMoreRef.current || !hasMoreRef.current || loading) {
@@ -146,6 +182,10 @@ const ConsultHistory = (props: any) => {
         }
         fetchConsultHistory(activeTab, pageRef.current + 1, { loadMore: true });
     }, [activeTab, fetchConsultHistory, loading]);
+
+    useEffect(() => {
+        loadListReferrals();
+    }, [loadListReferrals]);
 
     const filteredHistory = useMemo(() => {
         // Hide internal / unfinished statuses from patient history.
@@ -236,9 +276,15 @@ const ConsultHistory = (props: any) => {
         }
     };
 
-    const renderItem = ({ item }: { item: Appointment }) => (
-        <AppointmentCard item={item}  navigation={navigation} onAction={handleAction} />
-    );
+    const renderItem = ({ item }: { item: Appointment }) => {
+        const referrals = mergeConsultationReferrals(item, listReferrals);
+        const cardItem = referrals.length
+            ? { ...item, referrals, rawData: { ...(item as any).rawData, ...item, referrals } }
+            : item;
+        return (
+            <AppointmentCard item={cardItem} navigation={navigation} onAction={handleAction} />
+        );
+    };
 
     const showSkeleton = loading && history.length === 0;
 

@@ -1,11 +1,62 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Utils } from "../common/Utils";
-import { BaseUrl } from "../config/Key";
+import { BaseUrl, showSuccessToast } from "../config/Key";
+import { navigationRef } from '../navigation/navigationRef';
 import * as _AUTH_SERVICES from "./AuthService";
 
 let isRefreshing = false;
 
 let refreshPromise: Promise<string | null> | null =
     null;
+
+let sessionExpireInFlight = false;
+
+const getRootRouteName = () => {
+    if (!navigationRef.isReady()) return '';
+    const state = navigationRef.getRootState();
+    const route = state?.routes?.[state.index ?? 0];
+    return String(route?.name || '');
+};
+
+const expireSessionAndGoToLogin = async () => {
+    if (sessionExpireInFlight) return;
+    sessionExpireInFlight = true;
+    try {
+        let pendingDeepLink = '';
+        try {
+            pendingDeepLink = String(
+                (await AsyncStorage.getItem('_PENDING_DEEP_LINK')) || '',
+            ).trim();
+        } catch {
+            pendingDeepLink = '';
+        }
+        const { clearAppSession } = await import('./sessionCleanup');
+        await clearAppSession();
+        if (pendingDeepLink) {
+            try {
+                await AsyncStorage.setItem('_PENDING_DEEP_LINK', pendingDeepLink);
+            } catch {
+                // Keep logout moving even if the pending link cannot be restored.
+            }
+        }
+        void import('./pushNotificationService')
+            .then(({ logoutOneSignalUser }) => {
+                logoutOneSignalUser();
+            })
+            .catch(() => undefined);
+
+        const root = getRootRouteName();
+        if (root && root !== 'SplashStack' && root !== 'Welcome' && root !== 'AuthStack') {
+            const { resetRootToLogin } = await import('../navigation/navigationUtils');
+            resetRootToLogin();
+            // showSuccessToast('Session expired. Please login again.', 'error');
+        }
+    } catch (error) {
+        console.log('SESSION EXPIRE ERROR =>', error);
+    } finally {
+        sessionExpireInFlight = false;
+    }
+};
 
 /*
 |--------------------------------------------------------------------------
@@ -187,6 +238,17 @@ const performApiRequest = async (
         // ✅ Sirf auth wali APIs me token lo
         if (requireAuth) {
             token = await Utils.getData('_TOKEN');
+            console.log('tokentokentokentokentoken =>', token);
+            if (!token) {
+                if (getRootRouteName() === 'HomeStack') {
+                    await expireSessionAndGoToLogin();
+                }
+                return {
+                    success: false,
+                    logout: true,
+                    message: 'Session expired',
+                };
+            }
         }
 
         let response = await makeRequest(
@@ -197,24 +259,34 @@ const performApiRequest = async (
 
         // Refresh only on 401 — 403 is often "not allowed for this resource", not expired token.
         if (requireAuth && response.status === 401) {
-            const freshToken =
-                await getFreshToken();
+            // const freshToken =
+            //     await getFreshToken();
 
-            if (!freshToken) {
+            // if (!freshToken) {
+            //     await expireSessionAndGoToLogin();
+            //     return {
+            //         success: false,
+            //         logout: true,
+            //         message: 'Session expired',
+            //     };
+            // }
+
+            // token = freshToken;
+
+            // response = await makeRequest(
+            //     endpoint,
+            //     options,
+            //     freshToken,
+            // );
+
+            if (response.status === 401) {
+                await expireSessionAndGoToLogin();
                 return {
                     success: false,
                     logout: true,
                     message: 'Session expired',
                 };
             }
-
-            token = freshToken;
-
-            response = await makeRequest(
-                endpoint,
-                options,
-                freshToken,
-            );
         }
 
         let data = null;
@@ -248,7 +320,7 @@ const performApiRequest = async (
             success: payload.success === false ? false : true,
             status: response.status,
             ...(data != null &&
-            (Array.isArray(data) || typeof data !== 'object')
+                (Array.isArray(data) || typeof data !== 'object')
                 ? { data }
                 : {}),
         };

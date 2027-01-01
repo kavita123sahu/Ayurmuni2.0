@@ -28,6 +28,10 @@ describe('parseDeepLink', () => {
       ok: true,
       target: { screen: 'AppointmentDetails' },
     });
+    expect(parseDeepLink('https://www.ayurmuni.com/appointment/apt-123')).toMatchObject({
+      ok: true,
+      target: { screen: 'AppointmentDetails', params: { appointment_id: 'apt-123' } },
+    });
     expect(parseDeepLink('https://ayurmuni.com/doctor/consultation/123')).toMatchObject({
       ok: true,
       target: { screen: 'AppointmentDetails', params: { appointment_id: '123' } },
@@ -62,6 +66,29 @@ describe('parseDeepLink', () => {
     expect(parseDeepLink('com.ayurmuniecosystem://product/456')).toMatchObject({
       ok: true,
       target: { screen: 'ProductDetails', params: { varientID: '456' } },
+    });
+  });
+
+  it('maps doctor, diet, yoga, and care plan share URLs', () => {
+    expect(parseDeepLink('https://www.ayurmuni.com/doctors/doc-1')).toMatchObject({
+      ok: true,
+      target: { screen: 'DoctorProfile', params: { doctorData: { id: 'doc-1' } } },
+    });
+    expect(parseDeepLink('https://www.ayurmuni.com/diet/plan-9')).toMatchObject({
+      ok: true,
+      target: { screen: 'DietPlanDetail', params: { planId: 'plan-9' } },
+    });
+    expect(parseDeepLink('https://www.ayurmuni.com/yoga/session-3')).toMatchObject({
+      ok: true,
+      target: { screen: 'YogaSession', params: { sessionId: 'session-3' } },
+    });
+    expect(parseDeepLink('https://www.ayurmuni.com/packages/pkg-2')).toMatchObject({
+      ok: true,
+      target: { screen: 'PackagesScreen', params: { packageId: 'pkg-2', planId: 'pkg-2' } },
+    });
+    expect(parseDeepLink('https://www.ayurmuni.com/packages?id=pkg-2')).toMatchObject({
+      ok: true,
+      target: { screen: 'PackagesScreen', params: { packageId: 'pkg-2' } },
     });
   });
 });

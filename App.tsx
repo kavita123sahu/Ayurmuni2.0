@@ -124,7 +124,7 @@ const toastConfig = {
 
 const toastStyles = StyleSheet.create({
   card: {
-     
+
     width: '90%',
     minHeight: 52,
     backgroundColor: '#FFFFFF',
@@ -249,3 +249,7 @@ const App = () => {
 
 
 export default Sentry.wrap(App);
+
+
+
+

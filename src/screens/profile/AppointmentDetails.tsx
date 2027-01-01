@@ -1613,7 +1613,8 @@ import CancelAppointmentModal, {
 } from '../../components/CancelAppointModal';
 import { handleAppointmentAction } from '../../hooks/AppointmentData';
 import { showSuccessToast } from '../../config/Key';
-import { Utils } from '../../common/Utils';
+import { Utils, CallEvents, CALL_ENDED } from '../../common/Utils';
+import { apiGetCallStatus } from '../../services/videoCallApi';
 import FeedbackModal from '../../components/FeedbackModal';
 import TablerIcon from '../../components/TablerIcon';
 import { getAppointmentShareMessage } from '../../utils/shareMessage';
@@ -1634,6 +1635,7 @@ import {
   resolveAppointmentLookupId,
   resolveAppointmentDateTime,
   resolveAppointmentStatus,
+  isActiveAppointmentStatus,
   isAppointmentInPast,
 } from '../../utils/appointmentUtils';
 import { useJoinWindow } from '../../hooks/useJoinWindow';
@@ -1658,6 +1660,10 @@ import {
 } from '../../utils/paymentHistoryUtils';
 import PaymentBreakdownCard from '../../components/PaymentBreakdownCard';
 import { resolveDocumentAccess } from '../../payment/documentAccess';
+import DoctorReferralSection from '../../components/consult/DoctorReferralSection';
+import DietReferralSection from '../../components/consult/DietReferralSection';
+import { useDoctorReferrals } from '../../hooks/useDoctorReferrals';
+import { openReferralTarget } from '../../utils/doctorReferralUtils';
 
 const PrimaryButton = ({
   title,
@@ -1707,18 +1713,106 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
     patientAvatar: data?.appointment?.patient?.patient_image || '',
   };
 
-  const isLive =
-    String(data?.appointment?.call_status || '').toLowerCase() ===
-    'in_progress';
   const appointmentStatusKey = String(
-    data?.appointment?.appointment_status || '',
+    resolveAppointmentStatus(data) ||
+      data?.appointment?.appointment_status ||
+      '',
   )
     .trim()
     .toLowerCase();
+  const isLive =
+    isActiveAppointmentStatus(appointmentStatusKey) &&
+    String(data?.appointment?.call_status || '').toLowerCase() ===
+      'in_progress';
+  const liveAppointmentId = String(
+    data?.appointment?.appointment_id ||
+      data?.appointment?.consultation_id ||
+      data?.appointment_id ||
+      data?.consultation_id ||
+      appointmentData.consultationId ||
+      '',
+  ).trim();
+  const [liveCallEnded, setLiveCallEnded] = useState(false);
+  const [liveCallStatus, setLiveCallStatus] = useState('');
+  const [doctorInCall, setDoctorInCall] = useState<boolean | null>(null);
+
+  const applyLiveCallStatus = useCallback((status: any) => {
+    const callStatus = String(status?.call_status || '')
+      .trim()
+      .toLowerCase();
+    if (callStatus) setLiveCallStatus(callStatus);
+    if (status && 'doctor_join' in status) {
+      const value = status.doctor_join;
+      setDoctorInCall(value != null && value !== '' && value !== false);
+    }
+    if (
+      callStatus === 'ended' ||
+      callStatus === 'completed' ||
+      callStatus === 'cancelled' ||
+      callStatus === 'canceled' ||
+      callStatus === 'no_show' ||
+      callStatus === 'missed'
+    ) {
+      setLiveCallEnded(true);
+    } else if (callStatus === 'in_progress') {
+      setLiveCallEnded(false);
+    }
+  }, []);
+
+  const refreshLiveCallStatus = useCallback(async () => {
+    if (!liveAppointmentId) return;
+    try {
+      const status = await apiGetCallStatus(liveAppointmentId);
+      applyLiveCallStatus(status);
+    } catch {
+      // Keep the last known live state if the status check fails.
+    }
+  }, [applyLiveCallStatus, liveAppointmentId]);
+
+  useEffect(() => {
+    setLiveCallEnded(false);
+    setLiveCallStatus('');
+    setDoctorInCall(null);
+  }, [liveAppointmentId]);
+
+  useEffect(() => {
+    if (!liveAppointmentId || !isActiveAppointmentStatus(appointmentStatusKey)) {
+      return;
+    }
+    void refreshLiveCallStatus();
+    const timer = setInterval(() => {
+      void refreshLiveCallStatus();
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [appointmentStatusKey, liveAppointmentId, refreshLiveCallStatus]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshLiveCallStatus();
+    }, [refreshLiveCallStatus]),
+  );
+
+  useEffect(() => {
+    const sub = CallEvents.addListener(CALL_ENDED, (...args: unknown[]) => {
+      const payload = args[0] as
+        | { appointmentId?: string; consultationId?: string }
+        | undefined;
+      const endedIds = [payload?.appointmentId, payload?.consultationId]
+        .map(value => String(value || '').trim())
+        .filter(Boolean);
+      if (!endedIds.length || endedIds.includes(liveAppointmentId)) {
+        setLiveCallEnded(true);
+        setLiveCallStatus('ended');
+        setDoctorInCall(false);
+      }
+    });
+    return () => sub.remove();
+  }, [liveAppointmentId]);
+
   const joinAppointment = {
     ...data,
     appointment: data?.appointment,
-    status: data?.appointment?.appointment_status,
+    status: appointmentStatusKey || data?.appointment?.appointment_status,
     call_status: data?.appointment?.call_status,
     date: data?.appointment?.appointment_date,
     time: data?.appointment?.start_time,
@@ -1727,6 +1821,17 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
   };
   // Same 5‑min → end_time window as Home banner / appointment list
   const canJoin = useJoinWindow(joinAppointment, 5);
+  const liveCallStatusKey = String(
+    liveCallStatus || data?.appointment?.call_status || '',
+  )
+    .trim()
+    .toLowerCase();
+  const showLiveBadge =
+    canJoin &&
+    isLive &&
+    !liveCallEnded &&
+    liveCallStatusKey === 'in_progress' &&
+    doctorInCall !== false;
   // Chat: appointment day through 3 days later, or until a later follow-up date.
   const followUpDate =
     getFollowUpInfo(data?.prescription, data?.appointment).date ||
@@ -1806,7 +1911,7 @@ const DoctorDetail = ({ data, refreshData, navigation, token, onOpenChat }: Prop
               <Text numberOfLines={2} style={styles.doctorName}>
                 {data?.doctor?.doctor_name}
               </Text>
-              {canJoin && isLive ? (
+              {showLiveBadge ? (
                 <View style={styles.liveBadge}>
                   <View style={styles.liveBadgeDot} />
                   <Text style={styles.liveBadgeText}>LIVE</Text>
@@ -1902,6 +2007,37 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
   const { fetchPatients, switchPatient } = usePatientData();
 
   const [showModal, setShowModal] = useState(false);
+  const referralLookupIds = [
+    routeLookupId,
+    route.params?.appointment_id,
+    route.params?.consultation_id,
+    route.params?.appointmentId,
+    route.params?.id,
+  ];
+  const {
+    referrals,
+    busyId: referralBusyId,
+    fetchReferrals,
+    confirmReferral,
+    declineReferral,
+    openPayment,
+  } = useDoctorReferrals(referralLookupIds);
+  const {
+    referrals: dietReferrals,
+    busyId: dietReferralBusyId,
+    fetchReferrals: fetchDietReferrals,
+    confirmReferral: confirmDietReferral,
+    declineReferral: declineDietReferral,
+    openPayment: openDietPayment,
+  } = useDoctorReferrals(referralLookupIds, 'diet');
+  const {
+    referrals: allopathyReferrals,
+    busyId: allopathyBusyId,
+    fetchReferrals: fetchAllopathyReferrals,
+    confirmReferral: confirmAllopathyReferral,
+    declineReferral: declineAllopathyReferral,
+    openPayment: openAllopathyPayment,
+  } = useDoctorReferrals(referralLookupIds, 'allopathy');
 
   const alreadyReviewed = detail?.appointment?.review?.is_rated === true;
 
@@ -1965,6 +2101,9 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
       showSuccessToast('Appointment ID is missing', 'error');
       setLoading(false);
       setDetail(null);
+      await fetchReferrals();
+      await fetchDietReferrals();
+      await fetchAllopathyReferrals();
       return;
     }
 
@@ -1989,9 +2128,12 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
     } finally {
       if (gen === fetchGenRef.current) {
         setLoading(false);
+        await fetchReferrals();
+        await fetchDietReferrals();
+        await fetchAllopathyReferrals();
       }
     }
-  }, [routeLookupId]);
+  }, [routeLookupId, fetchReferrals, fetchDietReferrals, fetchAllopathyReferrals]);
 
   useEffect(() => {
     const init = async () => {
@@ -2032,7 +2174,7 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
       specialty: item.doctor?.doctor_specialization || 'General Physician',
       date: item.appointment?.appointment_date,
       time: item?.appointment?.start_time,
-      status: item?.appointment?.appointment_status,
+      status: resolveAppointmentStatus(item) || item?.appointment?.appointment_status,
       call_status: item?.appointment?.call_status,
       image: item.doctor?.doctor_image,
       availability: item.availability || [],
@@ -2335,13 +2477,18 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
       ),
       hospitalName: doctor?.hospital_name || appt?.hospital_name,
       consultationMode: appt?.consultation_type || appt?.mode,
+      appointmentId:
+        appt?.appointment_id ||
+        appt?.consultation_id ||
+        appt?.id ||
+        routeLookupId,
     });
     await handleShareAction({
       type: 'copy',
       message,
       onComplete: () => showSuccessToast('Copied to clipboard', 'success'),
     });
-  }, [detail]);
+  }, [detail, routeLookupId]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -2618,6 +2765,68 @@ const AppointmentDetailScreen = ({ route, navigation }: any) => {
               token={token}
               navigation={navigation}
             />
+
+            {referrals.length > 0 ? (
+              <View style={{ marginHorizontal: 16, marginTop: 8 }}>
+                <DoctorReferralSection
+                  referrals={referrals}
+                  currentAppointmentId={routeLookupId}
+                  compact
+                  busyId={referralBusyId}
+                  onOpenAppointment={appointmentId =>
+                    navigation.push('AppointmentDetails', {
+                      appointment_id: appointmentId,
+                    })
+                  }
+                  onConfirm={referral => confirmReferral(navigation, referral)}
+                  onDecline={declineReferral}
+                  onPay={referral => openPayment(navigation, referral)}
+                />
+              </View>
+            ) : null}
+
+            {allopathyReferrals.length > 0 ? (
+              <View style={{ marginHorizontal: 16, marginTop: 8 }}>
+                <DoctorReferralSection
+                  referrals={allopathyReferrals}
+                  currentAppointmentId={routeLookupId}
+                  compact
+                  title="Allopathy referral"
+                  busyId={allopathyBusyId}
+                  onOpenAppointment={appointmentId =>
+                    navigation.push('AppointmentDetails', {
+                      appointment_id: appointmentId,
+                    })
+                  }
+                  onConfirm={referral =>
+                    confirmAllopathyReferral(navigation, referral)
+                  }
+                  onDecline={declineAllopathyReferral}
+                  onPay={referral => openAllopathyPayment(navigation, referral)}
+                />
+              </View>
+            ) : null}
+
+            {dietReferrals.length > 0 ? (
+              <View style={{ marginHorizontal: 16, marginTop: 8 }}>
+                <DietReferralSection
+                  referrals={dietReferrals}
+                  currentAppointmentId={routeLookupId}
+                  compact
+                  busyId={dietReferralBusyId}
+                  onOpenDiet={referral => {
+                    if (!openReferralTarget(navigation, referral)) {
+                      showSuccessToast('Referral details unavailable', 'error');
+                    }
+                  }}
+                  onConfirm={referral =>
+                    confirmDietReferral(navigation, referral)
+                  }
+                  onDecline={declineDietReferral}
+                  onPay={referral => openDietPayment(navigation, referral)}
+                />
+              </View>
+            ) : null}
 
             <View style={styles.sectionHeaderRow}>
               <Ionicons name="person-outline" size={15} color={Theme.gold} />

@@ -372,15 +372,22 @@ export const parseDeepLink = (rawUrl: string): DeepLinkParseResult => {
     };
   }
 
-  if (head === 'packages') {
-    if (!second) {
+  if (
+    head === 'packages' ||
+    head === 'package' ||
+    head === 'care-plan' ||
+    head === 'care-plans' ||
+    head === 'careplan'
+  ) {
+    const packageId =
+      requireId(second.toLowerCase() === 'plans' ? third : second) ||
+      requireId(firstQuery(query, ['id', 'package_id', 'packageId', 'planId']));
+    if (!packageId) {
       return { ok: true, target: target('PackagesScreen', undefined, { requiresAuth: false }), url };
     }
-    const packageId = requireId(second);
-    if (!packageId) return invalid(url, 'invalid');
     return {
       ok: true,
-      target: target('PackagesScreen', { packageId, package_id: packageId }, { requiresAuth: false }),
+      target: target('PackagesScreen', { packageId, package_id: packageId, planId: packageId }, { requiresAuth: false }),
       url,
     };
   }

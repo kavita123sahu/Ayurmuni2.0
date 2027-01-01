@@ -233,7 +233,7 @@ export const useProductOnlinePayment = () => {
       );
       const payableAmount = Math.round(
         prepaidAmount ??
-          Math.max(0, subtotal + (Number(shippingFee) || 0) - (Number(couponDiscount) || 0)),
+        Math.max(0, subtotal + (Number(shippingFee) || 0) - (Number(couponDiscount) || 0)),
       );
 
       const showVerification = () => {
@@ -317,9 +317,9 @@ export const useProductOnlinePayment = () => {
         if (!orderResponse?.success) {
           const failMsg = String(
             orderResponse?.message ||
-              orderResponse?.data?.message ||
-              orderResponse?.data?.detail ||
-              'Order failed',
+            orderResponse?.data?.message ||
+            orderResponse?.data?.detail ||
+            'Order failed',
           );
           const lower = failMsg.toLowerCase();
           const productMissing =
@@ -351,8 +351,8 @@ export const useProductOnlinePayment = () => {
             if (!orderResponse?.success) {
               const retryMsg = String(
                 orderResponse?.message ||
-                  orderResponse?.data?.message ||
-                  failMsg,
+                orderResponse?.data?.message ||
+                failMsg,
               );
               showSuccessToast(
                 formatOrderStockError(retryMsg) || 'Order failed',
@@ -374,17 +374,17 @@ export const useProductOnlinePayment = () => {
 
         const contactNumber = String(
           customerInfo?.phone_number ??
-            customerInfo?.mobile ??
-            address?.phone_number ??
-            address?.phone ??
-            '',
+          customerInfo?.mobile ??
+          address?.phone_number ??
+          address?.phone ??
+          '',
         ).replace(/\D/g, '');
         const customerName = String(
           customerInfo?.first_name ??
-            customerInfo?.full_name ??
-            address?.full_name ??
-            address?.name ??
-            'AyurMuni Customer',
+          customerInfo?.full_name ??
+          address?.full_name ??
+          address?.name ??
+          'AyurMuni Customer',
         );
         const customerEmail = String(
           customerInfo?.email ?? address?.email ?? 'customer@ayurmuni.com',
@@ -570,13 +570,13 @@ export const useProductOnlinePayment = () => {
               // gateway_order_id when it is a PayPhi-safe id (not Razorpay order_*).
               const verifyMsg = String(
                 verifyResponse?.message ||
-                  verifyResponse?.data?.message ||
-                  '',
+                verifyResponse?.data?.message ||
+                '',
               ).toLowerCase();
               const placeOrderTxn = String(
                 paymentData?.icici?.merchantTxnNo ||
-                  paymentData?.gateway_order_id ||
-                  '',
+                paymentData?.gateway_order_id ||
+                '',
               ).trim();
               if (
                 !verifyResponse?.success &&
@@ -616,7 +616,7 @@ export const useProductOnlinePayment = () => {
                 console.warn('[PAY] icici pending', payphiResult);
                 showSuccessToast(
                   payphiResult.message ||
-                    'Payment is being processed. Check My Orders shortly.',
+                  'Payment is being processed. Check My Orders shortly.',
                   'success',
                 );
                 return;
@@ -677,7 +677,7 @@ export const useProductOnlinePayment = () => {
             console.warn('ONLINE_CASHFREE_SESSION =>', sessionError);
             showSuccessToast(
               sessionError?.message ||
-                'Cashfree session was not created. Backend must return payment_session_id.',
+              'Cashfree session was not created. Backend must return payment_session_id.',
               'error',
             );
             return;
@@ -764,6 +764,9 @@ export const useProductOnlinePayment = () => {
               orderId: cfOrderId,
               gatewayPaymentId: cfGatewayPaymentId,
               gatewaySignature: cfGatewayPaymentId,
+              // orderId: null,
+              // gatewayPaymentId: null,
+              // gatewaySignature: null,
             });
             verifyBody = await enrichCashfreeVerifyPayload(verifyBody, []);
           } catch (buildError: any) {
@@ -803,7 +806,7 @@ export const useProductOnlinePayment = () => {
           stopVerification();
           showSuccessToast(
             verifyResponse?.message ||
-              'Cashfree received the payment. The server still needs to confirm this order.',
+            'Cashfree received the payment. The server still needs to confirm this order.',
             'error',
           );
           return;
@@ -913,8 +916,8 @@ export const useProductOnlinePayment = () => {
         stopVerification();
         showSuccessToast(
           formatOrderStockError(verifyResponse?.message) ||
-            verifyResponse?.message ||
-            'Payment verification failed. Some items may be out of stock.',
+          verifyResponse?.message ||
+          'Payment verification failed. Some items may be out of stock.',
           'error',
         );
       } catch (error: any) {

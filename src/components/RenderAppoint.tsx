@@ -34,6 +34,7 @@ import {
 } from '../utils/paymentHistoryUtils';
 import { formatRupee } from '../utils/currencyUtils';
 import { useJoinWindow } from '../hooks/useJoinWindow';
+import ConsultationReferralHint from './consult/ConsultationReferralHint';
 
 
 const ScheduleRow = ({ item }: any) => (
@@ -285,6 +286,7 @@ const RenderAppoint = ({
       </View>
 
       <ScheduleRow item={item} />
+      <ConsultationReferralHint item={item} />
 
       {refund ? (
         <View style={styles.refundRow}>

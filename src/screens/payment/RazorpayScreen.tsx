@@ -400,7 +400,9 @@ const RazorpayScreen = ({ route, navigation }: any) => {
         selectedTime,
         medical_record_ids,
         medical_records = [],
+        retryAppointmentId,
     } = route?.params || {};
+    const referralRetryId = String(retryAppointmentId || '').trim();
 
     const insets = useSafeAreaInsets();
     const footerBottomPad = Math.max(insets.bottom, 8);
@@ -664,9 +666,13 @@ const RazorpayScreen = ({ route, navigation }: any) => {
     }, [slotId?.id, slotId?.amount]);
 
     const consultationFee = useMemo(() => {
+        const slotFee = roundMoney(Number(slotId?.amount || 0));
+        const staleCouponQuote =
+            !appliedCoupon && String(quotedCouponCode || '').trim();
+        if (staleCouponQuote && slotFee > 0) return slotFee;
         if (feeQuote?.baseAmount) return feeQuote.baseAmount;
-        return roundMoney(Number(slotId?.amount || 0));
-    }, [feeQuote, slotId?.amount]);
+        return slotFee;
+    }, [appliedCoupon, feeQuote, quotedCouponCode, slotId?.amount]);
 
     const {
         coupons,
@@ -923,7 +929,13 @@ const RazorpayScreen = ({ route, navigation }: any) => {
             const apiGateway = toApiPaymentGateway(gateway);
 
             let paymentResponse: any;
-            if (planPurchaseId) {
+            if (referralRetryId) {
+                paymentResponse =
+                    await _CONSULT_SERVICES.retryConsultationPayment(
+                        referralRetryId,
+                        apiGateway,
+                    );
+            } else if (planPurchaseId) {
                 paymentResponse =
                     await _CONSULT_SERVICES.createConsultationPayment({
                         slot_id: currentSlotId,
@@ -1569,7 +1581,11 @@ const RazorpayScreen = ({ route, navigation }: any) => {
     const payDisabled =
         loading ||
         planQuoteLoading ||
-        (usingPlan ? false : feeQuoteLoading || !feeQuote);
+        (referralRetryId
+            ? false
+            : usingPlan
+              ? false
+              : feeQuoteLoading || !feeQuote);
     const priceLoading = usingPlan ? planQuoteLoading : feeQuoteLoading || planQuoteLoading;
     const planIsFree = usingPlan && planPayable === 0;
     const couponCoversVisit =

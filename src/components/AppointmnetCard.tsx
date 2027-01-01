@@ -21,6 +21,7 @@ import {
 import DoctorAvatar from './DoctorAvatar';
 import DietitianBadge from './DietitianBadge';
 import { formatDoctorSpecialization } from '../utils/doctorUtils';
+import ConsultationReferralHint from './consult/ConsultationReferralHint';
 
 export type AppointmentStatus =
   | 'confirmed'
@@ -184,6 +185,8 @@ const AppointmentCard = ({
           </View>
         </View>
       </View>
+
+      <ConsultationReferralHint item={item} />
 
       {(showReceipt || showReschedule || showBookAgain) ? (
       <View style={styles.actions}>

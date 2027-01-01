@@ -66,6 +66,7 @@ export const LIST_STACK_SCREENS = new Set([
   'PackagesScreen',
   'MyPlansScreen',
   'MyDietsScreen',
+  'ReferralsScreen',
   'Notifications',
   'PatientFAQ',
   'MedicalHistory',

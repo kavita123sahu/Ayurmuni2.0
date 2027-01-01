@@ -85,6 +85,28 @@ describe('order fee quote', () => {
     expect(fees.discount).toBe(0);
     expect(fees.total).toBe(999);
   });
+
+  it('restores the original payable amount as soon as the coupon is removed', () => {
+    const fees = calculateOrderFees({
+      quote: quoteFromSummary(
+        {
+          item_total: 999,
+          coupon_discount: 200,
+          items_after_discount: 799,
+          total_payable_amount: 799,
+          delivery_amount: 0,
+          platform_fee: 0,
+          product_gst: 0,
+        },
+        'SAVE200',
+      ),
+      localDiscount: 0,
+      includeCod: false,
+    });
+
+    expect(fees.discount).toBe(0);
+    expect(fees.total).toBe(999);
+  });
 });
 
 describe('free and paid order placement', () => {

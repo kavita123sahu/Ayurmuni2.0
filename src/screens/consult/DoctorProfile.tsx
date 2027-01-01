@@ -45,6 +45,11 @@ import {
 import DietitianBadge from '../../components/DietitianBadge';
 import { logMetaViewContent } from '../../utils/metaEvents';
 import DoctorAvatar from '../../components/DoctorAvatar';
+import { handleShareAction } from '../../hooks/DownloadFuction';
+import {
+    getDoctorShareMessage,
+    getDoctorShareUrl,
+} from '../../utils/shareMessage';
 
 /* -------------------------------------------------------------------------- */
 /*                                   HELPERS                                  */
@@ -729,6 +734,26 @@ const DoctorProfile = ({ navigation, route }: any) => {
             <AppHeader
                 title={dietitian ? 'Dietitian Details' : 'Doctor Details'}
                 onLeftPress={() => navigation.goBack()}
+                secondaryRightIconName="share"
+                onSecondaryRightPress={() => {
+                    const doctorId =
+                        getDoctorId(doctor) || doctor?.id || doctor?.doctor_id;
+                    const url = getDoctorShareUrl(doctorId);
+                    if (!url) {
+                        showSuccessToast('Doctor link unavailable', 'error');
+                        return;
+                    }
+                    handleShareAction({
+                        type: 'native',
+                        message: getDoctorShareMessage({
+                            name: doctorName,
+                            specialty: specializations[0] || qualification,
+                            fee: consultFee,
+                            dietitian,
+                            url,
+                        }),
+                    });
+                }}
                 rightIconName={isFavourite ? 'heart-filled' : 'heart'}
                 rightIconColor={isFavourite ? Colors.primaryColor : '#0F172A'}
                 onRightPress={handleFavourite}

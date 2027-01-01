@@ -554,10 +554,19 @@ export const calculateOrderFees = ({
     itemsAfterDiscount = roundMoney(Math.max(0, quote!.itemsAfterDiscount!));
     itemTotal = roundMoney(itemsAfterDiscount + discount);
   } else {
-    // Quote was priced without the applied coupon: apply the local discount on top.
+    // Quote coupon context does not match: restore the pre-coupon item total,
+    // then apply the current local discount (0 when the coupon was removed).
+    const staleCouponDiscount =
+      !quoteMatchesCoupon && String(quote?.quotedCouponCode || '').trim()
+        ? roundMoney(Math.max(0, quote?.couponDiscount || 0))
+        : 0;
+    const quotedItemsAfter =
+      quote?.itemsAfterDiscount != null
+        ? roundMoney(Math.max(0, quote.itemsAfterDiscount) + staleCouponDiscount)
+        : null;
     itemTotal =
-      quote?.itemsAfterDiscount != null && quote.itemsAfterDiscount > 0
-        ? roundMoney(quote.itemsAfterDiscount)
+      quotedItemsAfter != null && (quotedItemsAfter > 0 || staleCouponDiscount > 0)
+        ? quotedItemsAfter
         : items.length
           ? roundMoney(
               items.reduce(

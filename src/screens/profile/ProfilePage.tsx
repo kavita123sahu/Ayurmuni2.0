@@ -79,6 +79,7 @@ const accountMenu: MenuEntry[] = [
     { id: 2, title: 'My Appointments', icon: 'calendar' },
     { id: 10, title: 'My Plans', icon: 'certificate' },
     { id: 14, title: 'My Diets', icon: 'salad-filled' },
+    { id: 15, title: 'My Referrals', icon: 'stethoscope' },
     { id: 3, title: 'Medical Records', icon: 'file-medical' },
     { id: 4, title: 'Patient Details', icon: 'users' },
     { id: 5, title: 'Saved Addresses', icon: 'map-pin' },
@@ -339,6 +340,9 @@ const ProfilePage = ({ navigation }: any) => {
                     break;
                 case 'My Diets':
                     openScreen('MyDietsScreen');
+                    break;
+                case 'My Referrals':
+                    openScreen('ReferralsScreen');
                     break;
                 case 'Payments':
                     openScreen('PaymentsScreen');

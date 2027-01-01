@@ -31,7 +31,7 @@ const CouponAppliedModal = ({
   visible,
   code,
   discount = 0,
-  payable = 0,
+  payable,
   title,
   subtitle,
   onClose,
@@ -105,10 +105,13 @@ const CouponAppliedModal = ({
     return () => clearTimeout(timer);
   }, [visible, fade, particles, ring, scale]);
 
+  const payableReady = payable != null && Number.isFinite(Number(payable));
   const saveLine =
     discount > 0
       ? `You save ${formatRupee(discount)}${
-          payable > 0 ? ` · Payable ${formatRupee(payable, { decimals: 2 })}` : ''
+          payableReady
+            ? ` · Payable ${formatRupee(Number(payable), { decimals: 2 })}`
+            : ''
         }`
       : subtitle || 'Coupon ready to use at checkout';
 

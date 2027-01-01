@@ -137,6 +137,9 @@ const readCashfreeEnvironment = (
  * Consult / order may put it on cashfree or omit it (app default).
  */
 const pickCashfreeEnvironment = (data: any): 'SANDBOX' | 'PRODUCTION' => {
+  // payment_session_id only works in the same Cashfree environment that
+  // created the order. A sandbox session opened as PRODUCTION returns
+  // "token is not present" / order_token_invalid.
   const checkout =
     data?.checkout && typeof data.checkout === 'object' ? data.checkout : {};
   const nodes = [data?.cashfree, checkout?.cashfree, checkout, data];
@@ -144,21 +147,23 @@ const pickCashfreeEnvironment = (data: any): 'SANDBOX' | 'PRODUCTION' => {
     if (!node || typeof node !== 'object') continue;
     const env = readCashfreeEnvironment(
       node.environment ??
-        node.env ??
-        node.mode ??
-        node.cashfree_environment ??
-        node.cf_environment,
+      node.env ??
+      node.mode ??
+      node.cashfree_mode ??
+      node.cashfree_env ??
+      node.cashfree_environment ??
+      node.cf_environment,
     );
     if (env) return env;
   }
 
   const appId = str(
     data?.cashfree?.app_id ??
-      data?.cashfree?.client_id ??
-      checkout?.cashfree?.app_id ??
-      checkout?.cashfree?.client_id ??
-      data?.cashfree_app_id ??
-      data?.x_client_id,
+    data?.cashfree?.client_id ??
+    checkout?.cashfree?.app_id ??
+    checkout?.cashfree?.client_id ??
+    data?.cashfree_app_id ??
+    data?.x_client_id,
   );
   if (appId.startsWith('TEST')) return 'SANDBOX';
   if (appId) return 'PRODUCTION';
@@ -175,18 +180,18 @@ const pickCashfreeSecretFromBookSlot = (data: any): {
   return {
     appId: str(
       nested.app_id ??
-        nested.client_id ??
-        nested.x_client_id ??
-        data?.cashfree_app_id ??
-        data?.x_client_id ??
-        CASHFREE_APP_ID,
+      nested.client_id ??
+      nested.x_client_id ??
+      data?.cashfree_app_id ??
+      data?.x_client_id ??
+      CASHFREE_APP_ID,
     ),
     appSecret: str(
       nested.app_secret ??
-        nested.client_secret ??
-        nested.x_client_secret ??
-        data?.cashfree_app_secret ??
-        data?.x_client_secret,
+      nested.client_secret ??
+      nested.x_client_secret ??
+      data?.cashfree_app_secret ??
+      data?.x_client_secret,
     ),
   };
 };
@@ -195,8 +200,8 @@ export const isCashfreeNativeLinked = (): boolean => {
   const mods = NativeModules as Record<string, unknown>;
   return Boolean(
     mods?.CashfreePgApi ||
-      mods?.RNCashfreePgApi ||
-      mods?.CashfreePaymentGateway,
+    mods?.RNCashfreePgApi ||
+    mods?.CashfreePaymentGateway,
   );
 };
 
@@ -216,22 +221,22 @@ export const parseCashfreeCheckout = (
 
   const paymentSessionId = str(
     nested.payment_session_id ??
-      nested.paymentSessionId ??
-      data?.payment_session_id ??
-      data?.paymentSessionId ??
-      data?.cf_payment_session_id,
+    nested.paymentSessionId ??
+    data?.payment_session_id ??
+    data?.paymentSessionId ??
+    data?.cf_payment_session_id,
   );
 
   const orderId = str(
     data?.gateway_order_id ??
-      checkout?.gateway_order_id ??
-      nested.order_id ??
-      nested.cf_order_id ??
-      nested.cashfree_order_id ??
-      checkout?.cashfree_order_id ??
-      data?.cashfree_order_id ??
-      data?.cf_order_id ??
-      data?.order_id,
+    checkout?.gateway_order_id ??
+    nested.order_id ??
+    nested.cf_order_id ??
+    nested.cashfree_order_id ??
+    checkout?.cashfree_order_id ??
+    data?.cashfree_order_id ??
+    data?.cf_order_id ??
+    data?.order_id,
   );
 
   if (!paymentSessionId || !orderId) return null;
@@ -256,6 +261,7 @@ export const resolveCashfreeCheckout = async (
       orderId: fromApi.orderId,
       paymentId: fromApi.paymentId,
       env: fromApi.environment,
+      appIdPrefix: str(fromApi.appId).slice(0, 8),
       hasAppSecret: Boolean(fromApi.appSecret),
     });
     return fromApi;
@@ -508,12 +514,12 @@ export const openCashfreePayment = (
       onError(error: any, orderID: string) {
         const message = str(
           error?.msg ??
-            error?.message ??
-            error?.getMessage?.() ??
-            error?.description ??
-            error?.status ??
-            error?.code ??
-            error,
+          error?.message ??
+          error?.getMessage?.() ??
+          error?.description ??
+          error?.status ??
+          error?.code ??
+          error,
         );
         const lower = message.toLowerCase();
         const cancelled =
@@ -630,9 +636,9 @@ export const buildCashfreeVerifyPayload = (args: {
     gateway_order_id: orderId,
     ...(cfPaymentId
       ? {
-          gateway_payment_id: cfPaymentId,
-          gateway_signature: signature,
-        }
+        gateway_payment_id: cfPaymentId,
+        gateway_signature: signature,
+      }
       : {}),
   };
 };

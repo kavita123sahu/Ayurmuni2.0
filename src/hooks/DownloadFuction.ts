@@ -1,4 +1,5 @@
 
+import { Platform, Share as NativeShare } from 'react-native';
 import Share, {
   Social,
 } from 'react-native-share';
@@ -21,10 +22,21 @@ export const handleShareAction = async ({
     }
 
     if (type === 'message' || type === 'native' || type === 'sheet') {
-      await Share.open({
-        message,
-        failOnCancel: false,
-      });
+      // iOS popover share can fail to present; the system share sheet is reliable.
+      const sharedUrl = String(message || '')
+        .split('\n')
+        .map(line => line.trim())
+        .find(line => /^https?:\/\//i.test(line));
+      if (Platform.OS === 'ios') {
+        await NativeShare.share(
+          sharedUrl ? { message, url: sharedUrl } : { message },
+        );
+      } else {
+        await Share.open({
+          message,
+          failOnCancel: false,
+        });
+      }
 
       onComplete?.();
       return;

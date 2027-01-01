@@ -37,6 +37,12 @@ import {
   resolveAppointmentDateTime,
 } from '../../utils/appointmentUtils';
 import SegmentTabs from '../../components/SegmentTabs';
+import { getDoctorReferrals } from '../../services/DoctorReferralService';
+import {
+  extractReferralList,
+  mergeConsultationReferrals,
+  type DoctorReferral,
+} from '../../utils/doctorReferralUtils';
 
 const APPOINTMENT_TABS = [
   { key: 'upcoming', label: 'Upcoming' },
@@ -223,7 +229,57 @@ const AppointmentScreen = (props: any) => {
     );
   }, [AppointData, loading]);
 
-  const appointmentData = normalizedData;
+  const [listReferrals, setListReferrals] = useState<DoctorReferral[]>([]);
+
+  const loadListReferrals = useCallback(async () => {
+    try {
+      const [doctorRes, allopathyRes] = await Promise.all([
+        getDoctorReferrals({
+          referral_type: 'doctor',
+          page: 1,
+          page_size: 50,
+        }),
+        getDoctorReferrals({
+          referral_type: 'allopathy',
+          page: 1,
+          page_size: 50,
+        }),
+      ]);
+      const keepType = (rows: DoctorReferral[], wanted: string) =>
+        rows.filter(item => {
+          const type = String(item?.referral_type || '').trim().toLowerCase();
+          return !type || type === wanted;
+        });
+      setListReferrals([
+        ...keepType(extractReferralList(doctorRes), 'doctor'),
+        ...keepType(extractReferralList(allopathyRes), 'allopathy'),
+      ]);
+    } catch {
+      setListReferrals([]);
+    }
+  }, []);
+
+  const refreshAppointments = useCallback(() => {
+    refreshUpcoming?.();
+    loadListReferrals();
+  }, [refreshUpcoming, loadListReferrals]);
+
+  const appointmentData = useMemo(
+    () =>
+      normalizedData.map((item: any) => {
+        const referrals = mergeConsultationReferrals(item, listReferrals);
+        if (!referrals.length) return item;
+        return {
+          ...item,
+          referrals,
+          rawData: {
+            ...(item.rawData || {}),
+            referrals,
+          },
+        };
+      }),
+    [normalizedData, listReferrals],
+  );
   const rangePending = !!apiFilters.rangePending;
 
   const listData = loading ? [{ id: 'appointment-skeleton' }] : appointmentData;
@@ -356,7 +412,8 @@ const AppointmentScreen = (props: any) => {
   useFocusEffect(
     useCallback(() => {
       refreshUpcoming?.();
-    }, [refreshUpcoming]),
+      loadListReferrals();
+    }, [refreshUpcoming, loadListReferrals]),
   );
 
   const keyExtractor = useCallback(
@@ -439,7 +496,7 @@ const AppointmentScreen = (props: any) => {
           onBack={() => props?.navigation.goBack()}
           rightIconName="plus"
           onRightPress={handleBookNew}
-          onRefreshPress={refreshUpcoming}
+          onRefreshPress={refreshAppointments}
           refreshing={refreshing}
         />
 
@@ -525,7 +582,7 @@ const AppointmentScreen = (props: any) => {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={refreshUpcoming}
+            onRefresh={refreshAppointments}
             colors={[Colors.primaryColor]}
             tintColor={Colors.primaryColor}
           />

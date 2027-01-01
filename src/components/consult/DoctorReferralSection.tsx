@@ -1,0 +1,975 @@
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  LayoutAnimation,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  UIManager,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
+import DoctorAvatar from '../DoctorAvatar';
+import TablerIcon, { TablerIconName } from '../TablerIcon';
+import { Fonts } from '../../common/Fonts';
+import { Colors } from '../../common/Colors';
+import {
+  canConfirmReferral,
+  doctorReferralName,
+  needsReferralPayment,
+  referralScheduleLabel,
+  referralStatusKey,
+  referralStatusLabel,
+  type DoctorReferral,
+} from '../../utils/doctorReferralUtils';
+
+type Props = {
+  referrals: DoctorReferral[];
+  currentAppointmentId?: string;
+  busyId?: string;
+  title?: string;
+  hideHeader?: boolean;
+  compact?: boolean;
+  onOpenAppointment: (appointmentId: string) => void;
+  onConfirm: (referral: DoctorReferral) => void;
+  onDecline: (referral: DoctorReferral) => void;
+  onPay: (referral: DoctorReferral) => void;
+};
+
+const THEME = Colors.primaryColor;
+
+if (
+  Platform.OS === 'android' &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+const specialtyText = (doctor?: DoctorReferral['referred_doctor'], fallback?: string | null) =>
+  fallback ||
+  (Array.isArray(doctor?.specializations)
+    ? doctor.specializations
+        .map((item: any) =>
+          typeof item === 'string'
+            ? item
+            : item?.name || item?.title || item?.label || '',
+        )
+        .filter(Boolean)
+        .join(', ')
+    : '');
+
+const statusTone = (status?: string | null) => {
+  const key = referralStatusKey(status);
+  if (key === 'booked') {
+    return { bg: '#ECFDF5', fg: '#047857', icon: 'circle-check' as TablerIconName };
+  }
+  if (key === 'awaiting_payment' || key === 'pending_patient_confirmation') {
+    return { bg: '#FFFBEB', fg: '#B45309', icon: 'clock' as TablerIconName };
+  }
+  if (key === 'declined' || key === 'cancelled') {
+    return { bg: '#FEF2F2', fg: '#B91C1C', icon: 'circle-x' as TablerIconName };
+  }
+  return { bg: '#F1F5F9', fg: '#475569', icon: 'stethoscope' as TablerIconName };
+};
+
+const InfoRow = ({
+  icon,
+  text,
+  accent,
+}: {
+  icon: TablerIconName;
+  text: string;
+  accent?: boolean;
+}) => (
+  <View style={styles.infoRow}>
+    <View style={[styles.infoIcon, accent && styles.infoIconAccent]}>
+      <TablerIcon name={icon} size={14} color={THEME} />
+    </View>
+    <Text style={[styles.infoText, accent && styles.infoTextAccent]}>{text}</Text>
+  </View>
+);
+
+const DoctorReferralSection = ({
+  referrals,
+  currentAppointmentId,
+  busyId,
+  title = 'Doctor referral',
+  hideHeader = false,
+  compact = false,
+  onOpenAppointment,
+  onConfirm,
+  onDecline,
+  onPay,
+}: Props) => {
+  const { width } = useWindowDimensions();
+  const narrow = width < 360;
+  const avatarSize = compact ? 40 : narrow ? 48 : 56;
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+
+  const toggleExpanded = (id: string) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setExpandedIds(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  if (!referrals.length) return null;
+
+  return (
+    <View style={[styles.wrap, compact && styles.wrapCompact]}>
+      {hideHeader || compact ? null : (
+      <View style={styles.headerRow}>
+        <LinearGradient
+          colors={['#0D614E', '#14937A']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.headerIcon}
+        >
+          <TablerIcon name="stethoscope" size={16} color="#FFFFFF" />
+        </LinearGradient>
+        <View style={styles.headerCopy}>
+          <Text style={styles.headerTitle}>{title}</Text>
+          <Text style={styles.headerSub}>
+            {referrals.length === 1
+              ? 'A specialist visit is linked to this consultation'
+              : `${referrals.length} specialist visits are linked here`}
+          </Text>
+        </View>
+      </View>
+      )}
+
+      {referrals.map(referral => {
+        const currentId = String(currentAppointmentId || '').trim();
+        const bookedId = String(referral.booked_appointment_id || '').trim();
+        const sourceId = String(referral.source_appointment_id || '').trim();
+        const viewingBooked = Boolean(currentId && bookedId && currentId === bookedId);
+        const doctor = viewingBooked
+          ? referral.referring_doctor
+          : referral.referred_doctor;
+        const kind =
+          String(referral.referral_type || '').trim().toLowerCase() === 'allopathy'
+            ? 'Allopathy · '
+            : '';
+        const eyebrow = `${kind}${viewingBooked ? 'Referred by' : 'Referred to'}`;
+        const targetId = viewingBooked ? sourceId : bookedId;
+        const canOpen = Boolean(targetId && targetId !== currentId);
+        const tone = statusTone(referral.status);
+        const schedule = referralScheduleLabel(referral);
+        const busy = busyId === referral.id;
+        const specialty = specialtyText(doctor, referral.specialty_name);
+        const expanded = Boolean(expandedIds[referral.id]);
+        const referringName = doctorReferralName(referral.referring_doctor);
+        const referredName = doctorReferralName(referral.referred_doctor);
+
+        if (compact) {
+          return (
+            <View key={referral.id} style={styles.compactCard}>
+              <TouchableOpacity
+                activeOpacity={0.88}
+                onPress={() => toggleExpanded(referral.id)}
+                style={styles.compactHeader}
+              >
+                <DoctorAvatar
+                  uri={doctor?.profile_image}
+                  doctor={doctor}
+                  name={doctorReferralName(doctor)}
+                  size={42}
+                  shape="circle"
+                />
+                <View style={styles.compactBody}>
+                  <View style={styles.compactTop}>
+                    <Text style={styles.compactEyebrow} numberOfLines={1}>
+                      {eyebrow}
+                    </Text>
+                    <View style={[styles.compactPill, { backgroundColor: tone.bg }]}>
+                      <Text style={[styles.compactStatus, { color: tone.fg }]}>
+                        {referralStatusLabel(referral.status)}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.compactName} numberOfLines={1}>
+                    {doctorReferralName(doctor)}
+                  </Text>
+                  <Text style={styles.compactMeta} numberOfLines={1}>
+                    {[specialty, schedule].filter(Boolean).join(' · ') ||
+                      referringName}
+                  </Text>
+                </View>
+                <TablerIcon
+                  name={expanded ? 'chevron-up' : 'chevron-down'}
+                  size={18}
+                  color={THEME}
+                />
+              </TouchableOpacity>
+
+              {!expanded && canConfirmReferral(referral) ? (
+                <View style={styles.compactActions}>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    disabled={busy}
+                    onPress={() => onDecline(referral)}
+                    style={styles.compactDecline}
+                  >
+                    <Text style={styles.declineText}>Decline</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    disabled={busy}
+                    onPress={() => onConfirm(referral)}
+                    style={styles.compactConfirm}
+                  >
+                    {busy ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <Text style={styles.confirmText}>Confirm</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+
+              {!expanded && needsReferralPayment(referral) && bookedId ? (
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  disabled={busy}
+                  onPress={() => onPay(referral)}
+                  style={styles.compactPay}
+                >
+                  <Text style={styles.confirmText}>Pay to confirm</Text>
+                </TouchableOpacity>
+              ) : null}
+
+              {expanded ? (
+                <View style={styles.compactDetails}>
+                  <View style={styles.detailBlock}>
+                    <Text style={styles.detailLabel}>Referred by</Text>
+                    <View style={styles.detailDoctor}>
+                      <DoctorAvatar
+                        uri={referral.referring_doctor?.profile_image}
+                        doctor={referral.referring_doctor}
+                        name={referringName}
+                        size={28}
+                        shape="circle"
+                      />
+                      <View style={styles.detailCopy}>
+                        <Text style={styles.detailValue}>{referringName}</Text>
+                        {!!referral.referring_doctor?.qualification && (
+                          <Text style={styles.detailMeta}>
+                            {referral.referring_doctor.qualification}
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.detailBlock}>
+                    <Text style={styles.detailLabel}>Referred to</Text>
+                    <View style={styles.detailDoctor}>
+                      <DoctorAvatar
+                        uri={referral.referred_doctor?.profile_image}
+                        doctor={referral.referred_doctor}
+                        name={referredName}
+                        size={28}
+                        shape="circle"
+                      />
+                      <View style={styles.detailCopy}>
+                        <Text style={styles.detailValue}>{referredName}</Text>
+                        {!!(
+                          referral.referred_doctor?.qualification ||
+                          specialtyText(referral.referred_doctor, referral.specialty_name)
+                        ) && (
+                          <Text style={styles.detailMeta}>
+                            {[
+                              referral.referred_doctor?.qualification,
+                              specialtyText(
+                                referral.referred_doctor,
+                                referral.specialty_name,
+                              ),
+                              referral.referred_doctor?.city,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                  </View>
+
+                  {!!referral.reason && (
+                    <InfoRow icon="notes" text={referral.reason} />
+                  )}
+                  {!!referral.additional_notes && (
+                    <InfoRow icon="notes" text={referral.additional_notes} />
+                  )}
+                  {!!schedule && (
+                    <InfoRow icon="calendar" text={schedule} accent />
+                  )}
+                  {!!referral.booking_code && (
+                    <InfoRow icon="calendar" text={`Booking ${referral.booking_code}`} />
+                  )}
+
+                  {canConfirmReferral(referral) ? (
+                    <View style={styles.compactActions}>
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        disabled={busy}
+                        onPress={() => onDecline(referral)}
+                        style={styles.compactDecline}
+                      >
+                        <Text style={styles.declineText}>Decline</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        disabled={busy}
+                        onPress={() => onConfirm(referral)}
+                        style={styles.compactConfirm}
+                      >
+                        {busy ? (
+                          <ActivityIndicator size="small" color="#FFFFFF" />
+                        ) : (
+                          <Text style={styles.confirmText}>Confirm</Text>
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                  ) : null}
+
+                  {needsReferralPayment(referral) && bookedId ? (
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      disabled={busy}
+                      onPress={() => onPay(referral)}
+                      style={styles.compactPay}
+                    >
+                      <Text style={styles.confirmText}>Pay to confirm</Text>
+                    </TouchableOpacity>
+                  ) : null}
+
+                  {canOpen ? (
+                    <TouchableOpacity
+                      activeOpacity={0.88}
+                      onPress={() => onOpenAppointment(targetId)}
+                      style={styles.compactLink}
+                    >
+                      <Text style={styles.compactLinkText}>
+                        {viewingBooked
+                          ? 'View referring appointment'
+                          : 'View referred appointment'}
+                      </Text>
+                      <TablerIcon name="chevron-right" size={16} color={THEME} />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+          );
+        }
+
+        return (
+          <View key={referral.id} style={styles.cardShadow}>
+          <View style={styles.card}>
+            <LinearGradient
+              colors={['#E8F8F2', '#FFFFFF']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.cardBanner}
+            >
+              <View style={styles.bannerLeft}>
+                <TablerIcon name="exchange" size={14} color={THEME} />
+                <Text style={styles.eyebrow}>{eyebrow}</Text>
+              </View>
+              <View style={[styles.pill, { backgroundColor: tone.bg }]}>
+                <TablerIcon name={tone.icon} size={12} color={tone.fg} />
+                <Text style={[styles.pillText, { color: tone.fg }]}>
+                  {referralStatusLabel(referral.status)}
+                </Text>
+              </View>
+            </LinearGradient>
+
+            <TouchableOpacity
+              activeOpacity={canOpen ? 0.88 : 1}
+              disabled={!canOpen}
+              onPress={() => {
+                if (canOpen) onOpenAppointment(targetId);
+              }}
+              style={styles.cardBody}
+            >
+              <View style={styles.doctorRow}>
+                <View style={styles.avatarRing}>
+                  <DoctorAvatar
+                    uri={doctor?.profile_image}
+                    doctor={doctor}
+                    name={doctorReferralName(doctor)}
+                    size={avatarSize}
+                    shape="circle"
+                  />
+                </View>
+                <View style={styles.body}>
+                  <Text style={styles.name}>{doctorReferralName(doctor)}</Text>
+                  {!!doctor?.qualification && (
+                    <Text style={styles.meta}>{doctor.qualification}</Text>
+                  )}
+                  {!!(specialty || doctor?.city) && (
+                    <View style={styles.metaRow}>
+                      {!!specialty && (
+                        <View style={styles.metaChip}>
+                          <TablerIcon name="stethoscope" size={11} color={THEME} />
+                          <Text style={styles.metaChipText}>{specialty}</Text>
+                        </View>
+                      )}
+                      {!!doctor?.city && (
+                        <View style={styles.metaChip}>
+                          <TablerIcon name="map-pin" size={11} color={THEME} />
+                          <Text style={styles.metaChipText}>{doctor.city}</Text>
+                        </View>
+                      )}
+                    </View>
+                  )}
+                </View>
+              </View>
+
+              {!!referral.reason && (
+                <InfoRow icon="notes" text={referral.reason} />
+              )}
+              {!!schedule && (
+                <InfoRow icon="calendar" text={schedule} accent />
+              )}
+            </TouchableOpacity>
+
+            {canConfirmReferral(referral) ? (
+              <View style={[styles.actions, narrow && styles.actionsCompact]}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  disabled={busy}
+                  onPress={() => onDecline(referral)}
+                  style={[styles.actionBtn, styles.declineBtn]}
+                >
+                  <TablerIcon name="x" size={15} color="#B91C1C" />
+                  <Text style={styles.declineText}>Decline</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  disabled={busy}
+                  onPress={() => onConfirm(referral)}
+                  style={[styles.actionBtn, styles.confirmBtn]}
+                >
+                  {busy ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <>
+                      <TablerIcon name="check" size={15} color="#FFFFFF" />
+                      <Text style={styles.confirmText}>Confirm</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
+            {needsReferralPayment(referral) && bookedId ? (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={busy}
+                onPress={() => onPay(referral)}
+                style={styles.payBtn}
+              >
+                <TablerIcon name="cash" size={16} color="#FFFFFF" />
+                <Text style={styles.payText}>Pay to confirm appointment</Text>
+              </TouchableOpacity>
+            ) : null}
+
+            {canOpen ? (
+              <TouchableOpacity
+                activeOpacity={0.88}
+                onPress={() => onOpenAppointment(targetId)}
+                style={styles.linkBtn}
+              >
+                <View style={styles.linkIcon}>
+                  <TablerIcon name="calendar" size={15} color={THEME} />
+                </View>
+                <Text style={styles.linkText}>
+                  {viewingBooked
+                    ? 'View referring appointment'
+                    : 'View referred appointment'}
+                </Text>
+                <TablerIcon name="chevron-right" size={16} color={THEME} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+};
+
+const textPad = Platform.OS === 'android' ? { includeFontPadding: false } : null;
+
+const styles = StyleSheet.create({
+  wrap: {
+    marginBottom: 12,
+    alignSelf: 'stretch',
+  },
+  wrapCompact: {
+    marginBottom: 4,
+  },
+  compactCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#CDE8DE',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    marginBottom: 10,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0D614E',
+        shadowOpacity: 0.08,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 4 },
+      },
+      android: { elevation: 2 },
+    }),
+  },
+  compactHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  compactBody: {
+    flex: 1,
+    minWidth: 0,
+  },
+  compactPill: {
+    flexShrink: 0,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  compactDetails: {
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#E6F3EE',
+  },
+  detailBlock: {
+    marginBottom: 10,
+  },
+  detailLabel: {
+    fontSize: 11,
+    lineHeight: 15,
+    color: '#64748B',
+    fontFamily: Fonts.PoppinsSemiBold,
+    marginBottom: 6,
+    ...textPad,
+  },
+  detailDoctor: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  detailCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  detailValue: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsSemiBold,
+    ...textPad,
+  },
+  detailMeta: {
+    marginTop: 1,
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#64748B',
+    fontFamily: Fonts.PoppinsMedium,
+    ...textPad,
+  },
+  compactLink: {
+    marginTop: 10,
+    minHeight: 40,
+    borderRadius: 10,
+    backgroundColor: '#F4FBF8',
+    borderWidth: 1,
+    borderColor: '#CDE8DE',
+    paddingHorizontal: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  compactLinkText: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 13,
+    lineHeight: 18,
+    color: THEME,
+    fontFamily: Fonts.PoppinsSemiBold,
+    ...textPad,
+  },
+  compactTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  compactEyebrow: {
+    flexShrink: 1,
+    fontSize: 11,
+    lineHeight: 15,
+    color: THEME,
+    fontFamily: Fonts.PoppinsSemiBold,
+    ...textPad,
+  },
+  compactStatus: {
+    flexShrink: 0,
+    fontSize: 11,
+    lineHeight: 15,
+    fontFamily: Fonts.PoppinsSemiBold,
+    ...textPad,
+  },
+  compactName: {
+    marginTop: 1,
+    fontSize: 14,
+    lineHeight: 19,
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsSemiBold,
+    ...textPad,
+  },
+  compactMeta: {
+    marginTop: 1,
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#64748B',
+    fontFamily: Fonts.PoppinsMedium,
+    ...textPad,
+  },
+  compactDate: {
+    marginTop: 1,
+    fontSize: 12,
+    lineHeight: 16,
+    color: THEME,
+    fontFamily: Fonts.PoppinsSemiBold,
+    ...textPad,
+  },
+  compactActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 8,
+  },
+  compactDecline: {
+    flex: 1,
+    minHeight: 32,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#F1C0C0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  compactConfirm: {
+    flex: 1,
+    minHeight: 32,
+    borderRadius: 8,
+    backgroundColor: THEME,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  compactPay: {
+    marginTop: 8,
+    minHeight: 32,
+    borderRadius: 8,
+    backgroundColor: THEME,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
+  headerIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  headerCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  headerTitle: {
+    fontSize: 16,
+    lineHeight: 22,
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsSemiBold,
+    ...textPad,
+  },
+  headerSub: {
+    marginTop: 1,
+    fontSize: 12,
+    lineHeight: 17,
+    color: '#64748B',
+    fontFamily: Fonts.PoppinsMedium,
+    ...textPad,
+  },
+  cardShadow: {
+    marginBottom: 12,
+    alignSelf: 'stretch',
+    borderRadius: 18,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0D614E',
+        shadowOpacity: 0.1,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 6 },
+      },
+      android: { elevation: 3 },
+    }),
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#CDE8DE',
+    alignSelf: 'stretch',
+    overflow: 'hidden',
+  },
+  cardBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    flexWrap: 'wrap',
+  },
+  bannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  eyebrow: {
+    flexShrink: 1,
+    fontSize: 12,
+    lineHeight: 16,
+    color: THEME,
+    fontFamily: Fonts.PoppinsSemiBold,
+    ...textPad,
+  },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    flexShrink: 1,
+    maxWidth: '100%',
+  },
+  pillText: {
+    flexShrink: 1,
+    fontSize: 11,
+    lineHeight: 15,
+    fontFamily: Fonts.PoppinsSemiBold,
+    ...textPad,
+  },
+  cardBody: {
+    paddingHorizontal: 12,
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  doctorRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  avatarRing: {
+    padding: 2,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: '#B7E0D2',
+    backgroundColor: '#F4FBF8',
+    flexShrink: 0,
+  },
+  body: {
+    flex: 1,
+    minWidth: 0,
+  },
+  name: {
+    fontSize: 16,
+    lineHeight: 22,
+    color: '#0F172A',
+    fontFamily: Fonts.PoppinsSemiBold,
+    ...textPad,
+  },
+  meta: {
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 17,
+    color: '#64748B',
+    fontFamily: Fonts.PoppinsMedium,
+    ...textPad,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
+  },
+  metaChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#F4FBF8',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    maxWidth: '100%',
+  },
+  metaChipText: {
+    flexShrink: 1,
+    fontSize: 11,
+    lineHeight: 15,
+    color: THEME,
+    fontFamily: Fonts.PoppinsMedium,
+    ...textPad,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginTop: 10,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  infoIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    backgroundColor: '#EAF8F4',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    marginTop: 1,
+  },
+  infoIconAccent: {
+    backgroundColor: '#DDF3EB',
+  },
+  infoText: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#334155',
+    fontFamily: Fonts.PoppinsMedium,
+    ...textPad,
+  },
+  infoTextAccent: {
+    color: THEME,
+    fontFamily: Fonts.PoppinsSemiBold,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+  },
+  actionsCompact: {
+    flexDirection: 'column',
+  },
+  actionBtn: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    gap: 6,
+  },
+  declineBtn: {
+    borderWidth: 1,
+    borderColor: '#F1C0C0',
+    backgroundColor: '#FFFFFF',
+  },
+  confirmBtn: {
+    backgroundColor: THEME,
+  },
+  declineText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#B91C1C',
+    fontFamily: Fonts.PoppinsSemiBold,
+    ...textPad,
+  },
+  confirmText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#FFFFFF',
+    fontFamily: Fonts.PoppinsSemiBold,
+    ...textPad,
+  },
+  payBtn: {
+    marginHorizontal: 12,
+    marginTop: 10,
+    minHeight: 46,
+    borderRadius: 12,
+    backgroundColor: THEME,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  payText: {
+    flexShrink: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#FFFFFF',
+    fontFamily: Fonts.PoppinsSemiBold,
+    textAlign: 'center',
+    ...textPad,
+  },
+  linkBtn: {
+    marginHorizontal: 12,
+    marginTop: 10,
+    marginBottom: 12,
+    minHeight: 44,
+    borderRadius: 12,
+    backgroundColor: '#F4FBF8',
+    borderWidth: 1,
+    borderColor: '#CDE8DE',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  linkIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  linkText: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 13,
+    lineHeight: 18,
+    color: THEME,
+    fontFamily: Fonts.PoppinsSemiBold,
+    ...textPad,
+  },
+});
+
+export default DoctorReferralSection;

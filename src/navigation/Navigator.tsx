@@ -87,6 +87,7 @@ import OrangeLabScreen from "../screens/home/OrangeLabScreen";
 import PackagesScreen from "../screens/home/PackagesScreen";
 import MyPlansScreen from "../screens/profile/MyPlansScreen";
 import MyDietsScreen from "../screens/profile/MyDietsScreen";
+import ReferralsScreen from "../screens/profile/ReferralsScreen";
 import DoctorSlipScreen from "../screens/consult/DoctorSlip";
 import MultipleDoctorSlip from "../screens/consult/MultipleDoctorSlip";
 import DoctorConsultationHistoryScreen from "../screens/consult/DoctorConsultationHistoryScreen";
@@ -241,6 +242,7 @@ const HomeStackNavigator = () => (
     <Stack.Screen name="PackagesScreen" component={PackagesScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
     <Stack.Screen name="MyPlansScreen" component={MyPlansScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
     <Stack.Screen name="MyDietsScreen" component={MyDietsScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
+    <Stack.Screen name="ReferralsScreen" component={ReferralsScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
     <Stack.Screen name="DoctorSlipScreen" component={DoctorSlipScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />
     <Stack.Screen name="AddEditAddress" component={AddEditAddress} options={{ headerShown: false, animation: 'slide_from_right' }} />
     <Stack.Screen name="LocationPickerScreen" component={LocationPickerScreen} options={{ headerShown: false, animation: 'slide_from_right' }} />

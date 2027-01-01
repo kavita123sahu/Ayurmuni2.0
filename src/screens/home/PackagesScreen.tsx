@@ -25,13 +25,21 @@ import { usePackagePurchase } from '../../hooks/usePackagePurchase';
 import { useActivePlans } from '../../hooks/useActivePlans';
 import PlanTransferConfirmModal from '../../components/packages/PlanTransferConfirmModal';
 import PackagePaymentGatewaySheet from '../../components/packages/PackagePaymentGatewaySheet';
-import type { PackagePlan } from '../../services/PackageServices';
+import {
+  getPackagePlanById,
+  type PackagePlan,
+} from '../../services/PackageServices';
 import { SCREEN_PADDING_H } from '../../constants/layout';
 import {
   navigateToCompleteDetails,
   requireAuth,
   resolveAccessLikeProfile,
 } from '../../services/guestAuth';
+import { handleShareAction } from '../../hooks/DownloadFuction';
+import {
+  getCarePlanShareMessage,
+  getCarePlanShareUrl,
+} from '../../utils/shareMessage';
 
 const ALL = 'All';
 const PROFILE_GATE_MESSAGE =
@@ -56,9 +64,17 @@ export default function PackagesScreen(props: any) {
 
   const [category, setCategory] = useState(ALL);
   const [selected, setSelected] = useState<PackagePlan | null>(null);
+  const routePlanId =
+    route?.params?.planId ||
+    route?.params?.packageId ||
+    route?.params?.package_id;
   const [pendingPlanId, setPendingPlanId] = useState<string | undefined>(
-    route?.params?.planId,
+    routePlanId,
   );
+
+  useEffect(() => {
+    if (routePlanId) setPendingPlanId(String(routePlanId));
+  }, [routePlanId]);
   const [profileComplete, setProfileComplete] = useState<boolean | null>(null);
 
   const refreshProfileStatus = useCallback(async () => {
@@ -78,18 +94,36 @@ export default function PackagesScreen(props: any) {
   );
 
   useEffect(() => {
-    if (profileComplete === false) {
+    if (profileComplete === false && !pendingPlanId && !selected) {
       // Incomplete profile: send to Complete Your Profile first
       navigateToCompleteDetails(PROFILE_GATE_MESSAGE);
     }
-  }, [profileComplete]);
+  }, [pendingPlanId, profileComplete, selected]);
 
   useEffect(() => {
-    if (profileComplete !== true || !pendingPlanId || plans.length === 0) return;
-    const match = plans.find(plan => plan.id === pendingPlanId);
-    if (match) setSelected(match);
-    setPendingPlanId(undefined);
-  }, [pendingPlanId, plans, profileComplete]);
+    if (!pendingPlanId) return;
+    const wanted = String(pendingPlanId);
+    const match = plans.find(plan => String(plan.id) === wanted);
+    if (match) {
+      setSelected(match);
+      setPendingPlanId(undefined);
+      return;
+    }
+    if (loading) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const fetched = await getPackagePlanById(wanted);
+        if (!cancelled && fetched) setSelected(fetched);
+      } finally {
+        if (!cancelled) setPendingPlanId(undefined);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingPlanId, plans, loading]);
 
   const categories = useMemo(() => {
     const names = plans.map(plan => plan.category_name).filter(Boolean);
@@ -196,7 +230,20 @@ export default function PackagesScreen(props: any) {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-      <AppHeader title="Care Plans" onLeftPress={() => navigation.goBack()} />
+      <AppHeader
+        title="Care Plans"
+        onLeftPress={() => navigation.goBack()}
+        rightIconName="share"
+        onRightPress={() =>
+          handleShareAction({
+            type: 'native',
+            message: getCarePlanShareMessage({
+              name: 'Ayurmuni Care Plans',
+              url: getCarePlanShareUrl(),
+            }),
+          })
+        }
+      />
 
       <FlatList
         data={visiblePlans}

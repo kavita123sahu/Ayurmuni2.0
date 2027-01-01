@@ -71,6 +71,7 @@ export type RootStackParamList = {
   PackagesScreen: { planId?: string } | undefined;
   MyPlansScreen: { highlightId?: string } | undefined;
   MyDietsScreen: undefined;
+  ReferralsScreen: undefined;
   Splash: undefined;
   BookingConfrimScreen: undefined;
   Appointments:

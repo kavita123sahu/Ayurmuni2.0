@@ -1,5 +1,5 @@
 import { CommonActions } from '@react-navigation/native';
-import { navigate as navigateRoot } from './navigationRef';
+import { navigate as navigateRoot, navigationRef } from './navigationRef';
 import type { RootStackParamList } from '../../type';
 
 export const getRootNavigation = (navigation: any) => {
@@ -63,6 +63,17 @@ export const resetRootToHomeStack = (
           },
         },
       ],
+    }),
+  );
+};
+
+/** Expired session lands on the login screen and clears the previous app history. */
+export const resetRootToLogin = () => {
+  if (!navigationRef.isReady()) return;
+  navigationRef.dispatch(
+    CommonActions.reset({
+      index: 0,
+      routes: [{ name: 'AuthStack', params: { screen: 'Login' } }],
     }),
   );
 };

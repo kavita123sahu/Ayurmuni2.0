@@ -157,6 +157,12 @@ const Splash = (props: any) => {
         }
 
         const result: any = await _PROFILE_SERVICES.user_profile();
+        if (result?.logout) {
+          await finish(() =>
+            props.navigation.replace('AuthStack', { screen: 'Login' }),
+          );
+          return;
+        }
         if (result?.data) {
           await Utils.storeData('_USER_INFO', result.data);
         }
@@ -209,6 +215,13 @@ const Splash = (props: any) => {
         void resumeDeepLinkAfterAuth();
       } catch (error: any) {
         if (error?.response?.status === 403) {
+          await finish(() =>
+            props.navigation.replace('AuthStack', { screen: 'Login' }),
+          );
+          return;
+        }
+        const remainingToken = await Utils.getData('_TOKEN');
+        if (!remainingToken) {
           await finish(() =>
             props.navigation.replace('AuthStack', { screen: 'Login' }),
           );

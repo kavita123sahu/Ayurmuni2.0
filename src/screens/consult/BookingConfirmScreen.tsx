@@ -12,6 +12,7 @@ import {
   BackHandler,
   Animated,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import {
   initialWindowMetrics,
@@ -23,7 +24,10 @@ import { Fonts } from '../../common/Fonts';
 import { Colors } from '../../common/Colors';
 import { Images } from '../../common/Images';
 import DoctorAvatar from '../../components/DoctorAvatar';
-import { getAppointmentShareMessage } from '../../utils/shareMessage';
+import {
+  getAppointmentShareMessage,
+  getAppointmentShareUrl,
+} from '../../utils/shareMessage';
 import { handleShareAction } from '../../hooks/DownloadFuction';
 import TablerIcon, { TablerIconName } from '../../components/TablerIcon';
 import {
@@ -177,6 +181,8 @@ const InfoRow = memo(
 );
 
 const BookingConfrimScreen = ({ navigation, route }: any) => {
+  const { width: windowWidth } = useWindowDimensions();
+  const compactActions = windowWidth < 380;
   const rawSlotsDetail = route?.params?.SlotsDetail;
   // book-slot / verify may nest the appointment under `booking` (top-level status = payment status)
   const SlotsDetail = useMemo(() => {
@@ -383,6 +389,13 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
     };
   }, []);
 
+  const appointmentShareId = pickFirst(
+    SlotsDetail?.appointment_id,
+    SlotsDetail?.consultation_id,
+    SlotsDetail?.id,
+    SlotsDetail?.slot?.id,
+    booking.bookingId,
+  );
   const shareMessage = getAppointmentShareMessage({
     doctorName: booking.doctorName,
     patientPhone: booking.patientPhone || registeredPhone,
@@ -391,6 +404,8 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
     status: booking.status,
     hospitalName: booking.hospitalName,
     consultationMode: booking.consultationMode,
+    appointmentId: appointmentShareId,
+    url: getAppointmentShareUrl(appointmentShareId),
   });
 
   useEffect(() => {
@@ -643,40 +658,40 @@ const BookingConfrimScreen = ({ navigation, route }: any) => {
         ) : null}
 
         {/* Quick actions */}
-        <View style={styles.actionRow}>
+        <View style={[styles.actionRow, compactActions && styles.actionRowCompact]}>
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={addToCalendar}
-            style={styles.actionChip}
+            style={[styles.actionChip, compactActions && styles.actionChipCompact]}
           >
-            <TablerIcon name="calendar" size={15} color={Colors.primaryColor} />
-            <Text style={styles.actionChipText} numberOfLines={1}>
-              Calendar
-            </Text>
+            <View style={styles.actionIcon}>
+              <TablerIcon name="calendar" size={16} color={Colors.primaryColor} />
+            </View>
+            <Text style={styles.actionChipText}>Calendar</Text>
           </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.85}
-            onPress={() => onPressShareOption('copy')}
-            style={styles.actionChip}
+            onPress={openBottomSheet}
+            style={[styles.actionChip, compactActions && styles.actionChipCompact]}
           >
-            <TablerIcon name="copy" size={15} color={Colors.primaryColor} />
-            <Text style={styles.actionChipText} numberOfLines={1}>
-              Copy
-            </Text>
+            <View style={styles.actionIcon}>
+              <TablerIcon name="share" size={16} color={Colors.primaryColor} />
+            </View>
+            <Text style={styles.actionChipText}>Share</Text>
           </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={viewAppointments}
-            style={styles.actionChip}
+            style={[styles.actionChip, compactActions && styles.actionChipCompact]}
           >
-            <TablerIcon
-              name="clipboard-list"
-              size={15}
-              color={Colors.primaryColor}
-            />
-            <Text style={styles.actionChipText} numberOfLines={2}>
-              Appointments
-            </Text>
+            <View style={styles.actionIcon}>
+              <TablerIcon
+                name="clipboard-list"
+                size={16}
+                color={Colors.primaryColor}
+              />
+            </View>
+            <Text style={styles.actionChipText}>Appointments</Text>
           </TouchableOpacity>
         </View>
 
@@ -1097,29 +1112,54 @@ const styles = StyleSheet.create({
 
   actionRow: {
     flexDirection: 'row',
+    alignItems: 'stretch',
     gap: 8,
     marginBottom: 8,
   },
+  actionRowCompact: {
+    gap: 6,
+  },
   actionChip: {
     flex: 1,
-    // minWidth: 10,
-    flexDirection: 'row',
+    minWidth: 0,
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 6,
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 14,
     paddingVertical: 12,
     paddingHorizontal: 6,
     borderWidth: 1,
     borderColor: '#D7EBE3',
+    overflow: 'visible',
+  },
+  actionChipCompact: {
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+  },
+  actionIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: '#EAF8F4',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   actionChipText: {
+    width: '100%',
     flexShrink: 1,
     fontSize: 12,
     lineHeight: 16,
     fontFamily: Fonts.PoppinsSemiBold,
     color: Colors.primaryColor,
+    textAlign: 'center',
+    ...Platform.select({
+      ios: {
+        lineHeight: 17,
+      },
+    }),
   },
 
   stickyBar: {
@@ -1259,6 +1299,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.PoppinsSemiBold,
     color: '#475569',
     textAlign: 'center',
+    width: '100%',
   },
   cancelBtn: {
     alignItems: 'center',

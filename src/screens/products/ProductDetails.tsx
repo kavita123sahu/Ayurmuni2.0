@@ -35,7 +35,7 @@ import {
 } from '../../utils/stockNotify';
 import { Colors } from '../../common/Colors';
 import { handleShareAction } from '../../hooks/DownloadFuction';
-import { getProductShareMessage } from '../../utils/shareMessage';
+import { getProductShareMessage, getProductShareUrl } from '../../utils/shareMessage';
 import { ProductDetailShimmer } from '../../simmerScreen/ShimmerHook';
 import TablerIcon from '../../components/TablerIcon';
 import ProductDetailsDiscovery from '../../components/ProductDetailsDiscovery';
@@ -1075,14 +1075,22 @@ const ProductDetails = (props: any) => {
                         type: 'native',
                         message: getProductShareMessage({
                             name: ProductData?.name,
-                            size: activeVariant?.size,
+                            size: [
+                                activeVariant?.size || activeVariant?.title,
+                                activeVariant?.weightage,
+                            ]
+                                .map((part: unknown) => String(part || '').trim())
+                                .filter(Boolean)
+                                .join(' '),
                             price:
                                 activeVariant?.selling_price ??
                                 ProductData?.selling_price,
-                            url:
-                                coverImageUri ||
-                                galleryImages[0]?.media_url ||
-                                '',
+                            url: getProductShareUrl(
+                                activeVariant?.variant_id ||
+                                    activeVariant?.id ||
+                                    cartVariantId ||
+                                    varientID,
+                            ),
                         }),
                     })
                 }

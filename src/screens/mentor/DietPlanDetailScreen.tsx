@@ -53,6 +53,8 @@ import DietPaymentSheet from '../../components/DietPaymentSheet';
 import { useDietPurchase } from '../../hooks/useDietPurchase';
 import { RupeeAmount } from '../../utils/currencyUtils';
 import { showSuccessToast } from '../../config/Key';
+import { handleShareAction } from '../../hooks/DownloadFuction';
+import { getDietShareMessage, getDietShareUrl } from '../../utils/shareMessage';
 import { resolveDocumentAccess } from '../../payment/documentAccess';
 import { buildDietInvoiceDocument } from '../../documents/dietInvoice';
 import { createDocumentPdfBytes } from '../../documents/createInvoicePdf';
@@ -67,6 +69,8 @@ import {
   markDietPlanAssignmentReviewed,
 } from '../../utils/reviewedDietPlans';
 import { styles } from './DietPlanDetailScreen.styles';
+import ReferredByDietCard from '../../components/consult/ReferredByDietCard';
+import { useDietReferralForPlan } from '../../hooks/useDietReferralForPlan';
 
 const formatPlanLabel = (value?: string | null) =>
   String(value || '')
@@ -722,6 +726,37 @@ const DietPlanDetailScreen = (props: any) => {
         active = false;
       };
     }, []),
+  );
+
+  const dietReferralPlanIds = useMemo(
+    () => [
+      selectedPlanId,
+      planDetail?.diet_plan_id,
+      planDetail?.id,
+      selectedSummary?.diet_plan_id,
+      selectedSummary?.id,
+      patientDietPlanId,
+      planDetail?.patient_diet_plan_id,
+      selectedSummary?.patient_diet_plan_id,
+    ],
+    [
+      selectedPlanId,
+      planDetail?.diet_plan_id,
+      planDetail?.id,
+      planDetail?.patient_diet_plan_id,
+      selectedSummary?.diet_plan_id,
+      selectedSummary?.id,
+      selectedSummary?.patient_diet_plan_id,
+      patientDietPlanId,
+    ],
+  );
+  const { referral: dietReferral, fetchDietReferrals } =
+    useDietReferralForPlan(dietReferralPlanIds);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchDietReferrals();
+    }, [fetchDietReferrals]),
   );
 
   // Prefer list status so a stale detail payload can't hide Resume for paused plans
@@ -1637,6 +1672,34 @@ const DietPlanDetailScreen = (props: any) => {
           title="Diet Plan"
           subtitle={selectedSummary?.name || 'Details'}
           onBack={handleBackFromDetail}
+          rightIconName="share"
+          onRightPress={() => {
+            const planId = String(
+              selectedSummary?.diet_plan_id ||
+                selectedPlanId ||
+                planDetail?.diet_plan_id ||
+                planDetail?.id ||
+                '',
+            ).trim();
+            const url = getDietShareUrl(planId);
+            if (!url) {
+              showSuccessToast('Diet plan link unavailable', 'error');
+              return;
+            }
+            handleShareAction({
+              type: 'native',
+              message: getDietShareMessage({
+                name: selectedSummary?.name || planDetail?.name || 'Diet Plan',
+                duration: (() => {
+                  const raw = planDurationValue(planDetail || selectedSummary);
+                  if (!raw) return '';
+                  return /day/i.test(raw) ? raw : `${raw} days`;
+                })(),
+                price: isDetailFree ? 0 : detailPriceValue,
+                url,
+              }),
+            });
+          }}
         />
 
         {loadingDetail ? (
@@ -1741,6 +1804,8 @@ const DietPlanDetailScreen = (props: any) => {
                 </View>
               </View>
             </View>
+
+            <ReferredByDietCard referral={dietReferral} />
 
             {browseDetailMode && listStatus === 'active' ? (
               <TouchableOpacity
@@ -2032,6 +2097,34 @@ const DietPlanDetailScreen = (props: any) => {
         title="Diet"
         subtitle={selectedSummary?.name || 'Track your nutrition'}
         onBack={handleBackFromDetail}
+        rightIconName="share"
+        onRightPress={() => {
+          const planId = String(
+            selectedSummary?.diet_plan_id ||
+              selectedPlanId ||
+              planDetail?.diet_plan_id ||
+              planDetail?.id ||
+              '',
+          ).trim();
+          const url = getDietShareUrl(planId);
+          if (!url) {
+            showSuccessToast('Diet plan link unavailable', 'error');
+            return;
+          }
+          handleShareAction({
+            type: 'native',
+            message: getDietShareMessage({
+              name: selectedSummary?.name || planDetail?.name || 'Diet Plan',
+              duration: (() => {
+                const raw = planDurationValue(planDetail || selectedSummary);
+                if (!raw) return '';
+                return /day/i.test(raw) ? raw : `${raw} days`;
+              })(),
+              price: isDetailFree ? 0 : detailPriceValue,
+              url,
+            }),
+          });
+        }}
       />
 
       {loadingDetail && meals.length === 0 && mealsByDay.length === 0 ? (
@@ -2048,6 +2141,7 @@ const DietPlanDetailScreen = (props: any) => {
             />
           }
         >
+          <ReferredByDietCard referral={dietReferral} />
           <View style={styles.activeTopRow}>
             <View style={styles.activeBadge}>
               <View style={styles.activeDot} />

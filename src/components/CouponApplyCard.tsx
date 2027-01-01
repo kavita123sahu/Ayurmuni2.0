@@ -211,6 +211,15 @@ const CouponApplyCard = ({
     }
   };
 
+  const handleRemove = () => {
+    setSuccess(null);
+    onRemove();
+  };
+
+  useEffect(() => {
+    if (!applied) setSuccess(null);
+  }, [applied]);
+
   const pasteCode = async () => {
     try {
       const text = await Clipboard.getString();
@@ -240,24 +249,38 @@ const CouponApplyCard = ({
       ? formatRupee(Number(payable), { decimals: Number(payable) % 1 === 0 ? 0 : 2 })
       : '';
 
+  const appliedModal = (
+      <CouponAppliedModal
+        visible={!!success}
+        code={success?.code}
+        discount={success?.discount}
+        payable={payable}
+        title={success?.title}
+        onClose={() => setSuccess(null)}
+      />
+  );
+
   if (hidePickerWhenApplied && applied) {
     return (
-      <View style={embedded ? styles.embedded : styles.card}>
-        <View style={styles.appliedBanner}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.appliedBannerCode} numberOfLines={1}>
-              {applied.code} applied
-            </Text>
-            <Text style={styles.appliedBannerSave} numberOfLines={2}>
-              {formatRupee(discount)} off
-              {payLabel ? ` · You pay just ${payLabel}` : ''}
-            </Text>
+      <>
+        <View style={embedded ? styles.embedded : styles.card}>
+          <View style={styles.appliedBanner}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.appliedBannerCode} numberOfLines={1}>
+                {applied.code} applied
+              </Text>
+              <Text style={styles.appliedBannerSave} numberOfLines={2}>
+                {formatRupee(discount)} off
+                {payLabel ? ` · You pay just ${payLabel}` : ''}
+              </Text>
+            </View>
+            <TouchableOpacity onPress={handleRemove} hitSlop={8}>
+              <Text style={styles.appliedBannerRemove}>Remove</Text>
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity onPress={onRemove} hitSlop={8}>
-            <Text style={styles.appliedBannerRemove}>Remove</Text>
-          </TouchableOpacity>
         </View>
-      </View>
+        {appliedModal}
+      </>
     );
   }
 
@@ -314,7 +337,7 @@ const CouponApplyCard = ({
                 : ''}
             </Text>
           </View>
-          <TouchableOpacity onPress={onRemove}>
+          <TouchableOpacity onPress={handleRemove}>
             <Text style={[styles.remove, embedded && styles.removeSm]}>
               Remove
             </Text>
@@ -444,14 +467,7 @@ const CouponApplyCard = ({
         </View>
       </Modal>
 
-      <CouponAppliedModal
-        visible={!!success}
-        code={success?.code}
-        discount={success?.discount}
-        payable={payable}
-        title={success?.title}
-        onClose={() => setSuccess(null)}
-      />
+      {appliedModal}
     </View>
   );
 };

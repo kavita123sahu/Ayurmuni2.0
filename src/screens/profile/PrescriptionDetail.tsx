@@ -79,6 +79,16 @@ import PackagePaymentGatewaySheet from '../../components/packages/PackagePayment
 import { usePackagePurchase } from '../../hooks/usePackagePurchase';
 import { useActivePlans } from '../../hooks/useActivePlans';
 import { getPackagePlans, type PackagePlan } from '../../services/PackageServices';
+import DoctorReferralSection from '../../components/consult/DoctorReferralSection';
+import DietReferralSection from '../../components/consult/DietReferralSection';
+import { useDoctorReferrals } from '../../hooks/useDoctorReferrals';
+import {
+  collectPrescriptionReferrals,
+  extractReferralList,
+  openReferralTarget,
+  referralMatchesAppointment,
+} from '../../utils/doctorReferralUtils';
+import { getDoctorReferrals } from '../../services/DoctorReferralService';
 
 const C = {
   primary: Colors.primaryColor,
@@ -314,6 +324,13 @@ const PrescriptionDetail = (props: any) => {
     params.PrisData?.consultation_id ||
     '',
   ).trim();
+  const lookupIds = [
+    params.appointment_id,
+    params.consultation_id,
+    params.PrisData?.appointment_id,
+    params.PrisData?.consultation_id,
+    lookupId,
+  ];
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -333,12 +350,40 @@ const PrescriptionDetail = (props: any) => {
     [],
   );
 
+  const {
+    referrals,
+    busyId: referralBusyId,
+    fetchReferrals,
+    confirmReferral,
+    declineReferral,
+    openPayment,
+  } = useDoctorReferrals(lookupIds);
+  const {
+    referrals: dietReferrals,
+    busyId: dietReferralBusyId,
+    fetchReferrals: fetchDietReferrals,
+    confirmReferral: confirmDietReferral,
+    declineReferral: declineDietReferral,
+    openPayment: openDietPayment,
+  } = useDoctorReferrals(lookupIds, 'diet');
+  const {
+    referrals: allopathyReferrals,
+    busyId: allopathyBusyId,
+    fetchReferrals: fetchAllopathyReferrals,
+    confirmReferral: confirmAllopathyReferral,
+    declineReferral: declineAllopathyReferral,
+    openPayment: openAllopathyPayment,
+  } = useDoctorReferrals(lookupIds, 'allopathy');
+
   const fetchPrescription = useCallback(async (opts?: { silent?: boolean }) => {
     if (!lookupId) {
       if (!params.PrisData) {
         showSuccessToast('Appointment ID is missing', 'error');
       }
       setLoading(false);
+      await fetchReferrals();
+      await fetchDietReferrals();
+      await fetchAllopathyReferrals();
       return;
     }
 
@@ -375,8 +420,11 @@ const PrescriptionDetail = (props: any) => {
       }
     } finally {
       setLoading(false);
+      await fetchReferrals();
+      await fetchDietReferrals();
+      await fetchAllopathyReferrals();
     }
-  }, [lookupId, hasSeedData]);
+  }, [lookupId, hasSeedData, fetchReferrals, fetchDietReferrals, fetchAllopathyReferrals]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -717,8 +765,18 @@ const PrescriptionDetail = (props: any) => {
             response.prescriptionData.patient ??
             payload?.patient ??
             payload?.appointment?.patient,
-          appointment:
-            response.prescriptionData.appointment ?? payload?.appointment,
+          appointment: {
+            ...(payload?.appointment || {}),
+            ...(response.prescriptionData.appointment || {}),
+            consultation_id:
+              response.prescriptionData.appointment?.consultation_id ||
+              payload?.appointment?.consultation_id ||
+              payload?.consultation_id ||
+              response.prescriptionData.consultation_id ||
+              response.prescriptionData.appointment?.appointment_id ||
+              payload?.appointment?.appointment_id ||
+              payload?.appointment_id,
+          },
           prescription: {
             ...screenRx,
             ...downloadRx,
@@ -762,7 +820,94 @@ const PrescriptionDetail = (props: any) => {
             response.prescriptionData.diets ??
             payload?.diets ??
             payload?.appointment?.diets,
+          referrals:
+            collectPrescriptionReferrals({
+              ...payload,
+              ...response.prescriptionData,
+              referrals: [
+                ...(Array.isArray(response.prescriptionData.referrals)
+                  ? response.prescriptionData.referrals
+                  : []),
+                ...(Array.isArray(payload?.referrals) ? payload.referrals : []),
+                payload?.referral,
+                ...referrals,
+                ...allopathyReferrals,
+              ].filter(Boolean),
+              allopathy_referrals: [
+                ...(Array.isArray(response.prescriptionData.allopathy_referrals)
+                  ? response.prescriptionData.allopathy_referrals
+                  : []),
+                ...(Array.isArray(payload?.allopathy_referrals)
+                  ? payload.allopathy_referrals
+                  : []),
+                ...allopathyReferrals,
+              ],
+            }),
+          allopathy_referrals: [
+            ...(Array.isArray(response.prescriptionData.allopathy_referrals)
+              ? response.prescriptionData.allopathy_referrals
+              : []),
+            ...allopathyReferrals,
+          ],
         };
+        {
+          const invoiceLookupIds = [
+            ...lookupIds,
+            normalized.appointmentId,
+            appointment?.appointment_id,
+            appointment?.consultation_id,
+            response.prescriptionData?.appointment?.appointment_id,
+            response.prescriptionData?.appointment?.consultation_id,
+            payload?.appointment?.appointment_id,
+            payload?.appointment?.consultation_id,
+            payload?.consultation_id,
+          ];
+          const referralLookup = firstId(...invoiceLookupIds);
+          if (referralLookup) {
+            try {
+              const loadType = async (referralType: 'doctor' | 'allopathy') => {
+                const referralResponse = await getDoctorReferrals({
+                  referral_type: referralType,
+                  appointment_id: referralLookup,
+                  page: 1,
+                  page_size: 50,
+                });
+                let referralRows = extractReferralList(referralResponse).filter(item =>
+                  referralMatchesAppointment(item, invoiceLookupIds),
+                );
+                if (!referralRows.length) {
+                  const fallbackReferrals = await getDoctorReferrals({
+                    referral_type: referralType,
+                    page: 1,
+                    page_size: 100,
+                  });
+                  referralRows = extractReferralList(fallbackReferrals).filter(item =>
+                    referralMatchesAppointment(item, invoiceLookupIds),
+                  );
+                }
+                return referralRows.filter(item => {
+                  const type = String(item?.referral_type || '').trim().toLowerCase();
+                  return !type || type === referralType;
+                });
+              };
+              const [doctorRows, allopathyRows] = await Promise.all([
+                loadType('doctor'),
+                loadType('allopathy'),
+              ]);
+              mergedPayload.referrals = collectPrescriptionReferrals({
+                referrals: [
+                  ...(mergedPayload.referrals || []),
+                  ...doctorRows,
+                  ...allopathyRows,
+                ],
+              });
+            } catch {
+              mergedPayload.referrals = collectPrescriptionReferrals({
+                referrals: mergedPayload.referrals || [],
+              });
+            }
+          }
+        }
         const prescribedPackages = getPrescribedPackages(mergedPayload, mergedPayload.prescription);
         const screenPackages = getPrescribedPackages(payload, screenRx);
         const packages = prescribedPackages.length
@@ -876,15 +1021,79 @@ const PrescriptionDetail = (props: any) => {
           <Text style={styles.loaderText}>Loading prescription…</Text>
         </View>
       ) : !hasContent ? (
-        <View style={styles.emptyWrap}>
-          <View style={styles.emptyIcon}>
-            <TablerIcon name="prescription" size={28} color={C.primary} />
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingBottom: stickyPad + 24,
+            paddingHorizontal: 14,
+            paddingTop: 10,
+          }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={C.primary}
+              colors={[C.primary]}
+            />
+          }
+        >
+          <View style={styles.emptyWrap}>
+            <View style={styles.emptyIcon}>
+              <TablerIcon name="prescription" size={28} color={C.primary} />
+            </View>
+            <Text style={styles.emptyTitle}>No prescription yet</Text>
+            <Text style={styles.emptySub}>
+              Medicines and advice will appear here once the doctor issues them.
+            </Text>
           </View>
-          <Text style={styles.emptyTitle}>No prescription yet</Text>
-          <Text style={styles.emptySub}>
-            Medicines and advice will appear here once the doctor issues them.
-          </Text>
-        </View>
+          <DoctorReferralSection
+            referrals={referrals}
+            currentAppointmentId={lookupId}
+            compact
+            busyId={referralBusyId}
+            onOpenAppointment={appointmentId =>
+              props.navigation.navigate('AppointmentDetails', {
+                appointment_id: appointmentId,
+              })
+            }
+            onConfirm={referral => confirmReferral(props.navigation, referral)}
+            onDecline={declineReferral}
+            onPay={referral => openPayment(props.navigation, referral)}
+          />
+          <DoctorReferralSection
+            referrals={allopathyReferrals}
+            currentAppointmentId={lookupId}
+            compact
+            title="Allopathy referral"
+            busyId={allopathyBusyId}
+            onOpenAppointment={appointmentId =>
+              props.navigation.navigate('AppointmentDetails', {
+                appointment_id: appointmentId,
+              })
+            }
+            onConfirm={referral =>
+              confirmAllopathyReferral(props.navigation, referral)
+            }
+            onDecline={declineAllopathyReferral}
+            onPay={referral => openAllopathyPayment(props.navigation, referral)}
+          />
+          <DietReferralSection
+            referrals={dietReferrals}
+            currentAppointmentId={lookupId}
+            compact
+            busyId={dietReferralBusyId}
+            onOpenDiet={referral => {
+              if (!openReferralTarget(props.navigation, referral)) {
+                showSuccessToast('Referral details unavailable', 'error');
+              }
+            }}
+            onConfirm={referral =>
+              confirmDietReferral(props.navigation, referral)
+            }
+            onDecline={declineDietReferral}
+            onPay={referral => openDietPayment(props.navigation, referral)}
+          />
+        </ScrollView>
       ) : (
         <>
           <ScrollView
@@ -1068,6 +1277,56 @@ const PrescriptionDetail = (props: any) => {
                 <PaymentBreakdownCard breakdown={paymentBreakdown} />
               </View>
             ) : null}
+
+            <DoctorReferralSection
+              referrals={referrals}
+              currentAppointmentId={lookupId}
+              compact
+              busyId={referralBusyId}
+              onOpenAppointment={appointmentId =>
+                props.navigation.navigate('AppointmentDetails', {
+                  appointment_id: appointmentId,
+                })
+              }
+              onConfirm={referral => confirmReferral(props.navigation, referral)}
+              onDecline={declineReferral}
+              onPay={referral => openPayment(props.navigation, referral)}
+            />
+
+            <DoctorReferralSection
+              referrals={allopathyReferrals}
+              currentAppointmentId={lookupId}
+              compact
+              title="Allopathy referral"
+              busyId={allopathyBusyId}
+              onOpenAppointment={appointmentId =>
+                props.navigation.navigate('AppointmentDetails', {
+                  appointment_id: appointmentId,
+                })
+              }
+              onConfirm={referral =>
+                confirmAllopathyReferral(props.navigation, referral)
+              }
+              onDecline={declineAllopathyReferral}
+              onPay={referral => openAllopathyPayment(props.navigation, referral)}
+            />
+
+            <DietReferralSection
+              referrals={dietReferrals}
+              currentAppointmentId={lookupId}
+              compact
+              busyId={dietReferralBusyId}
+              onOpenDiet={referral => {
+                if (!openReferralTarget(props.navigation, referral)) {
+                  showSuccessToast('Referral details unavailable', 'error');
+                }
+              }}
+              onConfirm={referral =>
+                confirmDietReferral(props.navigation, referral)
+              }
+              onDecline={declineDietReferral}
+              onPay={referral => openDietPayment(props.navigation, referral)}
+            />
 
             {/* Clinical findings */}
             {(!!presentingComplaint ||

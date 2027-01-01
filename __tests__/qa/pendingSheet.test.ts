@@ -23,6 +23,16 @@ import { formatWallClock } from '../../src/utils/clockTime';
 import { getYogaSessionBreakdown } from '../../src/utils/yogaUtils';
 import { prakritiQuestProgress } from '../../src/components/Questionnaire/questProgress';
 import { isMetaConfigured } from '../../src/config/thirdParty';
+import {
+  getAppointmentShareMessage,
+  getAppointmentShareUrl,
+  getCarePlanShareMessage,
+  getCarePlanShareUrl,
+  getDoctorShareMessage,
+  getDoctorShareUrl,
+  getProductShareMessage,
+  getProductShareUrl,
+} from '../../src/utils/shareMessage';
 
 describe('address building number', () => {
   it('keeps the house number with the building name', () => {
@@ -329,6 +339,66 @@ describe('OTP autofill digits', () => {
       '4821',
     );
     expect(extractOtpDigits('4821')).toBe('4821');
+  });
+});
+
+describe('module share messages', () => {
+  it('shares product name, size, price, and url', () => {
+    expect(
+      getProductShareMessage({
+        name: 'Ashwagandha',
+        size: '60 capsules',
+        price: 299,
+        url: getProductShareUrl('var-1'),
+      }),
+    ).toBe(
+      [
+        'Product: Ashwagandha',
+        'Size: 60 capsules',
+        'Price: ₹299',
+        'https://www.ayurmuni.com/products/var-1',
+      ].join('\n'),
+    );
+  });
+
+  it('shares doctor and care plan details with a direct url', () => {
+    expect(
+      getDoctorShareMessage({
+        name: 'Dr. Meera',
+        specialty: 'Ayurveda',
+        fee: 499,
+        url: getDoctorShareUrl('doc-1'),
+      }),
+    ).toContain('https://www.ayurmuni.com/doctors/doc-1');
+    expect(
+      getCarePlanShareMessage({
+        name: 'Wellness Care',
+        duration: '90 days validity',
+        price: 1999,
+        url: getCarePlanShareUrl('pkg-2'),
+      }),
+    ).toBe(
+      [
+        'Care Plan: Wellness Care',
+        '90 days validity',
+        'Price: ₹1999',
+        'https://www.ayurmuni.com/packages/pkg-2',
+      ].join('\n'),
+    );
+  });
+
+  it('shares an appointment url that opens the appointment screen', () => {
+    expect(getAppointmentShareUrl('apt-123')).toBe(
+      'https://www.ayurmuni.com/appointment/apt-123',
+    );
+    expect(
+      getAppointmentShareMessage({
+        doctorName: 'Dr. Meera',
+        date: 'Friday, 01 January 2027',
+        time: '10:00 AM',
+        appointmentId: 'apt-123',
+      }),
+    ).toContain('https://www.ayurmuni.com/appointment/apt-123');
   });
 });
 

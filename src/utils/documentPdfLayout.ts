@@ -455,9 +455,9 @@ export async function createStructuredDocumentPdf(
   const rightMeta = input.rightMeta || [];
   const metaH = Math.max(
     56,
-    20 +
+    28 +
       (invoice ? 14 : 0) +
-      Math.max(leftMeta.length, rightMeta.length) * 14,
+      Math.max(leftMeta.length, rightMeta.length) * 16,
   );
   drawBorderBox(ctx.page, MARGIN, ctx.cursorY - metaH, contentW / 2, metaH);
   drawBorderBox(

@@ -17,6 +17,11 @@ import TablerIcon, { TablerIconName } from '../TablerIcon';
 import { RupeeAmount } from '../../utils/currencyUtils';
 import PackagePriceSummary, { readPackageFees } from './PackagePriceSummary';
 import type { PackagePlan } from '../../services/PackageServices';
+import { handleShareAction } from '../../hooks/DownloadFuction';
+import {
+  getCarePlanShareMessage,
+  getCarePlanShareUrl,
+} from '../../utils/shareMessage';
 import {
   PLAN_GOLD,
   getCatalogConsultCredits,
@@ -106,6 +111,25 @@ export default function PackagePlanDetailSheet({
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }]}>
         <View style={styles.topBar}>
           <View style={styles.handle} />
+          <TouchableOpacity
+            onPress={() =>
+              handleShareAction({
+                type: 'native',
+                message: getCarePlanShareMessage({
+                  name: plan.name,
+                  duration: getPlanDurationLabel(plan),
+                  price: payable,
+                  url: getCarePlanShareUrl(plan.id),
+                }),
+              })
+            }
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            style={styles.shareBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Share"
+          >
+            <TablerIcon name="share" size={16} color="#334155" />
+          </TouchableOpacity>
           <TouchableOpacity
             onPress={onClose}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -296,6 +320,17 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
     backgroundColor: '#D5DEDA',
+  },
+  shareBtn: {
+    position: 'absolute',
+    right: 40,
+    top: 0,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#F1F5F4',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   closeBtn: {
     position: 'absolute',

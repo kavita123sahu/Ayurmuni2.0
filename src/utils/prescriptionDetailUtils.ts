@@ -6,6 +6,10 @@ import {
   getPrescribedPackages,
   getPrescriptionPaymentLines,
 } from './prescriptionPricing';
+import {
+  collectPrescriptionReferrals,
+  getPrescriptionReferralLines,
+} from './doctorReferralUtils';
 
 /** Turn API diet / do / don't payloads into clean string lists. */
 export const asAdviceList = (value: any): string[] => {
@@ -100,6 +104,9 @@ export const normalizePrescriptionPayload = (raw: any) => {
   const consultationId = String(
     appointment?.consultation_id ||
       raw.consultation_id ||
+      appointment?.appointment_id ||
+      raw.appointment_id ||
+      appointment?.id ||
       '',
   ).trim() || null;
 
@@ -1103,6 +1110,14 @@ export const buildPrescriptionDownloadText = (data: any): string => {
     '----------------------------------------',
     '',
   ];
+  const referralLines = getPrescriptionReferralLines(
+    collectPrescriptionReferrals(root),
+  );
+  if (referralLines.length) {
+    sections.push('Referral');
+    referralLines.forEach(line => sections.push(`  ${line}`));
+    sections.push('');
+  }
 
   if (symptoms) {
     sections.push('Symptoms', `  ${symptoms}`, '');

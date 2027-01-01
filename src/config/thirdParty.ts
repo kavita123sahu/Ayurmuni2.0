@@ -35,7 +35,10 @@ export const ThirdParty = {
    * payment_session_id. Book-slot orders are live (same as the website).
    */
   cashfree: {
+    // Testing App ID — kept commented, not used in production.
     appId: 'TEST11316999e2fd8b8aca2f940e69d699961311',
+    // environment: 'SANDBOX' as 'SANDBOX' | 'PRODUCTION',
+    // appId: '148750689ebe54f366053a284766057841',
     appSecret: '',
     environment: 'PRODUCTION' as 'SANDBOX' | 'PRODUCTION',
     allowClientCreateOrder: false,

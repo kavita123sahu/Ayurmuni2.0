@@ -1047,8 +1047,13 @@ export function isAppointmentJoinable(
   if (!raw) return false;
   const item = normalizeAppointmentListItem(raw);
   const callStatus = String(item.call_status || '').toLowerCase().trim();
+  const appointmentStatus = String(item.status || '').toLowerCase().trim();
   if (JOIN_CLOSED_CALL_STATUSES.has(callStatus)) return false;
-  if (callStatus !== 'in_progress' && !isActiveAppointmentStatus(item.status)) {
+  // Completed / cancelled visits must not stay Live, even if call_status is stale.
+  if (appointmentStatus && !isActiveAppointmentStatus(appointmentStatus)) {
+    return false;
+  }
+  if (callStatus !== 'in_progress' && !isActiveAppointmentStatus(appointmentStatus)) {
     return false;
   }
   const bounds = getSlotBounds(item);
@@ -1066,6 +1071,10 @@ export function getMsUntilJoinWindowChange(
 ): number | null {
   if (!raw) return null;
   const item = normalizeAppointmentListItem(raw);
+  const appointmentStatus = String(item.status || '').toLowerCase().trim();
+  if (appointmentStatus && !isActiveAppointmentStatus(appointmentStatus)) {
+    return null;
+  }
   const bounds = getSlotBounds(item);
   if (!bounds) return null;
   const now = Date.now();

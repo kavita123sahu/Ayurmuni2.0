@@ -1031,7 +1031,9 @@ const MyCart = ({ navigation, route }: any) => {
     const isSectionSelected =
         sectionIds.length > 0 &&
         sectionIds.every(id => selectedItems.includes(id));
-    const canCheckout = selectedProducts.length > 0;
+    const hasPurchasableProducts =
+        cartInStockCount + prescribedInStockCount > 0;
+    const canCheckout = hasPurchasableProducts && selectedProducts.length > 0;
 
     return (
         <SafeAreaView
@@ -1205,30 +1207,27 @@ const MyCart = ({ navigation, route }: any) => {
                                                             </Text>
                                                         </View>
                                                     </TouchableOpacity>
-                                                    {/* {item?.source !== 'prescribed' ? (
-                                                        <TouchableOpacity
-                                                            style={styles.oosRemoveBtn}
-                                                            onPress={() =>
-                                                                updateQuantity(
-                                                                    String(item.id),
-                                                                    'remove',
-                                                                )
-                                                
-                                                                }
-                                                            hitSlop={{
-                                                                top: 8,
-                                                                bottom: 8,
-                                                                left: 8,
-                                                                right: 8,
-                                                            }}
-                                                        >
-                                                            <TablerIcon
-                                                                name="trash"
-                                                                size={14}
-                                                                color="#B91C1C"
-                                                            />
-                                                        </TouchableOpacity>
-                                                    ) : null} */}
+                                                    <TouchableOpacity
+                                                        style={styles.oosRemoveBtn}
+                                                        onPress={() =>
+                                                            updateQuantity(
+                                                                String(item.id),
+                                                                'remove',
+                                                            )
+                                                        }
+                                                        hitSlop={{
+                                                            top: 8,
+                                                            bottom: 8,
+                                                            left: 8,
+                                                            right: 8,
+                                                        }}
+                                                    >
+                                                        <TablerIcon
+                                                            name="trash"
+                                                            size={14}
+                                                            color="#B91C1C"
+                                                        />
+                                                    </TouchableOpacity>
                                                 </View>
                                             );
                                         })}
@@ -1431,9 +1430,31 @@ const MyCart = ({ navigation, route }: any) => {
                                                 ? 'In-stock items will appear here'
                                                 : 'No items in this list'}
                                         </Text>
+                                        {!hasPurchasableProducts ? (
+                                            <TouchableOpacity
+                                                activeOpacity={0.85}
+                                                style={styles.viewMoreBtn}
+                                                onPress={() =>
+                                                    navigateToCategoryProducts(navigation, {
+                                                        categoryMode: 'both',
+                                                        categoryName: 'Shop all',
+                                                    })
+                                                }
+                                            >
+                                                <Text style={styles.viewMoreText}>
+                                                    Browse More Products
+                                                </Text>
+                                                <TablerIcon
+                                                    name="chevron-right"
+                                                    size={16}
+                                                    color={Colors.primaryColor}
+                                                />
+                                            </TouchableOpacity>
+                                        ) : null}
                                     </View>
                                 )}
 
+                                {hasPurchasableProducts ? (
                                 <View style={styles.billBox}>
                                     <View style={styles.orderHeader}>
                                         <Text style={styles.orderTitle}>
@@ -1449,12 +1470,14 @@ const MyCart = ({ navigation, route }: any) => {
                                         >
                                             <Text style={styles.viewDetails}>
                                                 {showDetails
-                                                    ? 'Hide details'
-                                                    : 'View details'}
+                                                    ? 'Hide Details'
+                                                    : 'View Details'}
                                             </Text>
                                         </TouchableOpacity>
                                     </View>
 
+                                    {showDetails ? (
+                                        <>
                                     <BillRow
                                         label="Item total"
                                         value={formatRupee(feeBreakdown.baseAmount || subtotal, {
@@ -1497,8 +1520,6 @@ const MyCart = ({ navigation, route }: any) => {
                                         />
                                     ) : null}
 
-                                    {showDetails && feeConfig ? (
-                                        <>
                                             {feeBreakdown.gstPresent &&
                                                 feeBreakdown.gst > 0 ? (
                                                 <BillRow
@@ -1540,6 +1561,7 @@ const MyCart = ({ navigation, route }: any) => {
                                         </Text>
                                     ) : null}
                                 </View>
+                                ) : null}
                             </ScrollView>
 
                             <View

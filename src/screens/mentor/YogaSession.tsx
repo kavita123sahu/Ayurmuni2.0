@@ -24,20 +24,28 @@ import {
   resolveYogaVideoUri,
   unwrapYogaSession,
 } from '../../utils/yogaUtils';
+import { handleShareAction } from '../../hooks/DownloadFuction';
+import { getYogaShareMessage, getYogaShareUrl } from '../../utils/shareMessage';
+import { showSuccessToast } from '../../config/Key';
 
 export default function YogaSession(props: any) {
   const routeItem = props?.route?.params?.item;
+  const sessionId = String(
+    routeItem?.id ??
+      props?.route?.params?.sessionId ??
+      props?.route?.params?.id ??
+      '',
+  ).trim();
   const [session, setSession] = useState<any>(routeItem || null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [seekTo, setSeekTo] = useState<number | null>(null);
 
   useEffect(() => {
-    const id = routeItem?.id;
-    if (id == null) return;
+    if (!sessionId) return;
     let cancelled = false;
     (async () => {
       try {
-        const res = await _YOGA_SERVICES.getYogaSessionDetail(id);
+        const res = await _YOGA_SERVICES.getYogaSessionDetail(sessionId);
         const detail = unwrapYogaSession(res) || res?.data || res;
         const mapped = mapYogaSessionForList(detail) || detail;
         if (!cancelled && mapped) {
@@ -50,7 +58,7 @@ export default function YogaSession(props: any) {
     return () => {
       cancelled = true;
     };
-  }, [routeItem?.id]);
+  }, [sessionId]);
 
   const videoUri = useMemo(() => resolveYogaVideoUri(session), [session]);
   const posterUri = useMemo(() => resolveYogaThumbnailUri(session), [session]);
@@ -134,6 +142,24 @@ export default function YogaSession(props: any) {
       <AppHeader
         title="Yoga Session"
         onLeftPress={() => props.navigation.goBack()}
+        rightIconName="share"
+        onRightPress={() => {
+          const id = String(session?.id || sessionId || '').trim();
+          const url = getYogaShareUrl(id);
+          if (!url) {
+            showSuccessToast('Yoga session link unavailable', 'error');
+            return;
+          }
+          handleShareAction({
+            type: 'native',
+            message: getYogaShareMessage({
+              name: session?.title || session?.name || 'Yoga Session',
+              duration: durationLabel,
+              level: difficulty,
+              url,
+            }),
+          });
+        }}
       />
       <FlatList
         data={breakdown}

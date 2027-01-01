@@ -21,6 +21,15 @@ import {
   formatPrescriptionId,
 } from './formatDisplayId';
 import { getDoctorLocationLine } from './doctorSlipUtils';
+import { getDoctorReferrals } from '../services/DoctorReferralService';
+import { getAppointmentDetail } from '../services/ConsultServce';
+import {
+  collectPrescriptionReferrals,
+  extractReferralList,
+  getPrescriptionReferralLines,
+  referralMatchesAppointment,
+  type DoctorReferral,
+} from './doctorReferralUtils';
 import {
   formatIssuedLabel,
   getAllergiesList,
@@ -285,6 +294,68 @@ const paidTotalLabel = (data: any) => {
   return amount != null ? money(amount) : '';
 };
 
+const resolvePrescriptionReferrals = async (
+  data: any,
+  lookupIds: Array<string | null | undefined>,
+): Promise<DoctorReferral[]> => {
+  const fromPayload = collectPrescriptionReferrals(data);
+  const ids = lookupIds.map(id => String(id || '').trim()).filter(Boolean);
+  if (!ids.length) return fromPayload;
+
+  try {
+    const loadType = async (referralType: 'doctor' | 'allopathy') => {
+      let rows: DoctorReferral[] = [];
+      for (const appointmentId of ids) {
+        const response = await getDoctorReferrals({
+          referral_type: referralType,
+          appointment_id: appointmentId,
+          page: 1,
+          page_size: 50,
+        });
+        rows = extractReferralList(response).filter(item =>
+          referralMatchesAppointment(item, ids),
+        );
+        if (rows.length) break;
+      }
+      if (!rows.length) {
+        const fallback = await getDoctorReferrals({
+          referral_type: referralType,
+          page: 1,
+          page_size: 100,
+        });
+        rows = extractReferralList(fallback).filter(item =>
+          referralMatchesAppointment(item, ids),
+        );
+      }
+      return rows.filter(item => {
+        const type = String(item?.referral_type || '').trim().toLowerCase();
+        return !type || type === referralType;
+      });
+    };
+    const [doctorRows, allopathyRows] = await Promise.all([
+      loadType('doctor'),
+      loadType('allopathy'),
+    ]);
+    let merged = collectPrescriptionReferrals({
+      referrals: [...fromPayload, ...doctorRows, ...allopathyRows],
+    });
+    if (!merged.length) {
+      for (const lookupId of ids) {
+        try {
+          const detail = await getAppointmentDetail(lookupId);
+          merged = collectPrescriptionReferrals(detail?.data ?? detail);
+          if (merged.length) break;
+        } catch {
+          // Try the next appointment / consultation id.
+        }
+      }
+    }
+    return merged;
+  } catch {
+    return fromPayload;
+  }
+};
+
 /** Full prescription PDF — mirrors PrescriptionDetail screen content. */
 export async function buildPrescriptionPdfFromData(
   data: any,
@@ -376,8 +447,22 @@ export async function buildPrescriptionPdfFromData(
   const personalHistory = getPersonalHistoryLines(prescription);
   const gynaecological = getGynaecologicalLines(prescription);
   const doctorLocation = getDoctorLocationLine(doctor);
+  const referralRows = await resolvePrescriptionReferrals(data, [
+    normalized.appointmentId,
+    appointment?.appointment_id,
+    appointment?.id,
+    data?.appointment_id,
+    normalized.consultationId,
+    appointment?.consultation_id,
+    data?.consultation_id,
+  ]);
+  const referralLines = getPrescriptionReferralLines(referralRows);
 
   const sections: PdfTextSection[] = [];
+
+  if (referralLines.length) {
+    pushSection(sections, 'Referral', referralLines);
+  }
 
   if (chiefComplaint) {
     pushSection(sections, 'Chief Complaint', [chiefComplaint]);
@@ -618,6 +703,10 @@ export async function buildPrescriptionPdfFromData(
             data?.consultation_id,
             data?.consultation?.consultation_id,
             appointment?.consultation?.consultation_id,
+            appointment?.appointment_id,
+            normalized.appointmentId,
+            data?.appointment_id,
+            appointment?.id,
           ),
         ),
       },
